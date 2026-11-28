@@ -4,6 +4,7 @@ import GameErrata from './GameErrata'
 import GameFaq, { countFaqItems, getFaqNote, getGameFaq, getUnofficialFaq } from './GameFaq'
 import type { useGameErrata } from '../lib/useGameErrata'
 import '../styles/gqa-tabs.css'
+import '../styles/gqa-filter.css'
 
 type Tab = 'faq' | 'errata' | 'bgg'
 
@@ -48,6 +49,11 @@ export default function GameQa({
   ).length
 
   const [tab, setTab] = useState<Tab | null>(null)
+  // 篩選：先選大類、再選主題（官方 FAQ 與 BGG 討論共用）；面板平常收起，選好後只剩一行摘要
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [pickGroup, setPickGroup] = useState<string | null>(null)
+  const [pickTopic, setPickTopic] = useState<string | null>(null)
+  const rootRef = useRef<HTMLDivElement | null>(null)
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
   // 按「我要投稿」時，就算玩錯紀錄還是 0 筆也要出現這個分頁（投稿視窗掛在裡面）
@@ -87,6 +93,15 @@ export default function GameQa({
 
   const active: Tab | null = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? null)
   const canSearch = active === 'faq' || active === 'bgg'
+  const filterData = active === 'bgg' ? unofficialData : active === 'faq' ? faqData : null
+  const filterGroups = filterData?.groups ?? []
+  const filterTopicN = filterGroups.reduce((sum, g) => sum + g.topics.length, 0)
+  const canFilter = canSearch && filterTopicN >= 3
+  // 只有一個大類時不顯示大類那一排，直接選主題
+  const singleGroup = filterGroups.length === 1
+  const topicRowGroup = singleGroup ? filterGroups[0] : (filterGroups.find((g) => g.title === pickGroup) ?? null)
+  const hasFilter = pickGroup !== null || pickTopic !== null
+  const filterSummary = [singleGroup ? null : pickGroup, pickTopic].filter(Boolean).join(' › ')
   // 分頁標籤先立刻切換，下面內容晚一點再換（內容多，切換時畫面才不會定住）
   const shown = useDeferredValue(active)
 
@@ -101,6 +116,26 @@ export default function GameQa({
     onOpenHandled?.()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openRequest])
+
+  // 換了篩選，內容回到最上面
+  useEffect(() => {
+    rootRef.current?.closest('.gm-sheet-body')?.scrollTo({ top: 0 })
+  }, [pickGroup, pickTopic])
+
+  function clearFilter() {
+    setPickGroup(null)
+    setPickTopic(null)
+    setFilterOpen(false)
+  }
+  function choosePickGroup(title: string | null) {
+    setPickGroup(title)
+    setPickTopic(null)
+    if (title === null) setFilterOpen(false)
+  }
+  function choosePickTopic(name: string | null) {
+    setPickTopic(name)
+    setFilterOpen(false)
+  }
 
   // ---- 說明氣泡：手機長按 450ms、電腦滑鼠停 300ms ----
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null)
@@ -134,6 +169,7 @@ export default function GameQa({
     setTab(next)
     setSearching(false)
     setQuery('')
+    clearFilter()
     hideTip()
   }
 
@@ -146,7 +182,7 @@ export default function GameQa({
     active === 'bgg' ? '搜尋 BGG 討論（例如：太陽能板、維護費）' : '搜尋官方 FAQ（例如：忠誠、切腹）'
 
   return (
-    <div className="gqa">
+    <div className="gqa" ref={rootRef}>
       {tabs.length === 0 ? (
         <p className="er-note">
           {showErrata
@@ -189,6 +225,25 @@ export default function GameQa({
                   <path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
               </button>
+              <button
+                type="button"
+                className={`gqa-fbtn${filterOpen || hasFilter ? ' is-on' : ''}${hasFilter ? ' has-dot' : ''}`}
+                aria-label="篩選"
+                aria-expanded={filterOpen}
+                title={canFilter ? '篩選大類與主題' : '這個分頁不需要篩選'}
+                disabled={!canFilter}
+                onClick={() => setFilterOpen((open) => !open)}
+              >
+                <svg className="gqa-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path
+                    d="M4 5h16l-6 7.5V19l-4 2v-8.5z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
               <div className="gqa-tabs" role="tablist" aria-label="資料類型">
                 {tabs.map((t) => (
                   <button
@@ -229,6 +284,62 @@ export default function GameQa({
               </div>
             </>
           )}
+          {filterOpen && canFilter && !(searching && canSearch) && (
+            <div className="gqa-fpanel">
+              {!singleGroup && (
+                <div className="gqa-chips" role="group" aria-label="大類">
+                  <button
+                    type="button"
+                    className={`gqa-chip${pickGroup === null ? ' is-on' : ''}`}
+                    onClick={() => choosePickGroup(null)}
+                  >
+                    全部
+                  </button>
+                  {filterGroups.map((g) => (
+                    <button
+                      key={g.title}
+                      type="button"
+                      className={`gqa-chip${pickGroup === g.title ? ' is-on' : ''}`}
+                      onClick={() => choosePickGroup(g.title)}
+                    >
+                      {g.title}
+                      <small>{g.topics.reduce((sum, t) => sum + t.items.length, 0)}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {topicRowGroup && (
+                <div className="gqa-chips" role="group" aria-label="主題">
+                  <button
+                    type="button"
+                    className={`gqa-chip${pickTopic === null ? ' is-on' : ''}`}
+                    onClick={() => choosePickTopic(null)}
+                  >
+                    全部主題
+                  </button>
+                  {topicRowGroup.topics.map((t) => (
+                    <button
+                      key={t.name}
+                      type="button"
+                      className={`gqa-chip${pickTopic === t.name ? ' is-on' : ''}`}
+                      onClick={() => choosePickTopic(t.name)}
+                    >
+                      {t.name}
+                      <small>{t.items.length}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {hasFilter && !filterOpen && canFilter && (
+            <div className="gqa-fsum">
+              <span className="gqa-fsum-text">篩選：{filterSummary || '全部'}</span>
+              <button type="button" className="gqa-fsum-x" onClick={clearFilter}>
+                清除 ✕
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -242,7 +353,15 @@ export default function GameQa({
 
       {shown === 'faq' && faqData && (
         <section className="gqa-panel gqa-panel-faq">
-          <GameFaq key={`${bggName}-faq`} bggName={bggName} hideSearch externalQuery={query} hideNotes />
+          <GameFaq
+            key={`${bggName}-faq`}
+            bggName={bggName}
+            hideSearch
+            externalQuery={query}
+            hideNotes
+            pickGroup={pickGroup}
+            pickTopic={pickTopic}
+          />
         </section>
       )}
 
@@ -255,6 +374,8 @@ export default function GameQa({
             hideSearch
             externalQuery={query}
             hideNotes
+            pickGroup={pickGroup}
+            pickTopic={pickTopic}
           />
         </section>
       )}

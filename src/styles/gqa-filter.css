@@ -1,0 +1,245 @@
+/* 官方 FAQ／BGG 討論的篩選列與主題卡片（2026-11-28）。
+   篩選列放在 .gqa-bar 裡面（本來就會固定在捲動區頂端），所以往下滑也看得到。
+   只用半透明灰與 var fallback，深色與淺色都能讀。選擇器帶 body 前綴以蓋過 vip.css。
+   還原：刪掉這個檔，並把 GameQa.tsx、GameFaq.tsx 換回舊版。 */
+
+/* 頂列允許換行：第一排是搜尋鈕、篩選鈕、分頁，第二排起是篩選面板與摘要 */
+body .gqa .gqa-bar {
+  flex-wrap: wrap;
+}
+
+body .gqa .gqa-fbtn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+}
+body .gqa .gqa-fbtn.is-on {
+  opacity: 1;
+  color: var(--gm-caramel, #b8864b);
+}
+body .gqa .gqa-fbtn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+/* 已套用篩選時，右上角一個小圓點 */
+body .gqa .gqa-fbtn.has-dot::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gm-caramel, #b8864b);
+}
+
+/* 篩選面板：整排橫向可捲動的小標籤（大類一排、主題一排） */
+body .gqa .gqa-fpanel {
+  flex: 0 0 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 8px;
+  border-top: 1px solid var(--gm-line, rgba(128, 128, 128, 0.25));
+}
+body .gqa .gqa-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+body .gqa .gqa-chips::-webkit-scrollbar {
+  display: none;
+}
+body .gqa .gqa-chip {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--gm-line, rgba(128, 128, 128, 0.5));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+body .gqa .gqa-chip small {
+  margin-left: 5px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+body .gqa .gqa-chip.is-on {
+  border-color: var(--gm-caramel, #b8864b);
+  background: rgba(184, 134, 75, 0.14);
+  color: var(--gm-caramel, #b8864b);
+}
+
+/* 面板收起、但還有篩選時：一行摘要，捲動時也看得到 */
+body .gqa .gqa-fsum {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 2px 8px;
+  border-top: 1px solid var(--gm-line, rgba(128, 128, 128, 0.25));
+  font-size: 13px;
+  line-height: 1.4;
+}
+body .gqa .gqa-fsum-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body .gqa .gqa-fsum-x {
+  flex: none;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--gm-caramel, #b8864b);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- BGG 討論：主題卡片（跟開桌前快速複習同一種外觀） ---------- */
+body .gfaq.gfaq-u,
+body .gfaq.gfaq-u * {
+  text-align: left;
+}
+
+body .gfaq.gfaq-u .gfaq-group-title {
+  margin: 14px 0 6px;
+}
+body .gfaq.gfaq-u .gfaq-tag {
+  display: inline-block;
+}
+
+body .gfaq.gfaq-u .gfaq-tc-tools {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 4px;
+}
+body .gfaq.gfaq-u .gfaq-tc-tools button {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--gm-caramel, #b8864b);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body .gfaq.gfaq-u .gfaq-tc {
+  margin: 0 0 8px;
+  padding: 0 14px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-left: 3px solid var(--gm-caramel, #b8864b);
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.06);
+}
+body .gfaq.gfaq-u .gfaq-tc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+body .gfaq.gfaq-u .gfaq-tc-head:disabled {
+  cursor: default;
+  opacity: 1;
+}
+body .gfaq.gfaq-u .gfaq-tc-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+body .gfaq.gfaq-u .gfaq-tc-n {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.25);
+  font-size: 12px;
+  line-height: 20px;
+}
+body .gfaq.gfaq-u .gfaq-tc-arrow {
+  flex: none;
+  opacity: 0.6;
+}
+body .gfaq.gfaq-u .gfaq-tc-head:disabled .gfaq-tc-arrow {
+  display: none;
+}
+body .gfaq.gfaq-u .gfaq-tc-body {
+  padding: 0 0 14px;
+}
+body .gfaq.gfaq-u .gfaq-tc-body .gfaq-item + .gfaq-item {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(128, 128, 128, 0.3);
+}
+
+/* 來源與待核對：小字一行，待核對點了才展開原因 */
+body .gfaq.gfaq-u .gfaq-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+body .gfaq.gfaq-u .gfaq-meta-src {
+  opacity: 0.6;
+}
+body .gfaq.gfaq-u .gfaq-check {
+  display: inline;
+}
+body .gfaq.gfaq-u .gfaq-check > summary {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--gm-caramel, #b8864b);
+  border-radius: 999px;
+  color: var(--gm-caramel, #b8864b);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+body .gfaq.gfaq-u .gfaq-check > summary::-webkit-details-marker {
+  display: none;
+}
+body .gfaq.gfaq-u .gfaq-check > span {
+  display: block;
+  margin-top: 4px;
+  opacity: 0.75;
+}
+
+/* 電腦（有滑鼠）：滑鼠滾輪不會左右捲，所以標籤改成自動換行、全部攤開；手機仍是左右滑 */
+@media (hover: hover) and (pointer: fine) {
+  body .gqa .gqa-fpanel {
+    max-height: 36dvh;
+    overflow-y: auto;
+  }
+  body .gqa .gqa-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}

@@ -48,6 +48,29 @@ export function countFaqItems(data: GameFaqData): number {
   )
 }
 
+// 非官方 FAQ：每則答案最後的「（來源：…）」「【待核對：…】」在畫面上拆成小字，不佔版面（資料檔不動）
+// 設成 false 就會還原成整段文字
+const SPLIT_META = true
+
+function splitMeta(a: string): { main: string; sources: string[]; checks: string[] } {
+  if (!SPLIT_META) return { main: a, sources: [], checks: [] }
+  const sources: string[] = []
+  const checks: string[] = []
+  const main = a
+    .replace(/（來源：([^）]*)）/g, (_m, s: string) => {
+      sources.push(s.trim())
+      return ''
+    })
+    .replace(/【([^】]*)】/g, (_m, s: string) => {
+      checks.push(s.replace(/^待核對：/, '').trim())
+      return ''
+    })
+    .trim()
+  // 全部被拆光（不應該發生）就保留原文
+  if (main === '') return { main: a, sources: [], checks: [] }
+  return { main, sources, checks }
+}
+
 export default function GameFaq({
   bggName,
   kind = 'official',
@@ -56,6 +79,8 @@ export default function GameFaq({
   leadNote,
   foldNotes = false,
   hideNotes = false,
+  pickGroup = null,
+  pickTopic = null,
 }: {
   bggName: string
   // official＝官方 FAQ；unofficial＝BGG 討論・非官方 FAQ（玩家整理，會標示來源）
@@ -70,15 +95,28 @@ export default function GameFaq({
   foldNotes?: boolean
   // true＝說明文字不顯示（由外面用長按／滑過提示），只在最下面留一行來源
   hideNotes?: boolean
+  // 篩選（GameQa 的篩選鈕）：只顯示這個大類／這個主題；null＝不限
+  pickGroup?: string | null
+  pickTopic?: string | null
 }) {
   const data = kind === 'unofficial' ? getUnofficialFaq(bggName) : getGameFaq(bggName)
   const [query, setQuery] = useState('')
+  // 非官方：哪些主題卡片被展開（沒展開的不畫內容，手機才不會卡）
+  const [opened, setOpened] = useState<Set<string>>(() => new Set())
   const keyword = (externalQuery ?? query).trim().toLowerCase()
 
   const groups = useMemo(() => {
     if (!data) return []
-    if (keyword === '') return data.groups
-    return data.groups
+    // 先套用篩選鈕選的大類／主題，再套用搜尋字
+    const picked = data.groups
+      .filter((group) => pickGroup === null || group.title === pickGroup)
+      .map((group) => ({
+        ...group,
+        topics: group.topics.filter((topic) => pickTopic === null || topic.name === pickTopic),
+      }))
+      .filter((group) => group.topics.length > 0)
+    if (keyword === '') return picked
+    return picked
       .map((group) => ({
         ...group,
         topics: group.topics.filter(
@@ -92,11 +130,23 @@ export default function GameFaq({
         ),
       }))
       .filter((group) => group.topics.length > 0)
-  }, [data, keyword])
+  }, [data, keyword, pickGroup, pickTopic])
 
   if (!data) return <p className="gfaq-note">這款遊戲還沒有 FAQ。</p>
 
   const topicCount = groups.reduce((sum, group) => sum + group.topics.length, 0)
+  // 有搜尋字、選了某個主題、或主題很少時，非官方的卡片直接全部展開
+  const forceOpen = keyword !== '' || pickTopic !== null || topicCount <= 3
+  const allNames = groups.flatMap((group) => group.topics.map((topic) => topic.name))
+
+  function toggleTopic(name: string) {
+    setOpened((current) => {
+      const next = new Set(current)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
 
   const sourcesLine =
     data.sources && data.sources.length > 0 ? (
@@ -151,6 +201,16 @@ export default function GameFaq({
         </p>
       )}
 
+      {kind === 'unofficial' && !forceOpen && topicCount > 1 && (
+        <div className="gfaq-tc-tools">
+          <button type="button" onClick={() => setOpened(new Set(allNames))}>
+            全部展開
+          </button>
+          <button type="button" onClick={() => setOpened(new Set())}>
+            全部收合
+          </button>
+        </div>
+      )}
       {groups.map((group) => (
         <section className="gfaq-group" key={group.title}>
           {kind === 'unofficial' ? (
@@ -161,6 +221,61 @@ export default function GameFaq({
             <h4 className="gfaq-group-title">{group.title}</h4>
           )}
           {group.topics.map((topic) => {
+            if (kind === 'unofficial') {
+              const open = forceOpen || opened.has(topic.name)
+              return (
+                <article className={`gfaq-tc${open ? ' is-open' : ''}`} key={topic.name}>
+                  <button
+                    type="button"
+                    className="gfaq-tc-head"
+                    aria-expanded={open}
+                    disabled={forceOpen}
+                    onClick={() => toggleTopic(topic.name)}
+                  >
+                    <span className="gfaq-tc-name">{topic.name}</span>
+                    <span className="gfaq-tc-n">{topic.items.length} 則</span>
+                    <span className="gfaq-tc-arrow" aria-hidden="true">
+                      {open ? '▴' : '▾'}
+                    </span>
+                  </button>
+                  {open && (
+                    <div className="gfaq-tc-body">
+                      {topic.items.map((item, index) => {
+                        const meta = splitMeta(item.a)
+                        return (
+                          <div className="gfaq-item" key={index}>
+                            {item.q && (
+                              <p className="gfaq-q">
+                                <b>Q</b>
+                                <span>{item.q}</span>
+                              </p>
+                            )}
+                            <p className="gfaq-a">
+                              {item.q && <b>A</b>}
+                              <span>{meta.main}</span>
+                            </p>
+                            {(meta.sources.length > 0 || meta.checks.length > 0) && (
+                              <div className="gfaq-meta">
+                                {meta.sources.length > 0 && (
+                                  <span className="gfaq-meta-src">來源：{meta.sources.join('；')}</span>
+                                )}
+                                {meta.checks.length > 0 && (
+                                  <details className="gfaq-check">
+                                    <summary>待核對</summary>
+                                    <span>{meta.checks.join('；')}</span>
+                                  </details>
+                                )}
+                              </div>
+                            )}
+                            {item.src && <small className="gfaq-src">來源：{item.src}</small>}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </article>
+              )
+            }
             const items = topic.items.map((item, index) => (
               <div className="gfaq-item" key={index}>
                 {item.q && (
@@ -176,15 +291,6 @@ export default function GameFaq({
                 {item.src && <small className="gfaq-src">來源：{item.src}</small>}
               </div>
             ))
-            // 非官方：每則直接攤開成卡片（像快速複習），不用一則一則點開
-            if (kind === 'unofficial') {
-              return (
-                <article className="gfaq-card" key={topic.name}>
-                  <h5 className="gfaq-card-title">{topic.name}</h5>
-                  {items}
-                </article>
-              )
-            }
             return (
               <details className="gfaq-topic" key={topic.name} open={keyword !== ''}>
                 <summary>{topic.name}</summary>
