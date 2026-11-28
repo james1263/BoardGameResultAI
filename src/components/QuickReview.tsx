@@ -3,6 +3,8 @@ import { getCachedQuickReview, loadQuickReview, type QuickReviewData } from '../
 import type { ReviewSection } from '../data/quickReview/risingSun'
 import '../styles/quick-review.css'
 import TermText, { TermViewProvider, stripTerms } from './TermText'
+import TermGallery from './TermGallery'
+import { getQuickReviewGalleries } from '../data/quickReview/galleries'
 import { useVip } from '../lib/useVip'
 
 // memo：面板打字、勾選時，不重畫整份內容（內容很多，會卡）
@@ -113,6 +115,8 @@ export default function QuickReview({
   const { draftNote } = data
   const main = visible.filter((section) => !section.fold)
   const folded = visible.filter((section) => section.fold)
+  // 圖鑑（縮圖）：只有 VIP／管理者，篩選中不顯示
+  const galleries = vip.isVip && !filtering ? getQuickReviewGalleries(bggName) : []
 
   function togglePick(title: string) {
     setDraftPick((current) =>
@@ -220,6 +224,9 @@ export default function QuickReview({
           <summary className="qr-sum">{section.title}</summary>
           <Items section={section} />
         </details>
+      ))}
+      {galleries.map((gallery) => (
+        <TermGallery key={gallery.key} gallery={gallery} />
       ))}
     </div>
     </TermViewProvider>

@@ -1,0 +1,50 @@
+/* 快速複習的圖鑑（縮圖格子，省版面）；選擇器帶 .game-modal.gm-v2 .qr 以蓋過 vip.css */
+.game-modal.gm-v2 .qr .tg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px 6px;
+  padding-bottom: 14px;
+}
+.game-modal.gm-v2 .qr .tg-tile {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-modal.gm-v2 .qr .tg-tile:focus-visible { outline: 2px solid #6b8e4e; outline-offset: 2px; }
+.game-modal.gm-v2 .qr .tg-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(128, 128, 128, 0.18);
+}
+.game-modal.gm-v2 .qr .tg-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.game-modal.gm-v2 .qr .tg-fail { font-size: 10px; opacity: 0.6; }
+.game-modal.gm-v2 .qr .tg-cap {
+  font-size: 10px;
+  line-height: 1.25;
+  opacity: 0.8;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+/* 放大視窗：圖不要佔滿畫面，下面留位置給效果說明 */
+.term-backdrop .tg-pop img { max-height: 36vh; width: auto; max-width: 100%; }
+.term-backdrop .tg-text {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #f1efe6;
+  white-space: pre-line;
+  text-align: left;
+}
