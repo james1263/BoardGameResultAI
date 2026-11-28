@@ -1,5 +1,5 @@
 // 開桌前快速複習：瘋狂詭宅 第二版（Mansions of Madness: Second Edition）
-// 版面比照 risingSun.ts：先看「主要區塊」，較少用的（設置、不常用行動、怪物數值表、擴充、常見錯誤、來源不一致）預設收起。
+// 版面比照 risingSun.ts：先看「主要區塊」，較少用的（設置、不常用行動、擴充、常見錯誤、來源不一致）預設收起；怪物數值與能力在最下面的「怪物圖鑑」（縮圖，點開看大圖與數值，只有 VIP／管理者），原「怪物數值表」區塊已拿掉。
 // 內容來源：①繁體中文《瘋狂詭宅2》新手教學手冊（PDF 共 19 頁，書上印刷頁＝PDF 頁＋1，下稱「中文新手冊」）
 //          ②Universal Head（EOG）規則摘要 v2，2025-06（下稱「UH 摘要」，頁碼＝PDF 頁，含五個擴充）
 //          ③Plain and Simple 英文規則整理 ④怪物參考表 v6（含 Path of the Serpent）與舊版怪物表 ⑤Investigator Actions v1.3、Action Reference Card v5。
@@ -483,42 +483,6 @@ export const MANSIONS_OF_MADNESS_REVIEW: { bggName: string; draftNote: string; s
           label: '撲滅火焰',
           text: '見「特徵指示物」的撲滅火焰。',
           src: 'Investigator Actions v1.3',
-        },
-      ],
-    },
-    {
-      title: '怪物數值表（警覺／恐怖／力量）',
-      fold: true,
-      items: [
-        {
-          label: '怎麼讀',
-          text: '以下為「警覺／恐怖／力量」。能力縮寫：F＝飛行（可穿過無法通過的邊界）；A＝水棲（可穿過代表水的無法通過邊界）；P＝穿透（可穿過無法通過的邊界與牆壁）；U＝勢不可擋（破壞屏障時，把所有調查結果當成功結果）。英文能力名稱（怪物卡卡面）：Flying、Aquatic、Phasing、Unstoppable。能力的中文名稱【待核對】。怪物名稱以英文列出【待核對】。2026-11-26 已用怪物卡 PDF 對照 40 隻，警覺／恐怖／力量與能力全部一致。',
-          src: '怪物參考表 v6；舊版怪物表',
-        },
-        {
-          label: '無特殊能力',
-          text: 'Ancient Basilisk 6/5/5；Child of Dagon 4/3/2；Child of the Goat 3/1/2；Crawling One 2/4/4；Cthonian 4/7/5；Cult Leader 4/3/2；Cultist 3/1/2；Dark Druid 3/2/2；Dark Young 4/7/5；Deep One Hybrid 3/1/2；Dunwich Horror 7/9/5；Formless Spawn 4/6/4；Goat Spawn 4/3/2；Hired Gun 2/1/2；Lloigor 7/9/5；Priest of Dagon 4/3/2；Riot 7/4/4；Serpent Person 4/3/3；Shoggoth 3/6/4；Thrall 3/4/2；Witch 3/2/2；Wizard 4/3/2；Warlock 3/3/2；Zombie 2/4/2。',
-          src: '怪物參考表 v6',
-        },
-        {
-          label: '飛行（F）',
-          text: 'Byakhee 4/3/2；Feathered Serpent 3/2/2；Hunting Horror 5/6/3；Mi-Go 6/4/3；Nightgaunt 6/5/3；Star Spawn 5/8/5。',
-          src: '怪物參考表 v6',
-        },
-        {
-          label: '水棲（A）',
-          text: 'Deep One（深潛者）3/4/2；Hunting Deep One 4/5/4；Skeleton 2/4/2。',
-          src: '怪物參考表 v6；中文新手冊 第 14 頁（深潛者）',
-        },
-        {
-          label: '穿透（P）',
-          text: 'Dimensional Shambler 4/5/2；Ghost 2/5/1；Hound of Tindalos 6/5/3；Star Vampire 4/6/3；Wraith 2/6/1。',
-          src: '怪物參考表 v6',
-        },
-        {
-          label: '勢不可擋（U）',
-          text: 'Maniac 5/1/2；Temple Guardian 4/4/5。',
-          src: '怪物參考表 v6',
         },
       ],
     },

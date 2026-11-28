@@ -1,4 +1,4 @@
-// 快速複習底下的「圖鑑」區塊（只有 VIP／管理者看得到，圖片放私有 bucket term-images）。
+// 快速複習底下的「圖鑑」區塊（已登記：羅倫佐、瘋狂詭宅）（只有 VIP／管理者看得到，圖片放私有 bucket term-images）。
 // 點縮圖會放大並顯示效果說明（文字都是自譯摘要，待核對）。
 // 領袖卡與家族板塊的名稱與效果取自 lorenzoCards.ts，圖片路徑取自 lorenzoTerms.ts（領袖卡沒有圖的也列出，只是沒有圖片）。
 // 發展卡效果取自 lorenzoDevCards.ts（dev-001～dev-168 = #001～#168，編號是否與卡面一致〔未驗證〕）。
@@ -13,6 +13,8 @@ import {
 } from '../component/lorenzoCards'
 import { LORENZO_TERM_IMAGES } from '../component/lorenzoTerms'
 import { LORENZO_DEV_EFFECTS, lorenzoDevSource } from '../component/lorenzoDevCards'
+import { MONSTERS, MONSTER_ABILITY, MONSTER_SET_LABEL } from '../component/mansionsOfMadnessMonsters'
+import { MANSIONS_TERM_IMAGES } from '../component/mansionsOfMadnessTerms'
 
 export type GalleryItem = {
   id: string
@@ -35,6 +37,7 @@ export type Gallery = {
 }
 
 const LORENZO_BGG = 'Lorenzo il Magnifico: Big Box'
+const MANSIONS_BGG = 'Mansions of Madness: Second Edition'
 
 function leaderText(l: LorenzoLeader): string {
   const kind = LORENZO_LEADER_KIND_LABEL[l.kind]
@@ -169,6 +172,50 @@ const LORENZO_GALLERIES: Gallery[] = [
   },
 ]
 
+// ---- 瘋狂詭宅：怪物圖鑑（名字以中文為主，沒有中文的先用英文；之後在 mansionsOfMadnessMonsters.ts 補 nameZh 就會自動換成中文）----
+function monsterItems(): GalleryItem[] {
+  const list = MONSTERS.filter((m) => MANSIONS_TERM_IMAGES[m.id])
+  // 有中文名的排前面，其餘照英文字母
+  list.sort((a, b) => {
+    const az = a.nameZh ? 0 : 1
+    const bz = b.nameZh ? 0 : 1
+    if (az !== bz) return az - bz
+    return a.nameEn.localeCompare(b.nameEn)
+  })
+  return list.map((m) => {
+    const abilities = m.abilities.length
+      ? m.abilities
+          .map((k) => `${MONSTER_ABILITY[k].nameZh}（${MONSTER_ABILITY[k].nameEn}）：${MONSTER_ABILITY[k].effectZh}`)
+          .join('\n')
+      : '無'
+    const lines = [
+      `英文名：${m.nameEn}`,
+      `警覺度 ${m.alert}｜恐怖等級 ${m.horror}｜力量值 ${m.might}`,
+      `移動能力：${abilities}`,
+    ]
+    if (m.health !== undefined) lines.push(`生命值：${m.health}（APP 怪物選單）`)
+    return {
+      id: m.id,
+      label: m.nameZh ?? m.nameEn,
+      path: MANSIONS_TERM_IMAGES[m.id].file,
+      text: lines.join('\n'),
+      src: `${MONSTER_SET_LABEL[m.set]}（依卡面圖示判讀，未驗證）`,
+    }
+  })
+}
+
+const MANSIONS_GALLERIES: Gallery[] = [
+  {
+    key: 'monster',
+    title: '怪物圖鑑',
+    aspect: 300 / 464,
+    note: '中文名目前只有「深潛者」「追獵恐魔」，其餘暫用英文；之後補上中文名就會自動換掉。數值（警覺度、恐怖等級、力量值）依怪物卡逐張對照；盒別依卡面左下角圖示肉眼判讀，未驗證；能力的中文名稱【待核對】。圖片是英文卡面。',
+    items: monsterItems(),
+  },
+]
+
 export function getQuickReviewGalleries(bggName: string): Gallery[] {
-  return bggName === LORENZO_BGG ? LORENZO_GALLERIES : []
+  if (bggName === LORENZO_BGG) return LORENZO_GALLERIES
+  if (bggName === MANSIONS_BGG) return MANSIONS_GALLERIES
+  return []
 }
