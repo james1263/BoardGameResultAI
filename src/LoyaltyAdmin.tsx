@@ -1196,6 +1196,7 @@ export default function LoyaltyAdmin() {
                         <div className="lga-new lga-search">
                             <input
                                 type="text"
+                                className="ui-search"
                                 placeholder="搜尋遊戲名稱…"
                                 value={gameSearch}
                                 onChange={(event) => setGameSearch(event.target.value)}
@@ -1388,6 +1389,7 @@ export default function LoyaltyAdmin() {
                             <div className="lga-new lga-search">
                                 <input
                                     type="search"
+                                    className="ui-search"
                                     placeholder="搜尋玩家（暱稱、LINE／FB 名字）…"
                                     value={playerSearch}
                                     onChange={(event) => setPlayerSearch(event.target.value)}
@@ -1644,7 +1646,7 @@ export default function LoyaltyAdmin() {
                         <>
                             <div className="lgs-tools">
                                 <input
-                                    className="lgs-search"
+                                    className="lgs-search ui-search"
                                     type="search"
                                     placeholder="搜尋暱稱或 LINE／FB 名字"
                                     value={statusSearch}

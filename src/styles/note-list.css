@@ -175,3 +175,17 @@ textarea.gb-textarea.nl-short {
 .nl-top .nl-like + .nl-caret {
   margin-left: 0;
 }
+
+/* 2026-11-30 第一批畫面統一：emoji 換內嵌 SVG，與文字同一行置中 */
+.nl-ico {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
+}
+.nl-like,
+.nl-tag,
+.nl-quick-del {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

@@ -163,10 +163,11 @@ export default function ClubBoard({
             <div className="cb-actions">
               <button
                 type="button"
-                className="cb-btn"
+                className="cb-btn cb-icon"
+                aria-label="發表留言"
                 onClick={onWrite}
               >
-                ＋ 發表留言
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
               </button>
             </div>
           )}
@@ -180,7 +181,7 @@ export default function ClubBoard({
               <div className="cls-searchbox">
                 <input
                   type="search"
-                  className="cls-search-input"
+                  className="cls-search-input ui-search"
                   placeholder="搜尋遊戲、留言內容或暱稱"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -232,22 +233,24 @@ export default function ClubBoard({
                               <div className="nl-btnrow">
                                 <button
                                   type="button"
-                                  className="cb-link cb-danger"
+                                  className="cb-link cb-danger cb-iconlink"
+                                  aria-label="刪除留言"
                                   disabled={busyId === row.id}
                                   onClick={() => void removeMine(row)}
                                 >
-                                  {busyId === row.id ? '處理中…' : '刪除'}
+                                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
                                 </button>
                               </div>
                             ) : (
                               <div className="nl-btnrow">
                                 <button
                                   type="button"
-                                  className="cb-link"
+                                  className="cb-link cb-iconlink"
+                                  aria-label="隱藏留言"
                                   disabled={busyId === row.id}
                                   onClick={() => void hideNote(row)}
                                 >
-                                  {busyId === row.id ? '處理中…' : '隱藏'}
+                                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-3.2 3.7M6.4 7.5C4.2 9.1 3 12 3 12s4 6 9 6c1.4 0 2.7-.4 3.8-1M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
                                 </button>
                               </div>
                             )}

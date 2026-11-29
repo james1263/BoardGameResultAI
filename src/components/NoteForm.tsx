@@ -594,7 +594,7 @@ export default function NoteForm({
           <>
             <input
               type="search"
-              className="nf-input"
+              className="nf-input ui-search"
               placeholder="輸入遊戲名稱（中文或英文）"
               value={pickSearch}
               onChange={(event) => setPickSearch(event.target.value)}

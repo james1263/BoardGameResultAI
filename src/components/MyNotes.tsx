@@ -604,7 +604,7 @@ export default function MyNotes({
                 <>
                   <input
                     type="search"
-                    className="mg-search"
+                    className="mg-search ui-search"
                     placeholder="搜尋遊戲名稱（中文或英文）"
                     value={gSearch}
                     onChange={(event) => setGSearch(event.target.value)}
@@ -702,25 +702,34 @@ export default function MyNotes({
                 <div className="mr-search">
                   <input
                     type="search"
+                    className="ui-search"
                     placeholder="搜尋遊戲名稱"
                     value={rSearch}
                     onChange={(event) => setRSearch(event.target.value)}
                   />
                   <button
                     type="button"
-                    className={`mr-filterbtn ${filterOpen ? 'on' : ''}`}
+                    className={`ui-iconbtn${filterOpen || activeFilterCount > 0 ? ' is-on' : ''}${activeFilterCount > 0 ? ' has-dot' : ''}`}
+                    aria-label="篩選"
                     aria-expanded={filterOpen}
                     onClick={() => setFilterOpen((value) => !value)}
                   >
-                    ☰ 篩選{activeFilterCount > 0 && <b>{activeFilterCount}</b>}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" /></svg>
                   </button>
                 </div>
                 <button
                   type="button"
                   className="mr-sort"
+                  aria-label={newestFirst ? '排序：新到舊' : '排序：舊到新'}
                   onClick={() => setNewestFirst((value) => !value)}
                 >
-                  {newestFirst ? '新→舊' : '舊→新'}
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    {newestFirst ? (
+                      <path d="M12 5v14M6 13l6 6 6-6" />
+                    ) : (
+                      <path d="M12 19V5M6 11l6-6 6 6" />
+                    )}
+                  </svg>
                 </button>
               </div>
 

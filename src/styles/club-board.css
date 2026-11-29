@@ -146,3 +146,25 @@
   background: rgba(52, 70, 60, 0.08);
   color: #6f7d74;
 }
+
+/* 圖示化：發表留言、刪除、隱藏 */
+.cb-btn.cb-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+.cb-link.cb-iconlink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.cb-link.cb-iconlink:disabled {
+  opacity: 0.4;
+}

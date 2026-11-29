@@ -87,10 +87,12 @@ export default function NoteListItem({
                   onLike?.()
                 }}
               >
-                👍 {likeCount}
+                <span className="nl-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2 2.5L12.5 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7" /></svg></span> {likeCount}
               </button>
             ) : likeCount > 0 ? (
-              <span className="nl-like off">👍 {likeCount}</span>
+              <span className="nl-like off">
+                <span className="nl-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2 2.5L12.5 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7" /></svg></span> {likeCount}
+              </span>
             ) : null)}
           <span className="nl-caret" aria-hidden="true">
             {open ? '▴' : '▾'}
@@ -113,7 +115,9 @@ export default function NoteListItem({
               ) : (
                 <span className="nl-game nl-game-off">{gameName}</span>
               ))}
-            {tag ? <span className="nl-tag">🏷 {tag}</span> : null}
+            {tag ? <span className="nl-tag">
+                <span className="nl-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z" /><circle cx="7.5" cy="8.5" r="1" /></svg></span> {tag}
+              </span> : null}
           </div>
         )}
         {hideText ? null : <p className={`nl-text${open ? ' full' : ''}`}>{content}</p>}
@@ -134,7 +138,7 @@ export default function NoteListItem({
                 onDelete()
               }}
             >
-              🗑 {deleteBusy ? '刪除中…' : '刪除'}
+              <span className="nl-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg></span> {deleteBusy ? '刪除中…' : '刪除'}
             </button>
           </div>
         ) : null}

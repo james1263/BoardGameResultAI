@@ -390,3 +390,7 @@
   border-radius: 50%;
   cursor: pointer;
 }
+
+/* 分頁與導覽列圖示改內嵌 SVG */
+.ac-modal .ac-tabs .ac-tab .ac-tab-ico svg { display: block; width: 20px; height: 20px; }
+.sb-item .sb-ico svg { display: block; width: 20px; height: 20px; }

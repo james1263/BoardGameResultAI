@@ -197,3 +197,21 @@
 .ui-chips > * {
   flex: none;
 }
+
+/* ---------- 搜尋框：左邊內建放大鏡（輸入框加 class="ui-search" 即可，不用改外層） ---------- */
+:root input.ui-search.ui-search {
+  padding-left: 36px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: 12px center !important;
+  background-size: 18px 18px !important;
+}
+
+/* 排序方向鈕：只放箭頭圖示，名字在 aria-label */
+.cls-sort-dir svg,
+.mr-sort svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0 auto;
+}

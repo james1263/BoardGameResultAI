@@ -1102,7 +1102,7 @@ export default function MyList({
                                         <div className="cls-searchbox cls-sticky">
                                             <input
                                                 type="search"
-                                                className="cls-search-input"
+                                                className="cls-search-input ui-search"
                                                 placeholder="搜尋遊戲名稱"
                                                 value={search}
                                                 onChange={(event) => setSearch(event.target.value)}
@@ -1124,13 +1124,19 @@ export default function MyList({
                                             <button
                                                 type="button"
                                                 className="cls-sort-dir"
+                                                aria-label={SORT_DIRECTIONS[splitSort(sortKey).field][splitSort(sortKey).reversed ? 1 : 0]}
                                                 onClick={() => {
                                                     const { field, reversed } = splitSort(sortKey)
                                                     setSortKey((reversed ? field : `${field}-rev`) as SortKey)
                                                 }}
                                             >
-                                                {splitSort(sortKey).reversed ? '↑' : '↓'}{' '}
-                                                {SORT_DIRECTIONS[splitSort(sortKey).field][splitSort(sortKey).reversed ? 1 : 0]}
+                                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                    {splitSort(sortKey).reversed ? (
+                                                        <path d="M12 19V5M6 11l6-6 6 6" />
+                                                    ) : (
+                                                        <path d="M12 5v14M6 13l6 6 6-6" />
+                                                    )}
+                                                </svg>
                                             </button>
                                         </div>
                                         {search.trim() && (
