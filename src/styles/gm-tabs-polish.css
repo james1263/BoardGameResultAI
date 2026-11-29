@@ -211,3 +211,9 @@ body .gqa-tip {
   max-height: none;
   border-radius: 0;
 }
+
+/* 2026-11-29：全螢幕閱讀時蓋住底部導覽（整個彈窗層提到導覽列之上） */
+body .modal-backdrop:has(.gm-sheet.is-full) {
+  z-index: 2900 !important;
+  bottom: 0 !important;
+}

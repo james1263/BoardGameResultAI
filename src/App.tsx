@@ -91,6 +91,7 @@ import NewTagAdmin from './components/NewTagAdmin'
 import { usePlannedUnseen } from './lib/usePlannedUnseen'
 import { useLoyaltyAlerts } from './lib/useLoyaltyAlerts'
 import { useNotesUnseen } from './lib/useNotesUnseen'
+import './styles/ui-kit.css'
 import './styles/dark-theme-all.css'
 import './styles/fonts.css'
 

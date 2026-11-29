@@ -243,3 +243,10 @@ body .gfaq.gfaq-u .gfaq-check > span {
     overflow-x: visible;
   }
 }
+
+/* 2026-11-29：展開／收合列與第一個大類之間不留額外空白 */
+body .gfaq.gfaq-u .gfaq-tc-tools { margin: 0; }
+body .gfaq.gfaq-u > .gfaq-tc-tools + .gfaq-group,
+body .gfaq.gfaq-u > .gfaq-group:first-child { margin-top: 0; }
+body .gfaq.gfaq-u > .gfaq-tc-tools + .gfaq-group .gfaq-group-title,
+body .gfaq.gfaq-u > .gfaq-group:first-child .gfaq-group-title { margin-top: 0; }
