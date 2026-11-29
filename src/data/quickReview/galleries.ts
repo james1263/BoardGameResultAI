@@ -13,7 +13,7 @@ import {
 } from '../component/lorenzoCards'
 import { LORENZO_TERM_IMAGES } from '../component/lorenzoTerms'
 import { LORENZO_DEV_EFFECTS, lorenzoDevSource } from '../component/lorenzoDevCards'
-import { MONSTERS, MONSTER_ABILITY, MONSTER_SET_LABEL } from '../component/mansionsOfMadnessMonsters'
+import { MONSTERS, MONSTER_ABILITY, MONSTER_SET_LABEL, type MonsterSet } from '../component/mansionsOfMadnessMonsters'
 import { MANSIONS_TERM_IMAGES } from '../component/mansionsOfMadnessTerms'
 
 export type GalleryItem = {
@@ -172,6 +172,15 @@ const LORENZO_GALLERIES: Gallery[] = [
   },
 ]
 
+// 擴充的中文名（2026-11-29 使用者提供）；沒有的盒別沿用英文標籤
+const MANSIONS_SET_ZH: Partial<Record<MonsterSet, string>> = {
+  btt: '超越界線 Beyond the Threshold',
+  soa: '詭鎮街道 Streets of Arkham',
+  sot: '暮光聖堂 Sanctum of Twilight',
+  hj: '驚魂之旅 Horrific Journeys',
+  pots: '長蛇之路 Path of the Serpent',
+}
+
 // ---- 瘋狂詭宅：怪物圖鑑（名字以中文為主，沒有中文的先用英文；之後在 mansionsOfMadnessMonsters.ts 補 nameZh 就會自動換成中文）----
 function monsterItems(): GalleryItem[] {
   const list = MONSTERS.filter((m) => MANSIONS_TERM_IMAGES[m.id])
@@ -199,7 +208,7 @@ function monsterItems(): GalleryItem[] {
       label: m.nameZh ?? m.nameEn,
       path: MANSIONS_TERM_IMAGES[m.id].file,
       text: lines.join('\n'),
-      src: `${MONSTER_SET_LABEL[m.set]}（依卡面圖示判讀，未驗證）`,
+      src: `${MANSIONS_SET_ZH[m.set] ?? MONSTER_SET_LABEL[m.set]}（依卡面圖示判讀，未驗證）`,
     }
   })
 }

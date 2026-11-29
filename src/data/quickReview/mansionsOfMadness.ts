@@ -2,11 +2,11 @@
 // 版面比照 risingSun.ts：先看「主要區塊」，較少用的（設置、不常用行動、擴充、常見錯誤、來源不一致）預設收起；怪物數值與能力在最下面的「怪物圖鑑」（縮圖，點開看大圖與數值，只有 VIP／管理者），原「怪物數值表」區塊已拿掉。
 // 內容來源：①繁體中文《瘋狂詭宅2》新手教學手冊（PDF 共 19 頁，書上印刷頁＝PDF 頁＋1，下稱「中文新手冊」）
 //          ②Universal Head（EOG）規則摘要 v2，2025-06（下稱「UH 摘要」，頁碼＝PDF 頁，含五個擴充）
-//          ③Plain and Simple 英文規則整理 ④怪物參考表 v6（含 Path of the Serpent）與舊版怪物表 ⑤Investigator Actions v1.3、Action Reference Card v5。
+//          ③Plain and Simple 英文規則整理 ④怪物參考表 v6（含長蛇之路 Path of the Serpent）與舊版怪物表 ⑤Investigator Actions v1.3、Action Reference Card v5。
 //          ⑥（2026-11-26 新增）官方英文《Rules Reference》（Mansions_of_Madness_Rules_Compiled_v1.pdf，含五個擴充，下稱「規則參考手冊」，頁碼＝PDF 頁；它自稱是規則的最終依據，與其他資料衝突時以它為準，但卡片或 APP 的效果優先於它）
 //          ⑦Additional Rules Compilation v1（五個擴充的規則文字，內容與規則參考手冊重疊）⑧Action Reference v2 ⑨Mechanisms 表（各擴充新增的機制）⑩怪物卡 MoM_Monster_Cards_v1.pdf（40 隻怪物逐張對照，數值全部一致）。
 // 規則參考手冊的 FAQ（第 27～28 頁，約 20 題，含 Duke、Marie Lambeau、Tommy、Daniela、Leo 等調查員的問答）沒有放進這個檔，要做成官方 FAQ 檔（`src\data\faq\`，兩處登記）。
-// 用詞依中文新手冊；新手冊沒有的詞（擴充名稱、怪物名稱與能力名稱）保留英文並標【待核對】。
+// 用詞依中文新手冊；擴充中文名（2026-11-29 使用者提供）：超越界線 Beyond the Threshold、詭鎮街道 Streets of Arkham、暮光聖堂 Sanctum of Twilight、驚魂之旅 Horrific Journeys、長蛇之路 Path of the Serpent；新手冊沒有的詞（擴充名稱、怪物名稱與能力名稱）保留英文並標【待核對】。
 // 衝突時：中文新手冊與英文資料不同，先照 UH 摘要（較新、含完整細節），並列在「來源不一致」。單人模式不收；擴充收進摺疊區塊。
 
 export type ReviewItem = {
@@ -487,7 +487,7 @@ export const MANSIONS_OF_MADNESS_REVIEW: { bggName: string; draftNote: string; s
       ],
     },
     {
-      title: '擴充：Beyond the Threshold【待核對中文名】',
+      title: '擴充：超越界線（Beyond the Threshold）',
       fold: true,
       items: [
         {
@@ -508,7 +508,7 @@ export const MANSIONS_OF_MADNESS_REVIEW: { bggName: string; draftNote: string; s
       ],
     },
     {
-      title: '擴充：Streets of Arkham【待核對中文名】',
+      title: '擴充：詭鎮街道（Streets of Arkham）',
       fold: true,
       items: [
         {
@@ -534,7 +534,7 @@ export const MANSIONS_OF_MADNESS_REVIEW: { bggName: string; draftNote: string; s
       ],
     },
     {
-      title: '擴充：Sanctum of Twilight【待核對中文名】',
+      title: '擴充：暮光聖堂（Sanctum of Twilight）',
       fold: true,
       items: [
         {
@@ -555,7 +555,7 @@ export const MANSIONS_OF_MADNESS_REVIEW: { bggName: string; draftNote: string; s
       ],
     },
     {
-      title: '擴充：Horrific Journeys【待核對中文名】',
+      title: '擴充：驚魂之旅（Horrific Journeys）',
       fold: true,
       items: [
         {
@@ -586,7 +586,7 @@ export const MANSIONS_OF_MADNESS_REVIEW: { bggName: string; draftNote: string; s
       ],
     },
     {
-      title: '擴充：Path of the Serpent【待核對中文名】',
+      title: '擴充：長蛇之路（Path of the Serpent）',
       fold: true,
       items: [
         {
