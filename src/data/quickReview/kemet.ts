@@ -7,6 +7,7 @@
 //   ④團隊模式舊版兩頁（與規則書第 12、13 頁幾乎相同，只交叉核對，不當底本）
 //   ⑤部落格 synn-solis（只取中文用詞）
 // 各張神力板塊的個別效果沒有收（玩家輔助有全部，需要時查實物或玩家輔助）。
+// 2026-11-29：依非官方 FAQ 第三次更新，補金色／銀色標記時序、Divine Might、Priest of Ra、Amout 與三條待確認（皆論壇回覆，標【待核對】）。
 // 兩者有衝突時：規則書＞玩家輔助＞玩家整理；衝突寫在「來源不一致與待確認」。
 
 import type { ReviewSection } from './risingSun'
@@ -93,6 +94,11 @@ export const KEMET_REVIEW: { bggName: string; draftNote: string; sections: Revie
           label: '金色行動標記',
           text: '放在玩家板頂端的「神力」格：執行你擁有的某張神力板塊上的 1 個金色行動。',
           src: 'Rise of the Gods 規則書 第 7 頁',
+        },
+        {
+          label: '金色／銀色的時序',
+          text: '金色與銀色行動標記要在回合開始、和自己顏色的標記同時宣告並全部放好，之後才依任意順序結算；不能先做完一個行動再決定要不要放。金色標記每天最多用一次、同時只能有 1 枚；銀色只有 Act of God 會給，每人最多 1 枚。金色與銀色可同回合併用，一回合最多 3 個行動。',
+          src: 'BGG〈Gold and silver action token〉等討論串（設計師與玩家回覆）；詳見非官方 FAQ「行動標記：金色與銀色」【論壇說法，待核對】',
         },
         {
           label: '行動順序與選擇',
@@ -748,6 +754,18 @@ export const KEMET_REVIEW: { bggName: string; draftNote: string; sections: Revie
           text: 'Impenetrable Shield 能不能同時擋普通傷害還沒有定論。設計師只確認：5 個單位、傷害 1、護盾 1、無法穿透護盾 1，對手傷害 2、無法阻擋傷害 1，最後剩 3 個單位。',
           src: 'BGG 討論串 3526001（設計師回覆）【待核對】',
         },
+        {
+          text: 'Divine Might（黑 4 級）：白天與夜晚各自對每個「單一效果」多 +2 PP；戰鬥中不觸發；夜晚的神殿控制、朝拜、祈禱各算一個，最多 +6 PP；Priest of Amon 不算獨立階段，只觸發一次。',
+          src: 'BGG〈Divine Might clarification〉（設計師 Guillaume Montiage 2023-01、Raph Moimoi 回覆）；玩家輔助 第 5 頁【論壇回覆，待核對】',
+        },
+        {
+          text: 'Priest of Ra（鑽石 4 級）：每個要付 PP 的單一效果各減 1，最少 0；戰鬥中打多張付費神諭卡各減 1；Build 多級只算一次。',
+          src: 'BGG〈Question about Decisive Battle and Priest of Ra〉（Guillaume Montiage 2023-01）；玩家輔助 第 4 頁【論壇回覆，待核對】',
+        },
+        {
+          text: 'Amout：防守方獲勝也能多得 1 FP；對手有 Deep Desert Snake 時不生效；要「用自己的傷害」移除 2 個單位，無法阻擋傷害先結算。',
+          src: 'BGG〈Does Amout work in defense?〉、〈Amout vs Deep Desert Snake〉（Guillaume Montiage 2023-05 等）【論壇回覆，待核對】',
+        },
       ],
     },
     {
@@ -785,6 +803,18 @@ export const KEMET_REVIEW: { bggName: string; draftNote: string; sections: Revie
         {
           text: '部落格圖示中，聖所（Sanctuary）與本遊戲繁中名稱「聖域」容易混淆，內文區域名稱用「聖所」【待核對】。',
           src: 'synn-solis 部落格',
+        },
+        {
+          text: '同回合在取得行動買到金色板塊後，能否立刻用新板塊的金色行動：設計師 Guillaume（2024-07）曾說「合法」，但多數回覆與其他玩家認為標記必須在回合開始就放好，不能當回合用。內文採後者【待核對，無官方定論】。',
+          src: 'BGG〈Gold and silver action token〉、〈Immediate use of gold/silver token?〉',
+        },
+        {
+          text: 'Divine Might 在白天是否每個「單一效果」觸發一次：舊玩家輔助漏印「單一效果」字句，字面像是每次 PP 都觸發；Raph Moimoi 回覆是每個單一效果一次，內文採此說【待核對】。',
+          src: 'BGG〈Divine Might clarification〉、〈This gain of PP is a single effect〉；玩家輔助 第 5 頁',
+        },
+        {
+          text: 'Twin Ceremony 可取得的顏色：玩家輔助寫可選本回合已取得過的顏色；Raph Moimoi 改寫為「已取得過的同色板塊」。能否改拿另一色沒有明確答覆【待核對】。',
+          src: '玩家輔助 第 5 頁；BGG〈Confusion on Power Tiles and Gold Action Token〉',
         },
       ],
     },

@@ -1,4 +1,5 @@
 // 聖域（Kemet: Blood and Sand）BGG 討論・非官方 FAQ（玩家整理＋BGG 討論串）
+// 2026-11-29 第三次更新：補第二優先（金色／銀色行動標記、Divine Might 單一效果、Priest of Ra、Amout、Sacred Bull／Sandworm；依貼入討論串整理，標【待核對】處未對實物）
 // 來源 A：BGG 規則討論區的「Kemet: Blood and Sand FAQ Compilation Thread」（玩家 Glyde／the_abiogenist 整理，作者說仍在補充），以及串內玩家往來。
 // 來源 B（本次新增）：BGG「Kemet: Rise of the Gods」規則討論區的多個討論串。其中帶有 BGG「Designer」標記的回覆（Guillaume Montiage、BARIOT Jacques）在 src 標「設計師回覆」，其餘是玩家討論，不是官方。
 // 設計師回覆也只是論壇回覆，不是正式勘誤；與規則書、玩家輔助衝突時，以官方文件為準，衝突處標【待核對】。
@@ -39,9 +40,87 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
     { label: 'BGG 討論串 3794288（Bastet）', url: 'https://boardgamegeek.com/thread/3794288' },
     { label: 'BGG 討論串 3681380（Ptahmose Servant 第一個效果）', url: 'https://boardgamegeek.com/thread/3681380' },
     { label: 'BGG 討論串 2439404（Perfect Architecture: rules question，2020，含設計師回覆）', url: 'https://boardgamegeek.com/thread/2439404' },
+    { label: 'Kemet B&S 第二優先（BGG）：Confusion on Power Tiles and Gold Action Token／Gold and silver action token／Questions about Gold and silver action token／Immediate use of gold/silver token?' },
+    { label: 'Kemet B&S 第二優先（BGG）：Divine Might clarification／Level 4 Onyx Divine Strength/Might／This gain of PP is a single effect' },
+    { label: 'Kemet B&S 第二優先（BGG）：Priest of Ra 系列、Amout 系列、Sacred Bull／Sand Worm 系列' },
     { label: 'BGG 社群勘誤頁 kemet_bs_errata（玩家維護，非官方）', url: 'https://boardgamegeek.com/wiki/page/kemet_bs_errata' },
   ],
   groups: [
+    {
+      title: '行動標記：金色與銀色',
+      topics: [
+        {
+          name: '金色與銀色行動標記',
+          items: [
+            {
+              q: '金色行動標記一天可以用幾次？可以同時擁有幾枚？',
+              a: '金色行動標記每天只能使用一次、同時只能擁有 1 枚。你可以取得多張「給金色行動」的板塊，但每天只能選其中一個來啟動。（Raph Moimoi 為 B&S 規則英譯者，其答覆在論壇上視為官方。）',
+              src: 'BGG〈Confusion on Power Tiles and Gold Action Token〉（Raph Moimoi 2021-05 回覆）',
+            },
+            {
+              q: '金色與銀色行動標記一定要在回合開始就宣告嗎？可以先做完第一個行動、再決定要不要放金色嗎？',
+              a: '不行。要在回合開始，和你的本色行動標記同時宣告並全部放好，之後才能依任意順序結算；不能先結算第一個行動、看結果再決定要不要放金色或銀色。有回覆補充：可以先宣告 2 或 3 枚標記，再依任意順序結算。',
+              src: 'BGG〈Gold and silver action token〉（Harald、Guillaume Montiage、Jacques 2024-07；Jacques 2025-10）',
+            },
+            {
+              q: '這回合在 Acquire 買了金色板塊，同一回合可以立刻用它的金色行動嗎？',
+              a: '多數回覆認為不行：標記必須在回合開始就放好，買到的板塊要等下一回合才能用。但設計師 Guillaume 2024-07 曾寫「對我來說這是合法的」，描述已擁有金色標記、同回合買到另一張金色板塊就用，與其他玩家（如 Harald）說法衝突，沒有定論【待核對】。',
+              src: 'BGG〈Gold and silver action token〉；〈Immediate use of gold/silver token?〉（玩家與設計師回覆互相矛盾）',
+            },
+            {
+              q: '銀色行動標記怎麼取得？可以有幾枚？',
+              a: '只有 Act of God（4 級，四色同圖，每人最多一張）會給銀色行動標記，所以一個人最多 1 枚銀色標記（同圖的板塊不能重複取得）。',
+              src: 'BGG〈Questions about Gold and silver action token〉（Devon Boyle 2025 等玩家說明，非設計師）【待核對】',
+            },
+            {
+              q: '金色與銀色可以同一回合一起用嗎？一回合最多幾個行動？',
+              a: '可以。金色與銀色行動可同回合併用，加上本色標記，一回合最多 3 個行動。',
+              src: 'BGG〈Gold and silver action token〉（McLane 2021、Jason 2021、Devon Boyle 2022，玩家說明）',
+            },
+            {
+              q: '金色行動標記可以放在金字塔頂端的 Divine Power 格嗎？',
+              a: '可以。金字塔頂端的金色圖示多數玩家認為只是 1.0 版的殘留，不是必要條件。',
+              src: 'BGG〈Confusion on Power Tiles and Gold Action Token〉（玩家討論）【待核對】',
+            },
+            {
+              q: 'Twin Ceremony 可以取得同色的板塊嗎？',
+              a: 'Raph Moimoi 的改寫措辭是：可以取得「已在本階段取得過的同色板塊」，費用 +1。有玩家（McLane）質疑能否改拿另一種顏色，沒有明確答覆【待核對】。',
+              src: 'BGG〈Confusion on Power Tiles and Gold Action Token〉（Raph Moimoi 2021-05 回覆）',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Game Up 更新板塊',
+      topics: [
+        {
+          name: 'Sacred Bull',
+          items: [
+            {
+              q: 'Sacred Bull 放置後，可以立刻免費移動嗎？',
+              a: '可以，放置後可得一次免費 Move，是完全標準的移動（Guillaume 2025-07 確認）。',
+              src: 'BGG〈Sacred Bull rules question〉（Guillaume Montiage 2025-07 回覆）',
+            },
+            {
+              q: '用 Sacred Bull 交換生物，可以疊加多個生物的移動加成嗎？',
+              a: '不能。一次移動只會取得「起始這次移動的那隻生物」的移動加成（Robert 2025-07）。',
+              src: 'BGG〈Sacred Bull creature swap exploit〉（Robert Stewart 2025-07 回覆）【待核對】',
+            },
+          ],
+        },
+        {
+          name: 'Sandworm',
+          items: [
+            {
+              q: 'Sandworm 可以放在哪裡？撤退時怎麼算？',
+              a: '在 Recruit 行動時放置，免費把最多 2 個單位加入非城區的空地；Raph Moimoi（2021-06）的版本說不能放在城區，撤退時不計入。細節以其論壇文字為準【待核對】。',
+              src: 'BGG〈Sand Worm〉、〈Sacred bull and Sandworm〉（Raph Moimoi 2021-06 回覆）【待核對】',
+            },
+          ],
+        },
+      ],
+    },
     {
       title: '勝利、FP 與夜晚',
       topics: [
@@ -483,6 +562,21 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               a: '共省 2 PP。Priest of Ra 不是單一效果，在你的回合中凡是付 PP 的效果都能各自減 1，包括生物效果或其他 PP 增減效果。',
               src: 'BGG 整理串（玩家整理）；玩家輔助 第 4 頁（Priest of Ra 文字）',
             },
+            {
+              q: 'Priest of Ra 在花費只有 0 PP 時有影響嗎？費用最低到多少？',
+              a: '每個單一效果的 PP 花費減 1，最少減到 0，不會變成負數或反過來給你 PP。',
+              src: 'BGG〈Priest of Ra when you have 0 PP〉（玩家討論）【待核對】',
+            },
+            {
+              q: 'Priest of Ra 在戰鬥中打 2 張付費神諭卡，是每張各減 1 嗎？',
+              a: '是。設計師 Guillaume（2023-01）回覆：一場戰鬥打多張付費 DI 卡，每張各自花費減 1 PP。',
+              src: 'BGG〈Question about Decisive Battle and Priest of Ra〉（Guillaume Montiage 2023-01 回覆）',
+            },
+            {
+              q: 'Priest of Ra 對建造（Build）多個等級的效果，是每級各減 1 嗎？',
+              a: '不是。Build 多級算一次效果，只減 1 PP。',
+              src: 'BGG〈Recruit with Priest of Ra〉（玩家討論）【待核對】',
+            },
           ],
         },
         {
@@ -528,6 +622,21 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               a: '不算。要多得 1 FP，必須你贏得戰鬥，而且是用你自己的傷害移除了至少 2 個對手單位；兩個條件缺一個就沒有。',
               src: 'BGG 整理串（玩家整理）；玩家輔助 第 5 頁（Amout 文字）',
             },
+            {
+              q: '防守方打贏時，Amout 也能多得 1 FP 嗎？',
+              a: '可以。Amout 的條件是「勝者且以自己的傷害移除至少 2 個敵方單位」，攻守雙方都適用。',
+              src: 'BGG〈Does Amout work in defense?〉（BahdMufu 2023-01；FAQ 整理串）',
+            },
+            {
+              q: '對手有 Deep Desert Snake 時，Amout 還能得 FP 嗎？',
+              a: '不能。設計師 Guillaume（2023-05）確認 Deep Desert Snake 讓對方生物在戰鬥中全面不生效，所以 Amout 的額外 FP 也沒有了。',
+              src: 'BGG〈Amout vs Deep Desert Snake〉（Guillaume Montiage 2023-05 回覆）',
+            },
+            {
+              q: '無法阻擋傷害和一般傷害哪個先結算？會影響 Amout 嗎？',
+              a: '無法阻擋傷害先結算。若這個傷害已先殺掉 2 個單位，後面 Amout 就不能再算「自己移除 2 個」（Robert 2024-07，Jacques 確認；設計師 Guillaume 2025-08 另有補充，細節【待核對】）。',
+              src: 'BGG〈Amout the Soul Devourer extra VP question〉（Robert Stewart、Jacques 2024-07）',
+            },
           ],
         },
         {
@@ -545,8 +654,28 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
             },
             {
               q: 'Divine Might 在白天階段是每個回合只觸發一次，還是每次 PP 效果都觸發？',
-              a: '玩家說法是白天階段一個回合只觸發一次（因為同時有「單一效果」的字句，但玩家輔助漏印），玩家輔助字面（含 v50）卻寫「每次」。討論裡有人指出這與 Energy Gain 每張牌得 1 PP 的裁定看起來矛盾，沒有設計師回覆【待核對】。',
-              src: 'BGG〈Amethyst Power tile Energy Gain Questions〉（玩家討論）',
+              a: '是每個「單一效果」觸發一次。Power tile 上的 +PP 是對同一次結算的「修飾」，不是獨立效果；同一次結算裡多個來源合併算 1 次，只觸發一次 Divine Might。（Raph Moimoi 回覆，其答覆視為官方；舊版玩家輔助漏印「單一效果」字句。）和 Energy Gain 每張牌各 1 PP 的裁定看起來矛盾之處，仍沒有設計師逐點回覆【待核對】。',
+              src: 'BGG〈Divine Might clarification〉、〈This gain of PP is a single effect〉（Raph Moimoi 回覆）；BGG〈Amethyst Power tile Energy Gain Questions〉（玩家討論）',
+            },
+            {
+              q: 'Divine Might 在戰鬥中會觸發嗎？',
+              a: '不會。設計師 Guillaume Montiage（2023-01）確認戰鬥中不觸發（白天圖示不含戰鬥），只在 Pray 行動、Priest of Amon、夜晚朝拜等步驟生效。',
+              src: 'BGG〈Divine Might clarification〉（Guillaume Montiage 2023-01 回覆）',
+            },
+            {
+              q: 'Priest of Amon 算不算夜晚的獨立階段，會讓 Divine Might 多觸發一次嗎？',
+              a: '不算。Priest of Amon 是祈禱步驟裡的 +7，不是獨立階段，Divine Might 只觸發一次。設計師 Guillaume（2023-01）承認原本用 Priest of Amon 當例子不恰當。',
+              src: 'BGG〈Divine Might clarification〉（Guillaume Montiage 2023-01 回覆）',
+            },
+            {
+              q: 'Divine Hunger 與 Honor in Battle 都在傷亡步驟，Divine Might 會觸發一次還是兩次？',
+              a: '玩家解讀兩者同屬 Casualties 步驟、Divine Might 只觸發一次；沒有設計師對兩者併存時的算法正式確認【待核對】。',
+              src: 'BGG〈Combining Honor In Battle and Divine Might〉、〈Divine hunger (white tile) and Divine might〉（玩家討論）',
+            },
+            {
+              q: 'Level 4 Onyx（Divine Might）所說的「effect」怎麼定義？',
+              a: '以「單一效果」為單位：一次結算算 1 個效果，不是一個板塊或一個數字算 1 個；夜晚的三角洲神殿控制、朝拜、祈禱各算一個，條件都滿足最多 +6 PP。',
+              src: 'BGG〈Level 4 Onyx: Divine Strength/Might, definition of term effect〉（Raph Moimoi 2021-07 回覆）',
             },
           ],
         },
