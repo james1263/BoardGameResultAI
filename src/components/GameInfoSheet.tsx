@@ -69,7 +69,6 @@ export default function GameInfoSheet({
               type="button"
               className="gm-sheet-fullbtn"
               aria-label={full ? '縮回小視窗' : '全螢幕閱讀'}
-              title={full ? '縮回小視窗' : '全螢幕閱讀'}
               aria-pressed={full}
               onClick={onToggleFull}
             >

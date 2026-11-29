@@ -189,6 +189,7 @@ export default function GameModal({
   // 開桌前快速複習：說明（點標題）與篩選面板（標題列的篩選鈕）
   const [qrNoteOpen, setQrNoteOpen] = useState(false)
   const [qrPanelOpen, setQrPanelOpen] = useState(false)
+  const [qrFiltered, setQrFiltered] = useState(false)
   // 底部彈窗的全螢幕閱讀（快速複習、FAQ 類彈窗用）
   const [sheetFull, setSheetFull] = useState(false)
   const [showAllWall, setShowAllWall] = useState(false)
@@ -227,6 +228,7 @@ export default function GameModal({
     if (sheet !== 'review') {
       setQrNoteOpen(false)
       setQrPanelOpen(false)
+      setQrFiltered(false)
     }
   }, [sheet])
   useBackClose(onClose)
@@ -409,7 +411,6 @@ export default function GameModal({
               type="button"
               className="gm-share-btn"
               aria-label="分享這款遊戲"
-              title="分享"
               onClick={handleShare}
             >
               {shareMsg ? (
@@ -834,11 +835,14 @@ export default function GameModal({
               sheet === 'review' ? (
                 <button
                   type="button"
-                  className={`gm-sheet-filterbtn${qrPanelOpen ? ' is-on' : ''}`}
+                  className={`ui-iconbtn${qrPanelOpen || qrFiltered ? ' is-on' : ''}${qrFiltered ? ' has-dot' : ''}`}
+                  aria-label="篩選"
                   aria-expanded={qrPanelOpen}
                   onClick={() => setQrPanelOpen((value) => !value)}
                 >
-                  🔍 篩選
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
+                  </svg>
                 </button>
               ) : (sheet === 'rules' && canSubmitLink) || (sheet === 'errata' && canSeeErrata) ? (
                 <button
@@ -932,6 +936,7 @@ export default function GameModal({
                 noteOpen={qrNoteOpen}
                 panelOpen={qrPanelOpen}
                 onPanelChange={setQrPanelOpen}
+                onFilteredChange={setQrFiltered}
               />
             )}
           </GameInfoSheet>

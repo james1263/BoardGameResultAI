@@ -45,12 +45,15 @@ export default function QuickReview({
   noteOpen = false,
   panelOpen = false,
   onPanelChange,
+  onFilteredChange,
 }: {
   bggName: string
   // 說明（點標題列的標題）與篩選面板（標題列的篩選鈕）由外面控制
   noteOpen?: boolean
   panelOpen?: boolean
   onPanelChange?: (open: boolean) => void
+  // 有沒有套用篩選（標題列篩選鈕的小圓點用）
+  onFilteredChange?: (on: boolean) => void
 }) {
   // 這一款的內容第一次要看才下載（載入過就直接用）
   const [data, setData] = useState<QuickReviewData | undefined>(() => getCachedQuickReview(bggName))
@@ -102,6 +105,10 @@ export default function QuickReview({
     target?.scrollIntoView({ block: 'start' })
   }, [anchor, anchorTick])
 
+  useEffect(() => {
+    onFilteredChange?.(filtering)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtering])
   // 面板打開時，草稿帶入目前已套用的篩選
   useEffect(() => {
     if (!panelOpen) return
@@ -144,91 +151,91 @@ export default function QuickReview({
 
   return (
     <TermViewProvider value={vip.isVip}>
-    <div className="qr" ref={rootRef}>
-      {filtering && (
-        <div className="qr-bar">
-          <span className="qr-bar-info">篩選中：顯示 {visible.length} / {sections.length} 個區塊</span>
-          <button type="button" className="qr-barbtn is-clear" onClick={clearFilter}>
-            取消篩選
-          </button>
-        </div>
-      )}
-
-      {noteOpen && draftNote && <p className="qr-note">{draftNote}</p>}
-
-      {panelOpen && (
-        <div className="qr-panel">
-          <input
-            type="search"
-            className="qr-search"
-            placeholder="搜尋關鍵字（例如：計分、戰鬥）"
-            value={draftQuery}
-            onChange={(event) => setDraftQuery(event.target.value)}
-            aria-label="搜尋快速複習"
-          />
-          <p className="qr-panel-hint">勾選要看的標題（可複選）；都不勾＝全部顯示。</p>
-          <ul className="qr-pick">
-            {sections.map((section) => (
-              <li key={section.title}>
-                <label className="qr-pick-row">
-                  <input
-                    type="checkbox"
-                    checked={draftPick.includes(section.title)}
-                    onChange={() => togglePick(section.title)}
-                  />
-                  <span>
-                    {section.title}
-                    {section.fold && <small className="qr-pick-tag">較少用</small>}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div className="qr-panel-actions">
-            <button type="button" className="qr-ok" onClick={applyFilter}>
-              OK
-            </button>
-            <button
-              type="button"
-              className="qr-barbtn"
-              onClick={() => {
-                setDraftPick([])
-                setDraftQuery('')
-              }}
-            >
-              全部清除
-            </button>
-            <button type="button" className="qr-barbtn" onClick={() => onPanelChange?.(false)}>
-              關閉
+      <div className="qr" ref={rootRef}>
+        {filtering && (
+          <div className="qr-bar">
+            <span className="qr-bar-info">篩選中：顯示 {visible.length} / {sections.length} 個區塊</span>
+            <button type="button" className="qr-barbtn is-clear" onClick={clearFilter}>
+              取消篩選
             </button>
           </div>
-        </div>
-      )}
+        )}
 
-      {visible.length === 0 && <p className="qr-empty">沒有符合的區塊。</p>}
+        {noteOpen && draftNote && <p className="qr-note">{draftNote}</p>}
 
-      {main.map((section) => (
-        <section key={section.title} className="qr-block" data-qr-title={section.title}>
-          <h4 className="qr-title">{section.title}</h4>
-          <Items section={section} />
-        </section>
-      ))}
-      {folded.length > 0 && !filtering && <p className="qr-more-head">較少用，需要時再看</p>}
-      {folded.map((section) => (
-        <details
-          key={section.title}
-          className="qr-fold"
-          data-qr-title={section.title}
-          open={filtering || anchor === section.title ? true : undefined}
-        >
-          <summary className="qr-sum">{section.title}</summary>
-          <Items section={section} />
-        </details>
-      ))}
-      {galleries.map((gallery) => (
-        <TermGallery key={gallery.key} gallery={gallery} />
-      ))}
-    </div>
+        {panelOpen && (
+          <div className="qr-panel">
+            <input
+              type="search"
+              className="qr-search"
+              placeholder="搜尋關鍵字（例如：計分、戰鬥）"
+              value={draftQuery}
+              onChange={(event) => setDraftQuery(event.target.value)}
+              aria-label="搜尋快速複習"
+            />
+            <p className="qr-panel-hint">勾選要看的標題（可複選）；都不勾＝全部顯示。</p>
+            <ul className="qr-pick">
+              {sections.map((section) => (
+                <li key={section.title}>
+                  <label className="qr-pick-row">
+                    <input
+                      type="checkbox"
+                      checked={draftPick.includes(section.title)}
+                      onChange={() => togglePick(section.title)}
+                    />
+                    <span>
+                      {section.title}
+                      {section.fold && <small className="qr-pick-tag">較少用</small>}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <div className="qr-panel-actions">
+              <button type="button" className="qr-ok" onClick={applyFilter}>
+                OK
+              </button>
+              <button
+                type="button"
+                className="qr-barbtn"
+                onClick={() => {
+                  setDraftPick([])
+                  setDraftQuery('')
+                }}
+              >
+                全部清除
+              </button>
+              <button type="button" className="qr-barbtn" onClick={() => onPanelChange?.(false)}>
+                關閉
+              </button>
+            </div>
+          </div>
+        )}
+
+        {visible.length === 0 && <p className="qr-empty">沒有符合的區塊。</p>}
+
+        {main.map((section) => (
+          <section key={section.title} className="qr-block" data-qr-title={section.title}>
+            <h4 className="qr-title">{section.title}</h4>
+            <Items section={section} />
+          </section>
+        ))}
+        {folded.length > 0 && !filtering && <p className="qr-more-head">較少用，需要時再看</p>}
+        {folded.map((section) => (
+          <details
+            key={section.title}
+            className="qr-fold"
+            data-qr-title={section.title}
+            open={filtering || anchor === section.title ? true : undefined}
+          >
+            <summary className="qr-sum">{section.title}</summary>
+            <Items section={section} />
+          </details>
+        ))}
+        {galleries.map((gallery) => (
+          <TermGallery key={gallery.key} gallery={gallery} />
+        ))}
+      </div>
     </TermViewProvider>
   )
 }

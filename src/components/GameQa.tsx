@@ -5,7 +5,87 @@ import GameFaq, { countFaqItems, getFaqNote, getGameFaq, getUnofficialFaq } from
 import type { useGameErrata } from '../lib/useGameErrata'
 import '../styles/gqa-tabs.css'
 import '../styles/gqa-filter.css'
+import '../styles/home-toolbar.css'
+import '../styles/filter-sheet.css'
+import { useBackClose } from '../lib/useBackClose'
 
+
+// 篩選面板：和首頁一樣的底部面板（大類、主題各一個單選清單）；只在打開時才掛載，返回鍵只關這一層
+function FilterSheet({
+  groups,
+  singleGroup,
+  pickGroup,
+  pickTopic,
+  onGroup,
+  onTopic,
+  onClear,
+  onClose,
+}: {
+  groups: { title: string; topics: { name: string; items: unknown[] }[] }[]
+  singleGroup: boolean
+  pickGroup: string | null
+  pickTopic: string | null
+  onGroup: (title: string | null) => void
+  onTopic: (name: string | null) => void
+  onClear: () => void
+  onClose: () => void
+}) {
+  useBackClose(onClose, true)
+  const topicGroup = singleGroup ? groups[0] : (groups.find((g) => g.title === pickGroup) ?? null)
+  const row = (key: string, label: string, count: number | null, on: boolean, click: () => void) => (
+    <button key={key} type="button" className="fs-row" role="radio" aria-checked={on} onClick={click}>
+      <span className={`fs-box radio${on ? ' on' : ''}`}>{on ? '✓' : ''}</span>
+      <span className="fs-row-label">{label}</span>
+      {count !== null && <span className="fs-row-sub">{count}</span>}
+    </button>
+  )
+  return createPortal(
+    <div className="ht-backdrop gqa-fsheet-bd" onClick={onClose}>
+      <div className="ht-sheet" role="dialog" aria-label="篩選" onClick={(event) => event.stopPropagation()}>
+        <div className="ht-grip" aria-hidden="true" />
+        <div className="ht-sheet-head">
+          <strong>篩選</strong>
+          <button type="button" className="ht-done" onClick={onClose}>
+            完成
+          </button>
+        </div>
+        {!singleGroup && (
+          <>
+            <p className="ht-tip">大類</p>
+            <div className="fs-list" role="radiogroup" aria-label="大類">
+              {row('all', '全部', null, pickGroup === null, () => onGroup(null))}
+              {groups.map((g) =>
+                row(g.title, g.title, g.topics.reduce((sum, t) => sum + t.items.length, 0), pickGroup === g.title, () =>
+                  onGroup(g.title),
+                ),
+              )}
+            </div>
+          </>
+        )}
+        {topicGroup && (
+          <>
+            <p className="ht-tip">主題</p>
+            <div className="fs-list" role="radiogroup" aria-label="主題">
+              {row('all-topics', '全部主題', null, pickTopic === null, () => onTopic(null))}
+              {topicGroup.topics.map((t) =>
+                row(t.name, t.name, t.items.length, pickTopic === t.name, () => onTopic(t.name)),
+              )}
+            </div>
+          </>
+        )}
+        <div className="fs-foot">
+          <button type="button" className="fs-clear" onClick={onClear}>
+            清除
+          </button>
+          <button type="button" className="fs-view" onClick={onClose}>
+            完成
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
 type Tab = 'faq' | 'errata' | 'bgg'
 
 const TIP_FAQ = '出版商發布的官方問答，與規則書衝突時以官方為準。'
@@ -216,7 +296,6 @@ export default function GameQa({
                 type="button"
                 className="gqa-sbtn"
                 aria-label="搜尋"
-                title={canSearch ? '搜尋這個分頁' : '這個分頁暫時不能搜尋'}
                 disabled={!canSearch}
                 onClick={() => setSearching(true)}
               >
@@ -230,7 +309,6 @@ export default function GameQa({
                 className={`gqa-fbtn${filterOpen || hasFilter ? ' is-on' : ''}${hasFilter ? ' has-dot' : ''}`}
                 aria-label="篩選"
                 aria-expanded={filterOpen}
-                title={canFilter ? '篩選大類與主題' : '這個分頁不需要篩選'}
                 disabled={!canFilter}
                 onClick={() => setFilterOpen((open) => !open)}
               >
@@ -284,7 +362,7 @@ export default function GameQa({
               </div>
             </>
           )}
-          {filterOpen && canFilter && !(searching && canSearch) && (
+                    {(false as boolean) && filterOpen && canFilter && !(searching && canSearch) && (
             <div className="gqa-fpanel">
               {!singleGroup && (
                 <div className="gqa-chips" role="group" aria-label="大類">
@@ -342,7 +420,21 @@ export default function GameQa({
           )}
         </div>
       )}
-
+      {filterOpen && canFilter && !(searching && canSearch) && (
+        <FilterSheet
+          groups={filterGroups}
+          singleGroup={singleGroup}
+          pickGroup={pickGroup}
+          pickTopic={pickTopic}
+          onGroup={(title) => {
+            setPickGroup(title)
+            setPickTopic(null)
+          }}
+          onTopic={setPickTopic}
+          onClear={clearFilter}
+          onClose={() => setFilterOpen(false)}
+        />
+      )}
       {tip &&
         createPortal(
           <div role="tooltip" className="gqa-tip" style={{ left: tip.x, top: tip.y }}>

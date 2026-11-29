@@ -250,3 +250,83 @@ body .gfaq.gfaq-u > .gfaq-tc-tools + .gfaq-group,
 body .gfaq.gfaq-u > .gfaq-group:first-child { margin-top: 0; }
 body .gfaq.gfaq-u > .gfaq-tc-tools + .gfaq-group .gfaq-group-title,
 body .gfaq.gfaq-u > .gfaq-group:first-child .gfaq-group-title { margin-top: 0; }
+
+/* 2026-11-29：BGG 討論改成官方 FAQ 的細線列表（取代 61b9190 的卡片外觀） */
+body .gfaq.gfaq-u { gap: 0; }
+body .gfaq-u .gfaq-group { gap: 0; margin-top: 8px; }
+body .gfaq.gfaq-u .gfaq-tag {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+body .gfaq.gfaq-u .gfaq-tc {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 0;
+  background: transparent;
+}
+body .gfaq.gfaq-u .gfaq-tc-head { padding: 9px 2px; }
+body .gfaq.gfaq-u .gfaq-tc-name { font-size: 15px; font-weight: 650; }
+body .gfaq.gfaq-u .gfaq-tc-n {
+  padding: 0 8px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: transparent;
+  font-size: 12px;
+  opacity: 0.8;
+}
+/* 右邊的 ▾／▴ 換成 ＋／－ */
+body .gfaq.gfaq-u .gfaq-tc-arrow { font-size: 0; }
+body .gfaq.gfaq-u .gfaq-tc-arrow::after {
+  content: '＋';
+  font-size: 15px;
+  color: var(--gm-caramel, #b8864b);
+  opacity: 1;
+}
+body .gfaq.gfaq-u .gfaq-tc.is-open .gfaq-tc-arrow::after { content: '－'; }
+body .gfaq.gfaq-u .gfaq-tc-body { padding: 2px 2px 12px; }
+
+/* 2026-11-29：玩錯紀錄改成官方 FAQ 的細線列表（取代 gqa-tabs.css 的卡片外觀） */
+body .gqa .ge-embedded .er-list { gap: 0; }
+body .gqa .ge-embedded .er-list > li {
+  padding: 11px 2px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--gm-line, rgba(128, 128, 128, 0.3));
+  border-radius: 0;
+  background: transparent;
+}
+body .gqa .ge-embedded .er-list > li .er-title {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+}
+body .gqa .ge-embedded .er-list > li .er-body {
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: left;
+}
+body .gqa .ge-embedded .er-list > li .er-src,
+body .gqa .ge-embedded .er-list > li .er-more {
+  text-align: left;
+}
+body .gqa .ge-embedded .er-list-title {
+  margin: 16px 0 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+
+/* 2026-11-29：標籤列有邊界，滑到最後一個就停，右邊不留空白；標題列圖示鈕沿用 ui-kit */
+body .gqa .gqa-fpanel { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+body .gqa .gqa-chips { min-width: 0; max-width: 100%; overscroll-behavior-x: contain; }
+.gm-v2 .gm-sheet-head .ui-iconbtn { margin-right: 4px; color: inherit; }
+.gm-v2 .gm-sheet-head .ui-iconbtn.is-on { color: var(--gm-caramel, #b8864b); }
+
+/* 2026-11-29：規則分頁篩選改成底部面板；層級要高過全螢幕閱讀（2900），低於說明氣泡（3000） */
+body .ht-backdrop.gqa-fsheet-bd { z-index: 2950; }
