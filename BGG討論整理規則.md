@@ -20,6 +20,7 @@
 - 第三批（2026-11-26）：挑選清單第 1、2 組（開發團隊與官方 FAQ、鬼與怪物、Turtle 堡壘）。
 - 第四批（2026-11-28）：第 3 組（月氏族與信徒、神殿，約 11 串），新增 9 則。
 - 重新分類（2026-11-28）：116 則內容不動，分成 7 大類 21 個主題（見第 6 節）。
+- 〔2026-11-29 補〕上述內容與畫面篩選已 push（`61b9190`、`2a89b06`）；本檔已進 repo，電腦上的位置〔未驗證〕（建議放專案根目錄並上傳 claude.ai 專案）；`GameFaq.tsx` 電腦上是別聊天室卡片收合版（`SPLIT_META`）。
 - 待處理：2026-11-28 使用者在聊天室貼了「Seppuku／Hostage」關鍵字搜尋頁（Take Hostages After Suppuku、"killed figures" and seppuku、Seppuku effect on hostages and ronin、Jikininki、Seppuku and Hire Ronin、Turtle Strongholds and seppuku、Optional Sepukku，以及 Hostage 關鍵字第 1～9 頁），尚未整理進檔案；下一批做這個〔未驗證：是否已被別的聊天室處理，開工先問〕。
 - 討論串標題清單：第 1～6 頁約 600 串已貼，缺第 7 頁（601～611）；挑選清單第 4 組以後還沒貼。
 
