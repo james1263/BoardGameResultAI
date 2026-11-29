@@ -1180,16 +1180,30 @@ export default function GameTable({
 
   async function startDraft() {
     if (!local.draft || busy) return
+    const draft = local.draft
     setBusy(true)
     setStartMsg('')
-    const r = await api.createFromDraft(local.draft)
+    const r = await api.createFromDraft(draft)
     setBusy(false)
-    if (!r.id) {
+    const newId = r.id
+    if (!newId) {
       setStartMsg(r.message || '建立失敗，請再試一次。')
       return
     }
-    setLocal((cur) => ({ ...cur, draft: null }))
-    setView({ kind: 'table', id: r.id })
+    // 新增聚會精靈設好的骰子（草稿帶來的）搬到這桌的骰子盒，並預設擲出設定的顆數
+    const groups = draft.dice ?? []
+    setLocal((cur) => ({
+      ...cur,
+      draft: null,
+      dice:
+        groups.length > 0
+          ? {
+              ...cur.dice,
+              [newId]: { groups, log: [], pick: Object.fromEntries(groups.map((g) => [g.id, g.count])) },
+            }
+          : cur.dice,
+    }))
+    setView({ kind: 'table', id: newId })
   }
 
   async function removeTable(id: string) {

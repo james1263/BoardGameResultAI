@@ -65,6 +65,8 @@ export type Draft = {
   players: DraftPlayer[]
   resRows: SheetRow[]
   scoreRows: SheetRow[]
+  // 新增聚會精靈設好的骰子組：開桌（按「開始這桌」）時搬到這桌的骰子盒
+  dice?: DiceGroup[]
 }
 // pick：這次要擲的組合（骰子組 id → 顆數），可混搭多組
 export type DiceBox = { groups: DiceGroup[]; log: string[]; pick?: Record<string, number> }
@@ -93,6 +95,29 @@ export function newDraft(): Draft {
   return { title: '', bggName: null, tools: ['resource', 'score'], players: [], resRows: [], scoreRows: [] }
 }
 
+function cleanDiceGroups(raw: unknown): DiceGroup[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const out: DiceGroup[] = []
+  for (const g of raw) {
+    if (typeof g !== 'object' || g === null) continue
+    const x = g as Partial<DiceGroup>
+    if (!Array.isArray(x.faces)) continue
+    const faces = x.faces
+      .filter((f) => f && typeof f.label === 'string' && typeof f.qty === 'number')
+      .slice(0, MAX_FACES)
+    if (faces.length === 0) continue
+    out.push({
+      id: typeof x.id === 'string' && x.id ? x.id : uid(),
+      name: typeof x.name === 'string' ? x.name : '',
+      count: typeof x.count === 'number' ? Math.max(1, Math.min(MAX_DICE, Math.round(x.count))) : 1,
+      faces,
+      results: [],
+      ...(typeof x.icon === 'string' ? { icon: x.icon } : {}),
+    })
+  }
+  return out.slice(0, MAX_DICE_GROUPS)
+}
+
 function cleanDraft(raw: unknown): Draft | null {
   if (typeof raw !== 'object' || raw === null) return null
   const d = raw as Partial<Draft>
@@ -113,6 +138,7 @@ function cleanDraft(raw: unknown): Draft | null {
     players,
     resRows: parseRows(d.resRows),
     scoreRows: parseRows(d.scoreRows),
+    dice: cleanDiceGroups(d.dice),
   }
 }
 

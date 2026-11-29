@@ -57,7 +57,8 @@ function KindIcon({ kind }: { kind: WsKind }) {
 
 /* ───────────── 擲骰設定頁 ───────────── */
 
-function DiceSetup({ onNext }: { onNext: (cfg: DiceConfig) => void }) {
+// 新增聚會精靈也會用這個設定頁（NewGatheringWizard）
+export function DiceSetup({ onNext }: { onNext: (cfg: DiceConfig) => void }) {
   const saved = loadDice()
   const [count, setCount] = useState(saved.count)
   const [sides, setSides] = useState(saved.sides)
