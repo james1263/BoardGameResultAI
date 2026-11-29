@@ -14,6 +14,8 @@ import {
   uid,
   type TableTool,
 } from '../lib/gameTable'
+import WantTip from './WantTip'
+import SectionHelp from './SectionHelp'
 import '../styles/new-gathering.css'
 import '../styles/new-gathering-steps.css'
 
@@ -52,7 +54,6 @@ export default function NewGatheringWizard({
   const [exempt, setExempt] = useState<string[]>([])
   const [playerSearch, setPlayerSearch] = useState('')
   const [openWant, setOpenWant] = useState<string | null>(null)
-  const [openWanters, setOpenWanters] = useState<Record<string, boolean>>({})
   const [makeLink, setMakeLink] = useState(true)
   const [capacity, setCapacity] = useState('')
   const [busy, setBusy] = useState(false)
@@ -397,7 +398,12 @@ export default function NewGatheringWizard({
             <div className="ngw-body">
               {step === 1 && (
 <section className="ngw-sec" ref={sec1Ref}>
-                <h3>1. 基本資料</h3>
+                <SectionHelp
+                  tag="h3"
+                  noteClass="ngw-hint"
+                  title="1. 基本資料"
+                  help="同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。"
+                />
                 {attempted && stepErrors[1] && <p className="ngw-error">{stepErrors[1]}</p>}
                 <label className="ngw-field">
                   <span>日期</span>
@@ -426,15 +432,12 @@ export default function NewGatheringWizard({
                     onChange={(event) => setNote(event.target.value)}
                   />
                 </label>
-                <p className="ngw-hint">
-                  同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。
-                </p>
               </section>
 )}
 
               {step === 2 && (
 <section className="ngw-sec" ref={sec2Ref}>
-                <h3>2. 指定遊戲</h3>
+                <SectionHelp tag="h3" title="2. 指定遊戲" />
                 {attempted && stepErrors[2] && <p className="ngw-error">{stepErrors[2]}</p>}
                 <input
                   type="search"
@@ -487,44 +490,14 @@ export default function NewGatheringWizard({
                           </div>
                           {wantMap && (
                             <p className="ngw-wanters">
-                              {list.length === 0 ? (
-                                '目前沒有人標想玩'
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    aria-expanded={!!openWanters[bggName]}
-                                    onClick={() =>
-                                      setOpenWanters((current) => ({
-                                        ...current,
-                                        [bggName]: !current[bggName],
-                                      }))
-                                    }
-                                    style={{
-                                      padding: 0,
-                                      border: 'none',
-                                      background: 'none',
-                                      color: 'inherit',
-                                      font: 'inherit',
-                                      cursor: 'pointer',
-                                    }}
-                                  >
-                                    社群有 {list.length} 人想玩 {openWanters[bggName] ? '▴' : '▾'}
-                                  </button>
-                                  {openWanters[bggName] && (
-                                    <span style={{ display: 'block', marginTop: 4, lineHeight: 1.6 }}>
-                                      {list.map((item, index) => (
-                                        <span key={item.id} className={item.picked ? 'on' : ''}>
-                                          {index > 0 ? '、' : ''}
-                                          {item.picked ? '✓ ' : ''}
-                                          {item.name}
-                                          {item.contact ? `（${item.contact}）` : ''}
-                                        </span>
-                                      ))}
-                                    </span>
-                                  )}
-                                </>
-                              )}
+                              <WantTip label={`${list.length} 人想玩`}>
+                                {list
+                                  .map(
+                                    (item) =>
+                                      `${item.picked ? '✓ ' : ''}${item.name}${item.contact ? `（${item.contact}）` : ''}`,
+                                  )
+                                  .join('、')}
+                              </WantTip>
                             </p>
                           )}
                         </li>
@@ -537,10 +510,12 @@ export default function NewGatheringWizard({
 
               {step === 3 && (
 <section className="ngw-sec">
-                <h3>3. 參加者（可跳過）</h3>
-                <p className="ngw-hint">
-                  管理者預設已在名單上並免評分（可自行取消）。勾選的玩家會直接加入出席名單，並自動成為 VIP、計入集點。也可以只用聚會連結讓大家自己報到。
-                </p>
+                <SectionHelp
+                  tag="h3"
+                  noteClass="ngw-hint"
+                  title="3. 參加者（可跳過）"
+                  help="管理者預設已在名單上並免評分（可自行取消）。勾選的玩家會直接加入出席名單，並自動成為 VIP、計入集點。也可以只用聚會連結讓大家自己報到。"
+                />
                 <button
                   type="button"
                   className="ngw-wantbtn"
@@ -643,7 +618,12 @@ export default function NewGatheringWizard({
 
               {step === 4 && (
 <section className="ngw-sec" ref={sec4Ref}>
-                <h3>4. 聚會連結與人數上限</h3>
+                <SectionHelp
+                  tag="h3"
+                  noteClass="ngw-hint"
+                  title="4. 聚會連結與人數上限"
+                  help="連結可用名額＝人數上限 − 出席名單人數（含管理者）。建立後到「近期聚會」展開這一場就能複製連結。"
+                />
                 {attempted && stepErrors[4] && <p className="ngw-error">{stepErrors[4]}</p>}
                 <label className={`ngw-linkopt ${linkAllowed ? '' : 'off'}`}>
                   <input
@@ -674,20 +654,17 @@ export default function NewGatheringWizard({
                     />
                   </label>
                 )}
-                {linkOn && (
-                  <p className="ngw-hint">
-                    連結可用名額＝人數上限 − 出席名單人數（含管理者）。建立後到「近期聚會」展開這一場就能複製連結。
-                  </p>
-                )}
               </section>
 )}
 
               {step === 5 && (
                 <section className="ngw-sec">
-                  <h3>5. 小工具（可跳過）</h3>
-                  <p className="ngw-hint">
-                    要在這場聚會的房間用遊戲桌工具（資源計數器、計分表等）嗎？選要用的，建立後進房間按「開新桌」會接著設定細節；不需要就選「不需要」。
-                  </p>
+                  <SectionHelp
+                    tag="h3"
+                    noteClass="ngw-hint"
+                    title="5. 小工具（可跳過）"
+                    help="要在這場聚會的房間用遊戲桌工具（資源計數器、計分表等）嗎？選要用的，建立後進房間按「開新桌」會接著設定細節；不需要就選「不需要」。"
+                  />
                   <label className="ngw-linkopt">
                     <input
                       type="radio"

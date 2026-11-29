@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { supabase } from './lib/supabase'
 import { askConfirm, askInput, showNotice } from './lib/askConfirm'
 import {
@@ -13,6 +13,8 @@ import {
 import PlannedGatheringsAdmin from './components/PlannedGatheringsAdmin'
 import NewGatheringWizard from './components/NewGatheringWizard'
 import QrCodeButton from './components/QrCodeButton'
+import WantTip from './components/WantTip'
+import SectionHelp from './components/SectionHelp'
 import './styles/lga-manage.css'
 import './styles/lga-list.css'
 import './styles/lga-status-list.css'
@@ -153,8 +155,6 @@ export default function LoyaltyAdmin() {
     // 管理者專用：每位 VIP／管理者想玩的遊戲（user_id -> 遊戲 bgg_name 集合）
     const [wantMap, setWantMap] = useState<Map<string, Set<string>> | null>(null)
     const [expandedWant, setExpandedWant] = useState<string | null>(null)
-    // 指定遊戲旁的想玩名單太長時，是否展開全部（bgg_name -> 是否展開）
-    const [wantersOpen, setWantersOpen] = useState<Record<string, boolean>>({})
     // 每場聚會的評分狀況（展開時才讀）與列表摘要
     const [ratingRows, setRatingRows] = useState<Record<string, RatingRow[] | 'error'>>({})
     const [ratingSummary, setRatingSummary] = useState<
@@ -1030,9 +1030,8 @@ export default function LoyaltyAdmin() {
         wantMap ? [...wantMap.values()].filter((set) => set.has(bggName)).length : 0
     const wantHint = (bggName: string): string => {
         if (!wantMap) return ''
-        return hasSelectedAttendees
-            ? `已選玩家中有 ${wantAmongSelected(bggName)} 人想玩`
-            : `社群有 ${wantInCommunity(bggName)} 人想玩`
+        const count = hasSelectedAttendees ? wantAmongSelected(bggName) : wantInCommunity(bggName)
+        return `${count} 人想玩`
     }
     const wantCountOf = (userId: string) =>
         [...(wantMap?.get(userId) ?? [])].filter((name) => gameNameMap.has(name)).length
@@ -1059,47 +1058,23 @@ export default function LoyaltyAdmin() {
             ...list.filter((p) => !selectedAttendees.includes(p.id)),
         ]
     }
-    // 想玩這款的人：預設收合，點「▾」才列出「暱稱（LINE／FB）」；已選參加者排前面並標 ✓
-    const renderWanters = (bggName: string, scope: string) => {
+    // 「N 人想玩」：滑鼠停留或手機長按才顯示是誰（暱稱（LINE／FB）），已選參加者排前面並標 ✓
+    const renderWanters = (bggName: string, style?: CSSProperties, className?: string) => {
         if (!wantMap) return null
         const people = wantersOf(bggName)
         // 想玩的人沒有暱稱（例如還沒設定暱稱的管理者）時，名單上找不到他
         const unnamed = wantInCommunity(bggName) - people.length
-        if (people.length === 0 && unnamed <= 0) return null
-        const key = `${scope}:${bggName}`
-        const open = !!wantersOpen[key]
+        const names = [
+            ...people.map((p) => {
+                const contact = (contacts[p.id] ?? '').trim()
+                return `${selectedAttendees.includes(p.id) ? '✓ ' : ''}${p.nickname || '（未設暱稱）'}${contact ? `（${contact}）` : ''}`
+            }),
+            ...(unnamed > 0 ? [`另有 ${unnamed} 人（未設暱稱）`] : []),
+        ].join('、')
         return (
-            <span className="lgp-wanters">
-                <button
-                    type="button"
-                    className="lgp-more"
-                    aria-expanded={open}
-                    onClick={() =>
-                        setWantersOpen((current) => ({ ...current, [key]: !open }))
-                    }
-                >
-                    {open ? '▴' : '▾'}
-                </button>
-                {open && (
-                    <small
-                        style={{
-                            display: 'block',
-                            marginTop: 4,
-                            color: '#6b5a3c',
-                            lineHeight: 1.6,
-                        }}
-                    >
-                        {[
-                            ...people.map((p) => {
-                                const contact = (contacts[p.id] ?? '').trim()
-                                return `${selectedAttendees.includes(p.id) ? '✓ ' : ''}${p.nickname || '（未設暱稱）'
-                                    }${contact ? `（${contact}）` : ''}`
-                            }),
-                            ...(unnamed > 0 ? [`另有 ${unnamed} 人（未設暱稱）`] : []),
-                        ].join('、')}
-                    </small>
-                )}
-            </span>
+            <WantTip label={wantHint(bggName)} className={className} style={style}>
+                {names}
+            </WantTip>
         )
     }
     const wantHintStyle = { marginLeft: 8, fontSize: '0.8em', color: '#8a6d46' }
@@ -1210,16 +1185,14 @@ export default function LoyaltyAdmin() {
                         </div>
 
                         {renderRatingStatus(selected)}
-                        <h4 className="lga-sub">① 指定遊戲（{selectedGames.length} 款）</h4>
-                        <p className="loy-admin-note">
-                            報到的人會依這份清單評分：任一款評分完整就得 1 點，評分可以在家補。
-                            建立連結前至少要有一款。
-                        </p>
-                        {wantMap && (
-                            <p className="loy-admin-note">
-                                想玩人數只統計 VIP 玩家，僅供參考，想玩不等於會來。
-                            </p>
-                        )}
+                        <SectionHelp
+                            className="lga-sub"
+                            title={`① 指定遊戲（${selectedGames.length} 款）`}
+                            help={
+                                '報到的人會依這份清單評分：任一款評分完整就得 1 點，評分可以在家補。建立連結前至少要有一款。' +
+                                (wantMap ? '想玩人數只統計 VIP 玩家，僅供參考，想玩不等於會來。' : '')
+                            }
+                        />
                         <div className="lga-new lga-search">
                             <input
                                 type="text"
@@ -1234,10 +1207,7 @@ export default function LoyaltyAdmin() {
                                     <li key={game.bggName}>
                                         <span>
                                             {game.name}
-                                            {wantHint(game.bggName) && (
-                                                <small style={wantHintStyle}>{wantHint(game.bggName)}</small>
-                                            )}
-                                            {renderWanters(game.bggName, 'search')}
+                                            {renderWanters(game.bggName, wantHintStyle)}
                                         </span>
                                         <button
                                             type="button"
@@ -1289,10 +1259,7 @@ export default function LoyaltyAdmin() {
                                                     移除
                                                 </button>
                                             </div>
-                                            {wantHint(bggName) && (
-                                                <small className="lgp-hint">{wantHint(bggName)}</small>
-                                            )}
-                                            {renderWanters(bggName, 'picked')}
+                                            {renderWanters(bggName, undefined, 'lgp-hint')}
                                         </li>
                                     )
                                 })}
@@ -1305,11 +1272,14 @@ export default function LoyaltyAdmin() {
                             </p>
                         )}
                         {gameMessage && <p className="loy-admin-message">{gameMessage}</p>}
-                        <h4 className="lga-sub">② 人數上限</h4>
-                        <p className="loy-admin-note">
-                            上限包含你手動加入的人。連結可報到的名額 ＝ 上限 － 目前出席人數。
-                            {!selectedCheckin && '建立連結時會一起儲存這個數字。'}
-                        </p>
+                        <SectionHelp
+                            className="lga-sub"
+                            title="② 人數上限"
+                            help={
+                                '上限包含你手動加入的人。連結可報到的名額 ＝ 上限 － 目前出席人數。' +
+                                (!selectedCheckin ? '建立連結時會一起儲存這個數字。' : '')
+                            }
+                        />
                         <div className="lga-new lga-cap">
                             <span>人數上限</span>
                             <input
@@ -1332,17 +1302,17 @@ export default function LoyaltyAdmin() {
                             )}
                         </div>
 
-                        <h4 className="lga-sub">③ 聚會連結（報到＋集點卡）</h4>
+                        <SectionHelp
+                            className="lga-sub"
+                            title="③ 聚會連結（報到＋集點卡）"
+                            help={`連結只在聚會當天有效（有效至 ${formatDay(selected.gatheredOn)} 23:59，台北時間），隔天起所有人點都會顯示已過期。用連結報到的人會自動成為 VIP。`}
+                        />
                         {linkSlots !== null && (
                             <p className="loy-admin-note">
                                 上限 {effectiveCapacity} 人・手動加入 {manualCount} 人・連結名額 {linkQuota} 人
                                 （已報到 {selectedSelf.length} 人）・<b>還可報到 {linkSlots} 人</b>
                             </p>
                         )}
-                        <p className="loy-admin-note">
-                            連結只在聚會當天有效（有效至 {formatDay(selected.gatheredOn)} 23:59，台北時間），
-                            隔天起所有人點都會顯示已過期。用連結報到的人會自動成為 VIP。
-                        </p>
                         {!selectedCheckin ? (
                             <>
                                 {(selectedGames.length === 0 || draftCapacity === null) && (
@@ -1409,13 +1379,11 @@ export default function LoyaltyAdmin() {
                             </div>
                         )}
 
-                        <h4 className="lga-sub">
-                            ④ 手動加入參加者（{selectedAttendees.length} / {players.length}）
-                        </h4>
-                        <p className="loy-admin-note">
-                            點名字即可勾選出席，立即儲存。被你加入的人會自動成為 VIP，
-                            集點卡出現紅點，點開就能去評分。出席的人下方有「免評分」，開啟後這一天直接算 1 點。
-                        </p>
+                        <SectionHelp
+                            className="lga-sub"
+                            title={`④ 手動加入參加者（${selectedAttendees.length} / ${players.length}）`}
+                            help="點名字即可勾選出席，立即儲存。被你加入的人會自動成為 VIP，集點卡出現紅點，點開就能去評分。出席的人下方有「免評分」，開啟後這一天直接算 1 點。"
+                        />
                         {players.length > 0 && (
                             <div className="lga-new lga-search">
                                 <input

@@ -211,7 +211,7 @@
 .ht-row select {
   flex: 1;
   min-width: 0;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 10px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 10px;
@@ -226,7 +226,7 @@
 
 .ht-dir {
   flex: none;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 10px;

@@ -176,10 +176,10 @@
 
 .fs-search {
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 14px;
-  border: 1px solid rgba(128, 128, 128, 0.3);
-  border-radius: 12px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
   background: transparent;
   color: inherit;
   font-size: 16px;
@@ -193,7 +193,7 @@
 
 .fs-seg button {
   flex: 1;
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 10px;
   background: transparent;
@@ -237,7 +237,7 @@
 }
 
 .fs-field select {
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 10px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 10px;
@@ -262,7 +262,7 @@
 
 .fs-clear {
   flex: none;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 10px;
@@ -280,7 +280,7 @@
 
 .fs-view {
   flex: 1;
-  min-height: 46px;
+  min-height: 44px;
   border: 0;
   border-radius: 10px;
   background: var(--c-forest, #3f7d58);
