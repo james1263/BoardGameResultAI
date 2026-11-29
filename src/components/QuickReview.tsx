@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getCachedQuickReview, loadQuickReview, type QuickReviewData } from '../data/quickReview'
 import type { ReviewSection } from '../data/quickReview/risingSun'
 import '../styles/quick-review.css'
@@ -6,6 +7,7 @@ import TermText, { TermViewProvider, stripTerms } from './TermText'
 import TermGallery from './TermGallery'
 import { getQuickReviewGalleries } from '../data/quickReview/galleries'
 import { useVip } from '../lib/useVip'
+import { useBackClose } from '../lib/useBackClose'
 
 // memo：面板打字、勾選時，不重畫整份內容（內容很多，會卡）
 const Items = memo(function Items({ section }: { section: ReviewSection }) {
@@ -105,6 +107,9 @@ export default function QuickReview({
     target?.scrollIntoView({ block: 'start' })
   }, [anchor, anchorTick])
 
+  // 篩選面板是底部面板：手機返回鍵只關這一層
+  useBackClose(() => onPanelChange?.(false), panelOpen)
+
   useEffect(() => {
     onFilteredChange?.(filtering)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,54 +168,73 @@ export default function QuickReview({
 
         {noteOpen && draftNote && <p className="qr-note">{draftNote}</p>}
 
-        {panelOpen && (
-          <div className="qr-panel">
-            <input
-              type="search"
-              className="qr-search"
-              placeholder="搜尋關鍵字（例如：計分、戰鬥）"
-              value={draftQuery}
-              onChange={(event) => setDraftQuery(event.target.value)}
-              aria-label="搜尋快速複習"
-            />
-            <p className="qr-panel-hint">勾選要看的標題（可複選）；都不勾＝全部顯示。</p>
-            <ul className="qr-pick">
-              {sections.map((section) => (
-                <li key={section.title}>
-                  <label className="qr-pick-row">
-                    <input
-                      type="checkbox"
-                      checked={draftPick.includes(section.title)}
-                      onChange={() => togglePick(section.title)}
-                    />
-                    <span>
-                      {section.title}
-                      {section.fold && <small className="qr-pick-tag">較少用</small>}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <div className="qr-panel-actions">
-              <button type="button" className="qr-ok" onClick={applyFilter}>
-                OK
-              </button>
-              <button
-                type="button"
-                className="qr-barbtn"
-                onClick={() => {
-                  setDraftPick([])
-                  setDraftQuery('')
-                }}
+        {panelOpen &&
+          createPortal(
+            <div className="qrs-backdrop" onClick={() => onPanelChange?.(false)}>
+              <div
+                className="qrs-sheet"
+                role="dialog"
+                aria-label="篩選快速複習"
+                onClick={(event) => event.stopPropagation()}
               >
-                全部清除
-              </button>
-              <button type="button" className="qr-barbtn" onClick={() => onPanelChange?.(false)}>
-                關閉
-              </button>
-            </div>
-          </div>
-        )}
+                <div className="qrs-head">
+                  <strong>篩選</strong>
+                  <button
+                    type="button"
+                    className="ui-iconbtn"
+                    aria-label="關閉"
+                    onClick={() => onPanelChange?.(false)}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </div>
+                <input
+                  type="search"
+                  className="qrs-search"
+                  placeholder="搜尋關鍵字（例如：計分、戰鬥）"
+                  value={draftQuery}
+                  onChange={(event) => setDraftQuery(event.target.value)}
+                  aria-label="搜尋快速複習"
+                />
+                <p className="qrs-hint">勾選要看的標題（可複選）；都不勾＝全部顯示。</p>
+                <ul className="qrs-pick">
+                  {sections.map((section) => (
+                    <li key={section.title}>
+                      <label className="qrs-row">
+                        <input
+                          type="checkbox"
+                          checked={draftPick.includes(section.title)}
+                          onChange={() => togglePick(section.title)}
+                        />
+                        <span>
+                          {section.title}
+                          {section.fold && <small className="qrs-tag">較少用</small>}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                <div className="qrs-actions">
+                  <button
+                    type="button"
+                    className="qrs-clear"
+                    onClick={() => {
+                      setDraftPick([])
+                      setDraftQuery('')
+                    }}
+                  >
+                    全部清除
+                  </button>
+                  <button type="button" className="qrs-ok" onClick={applyFilter}>
+                    OK
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )}
 
         {visible.length === 0 && <p className="qr-empty">沒有符合的區塊。</p>}
 

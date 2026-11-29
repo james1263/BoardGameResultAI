@@ -93,7 +93,9 @@ export default function RuleStatsBoard({
                         aria-label={`刪除 ${game ? game.name : row.bggName} 的統計`}
                         onClick={() => removeGame(row.bggName, game ? game.name : row.bggName)}
                       >
-                        刪除
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+                        </svg>
                       </button>
                     )}
                   </li>
@@ -122,7 +124,9 @@ export default function RuleStatsBoard({
                       aria-label={`刪除關鍵字 ${row.keyword}`}
                       onClick={() => removeKeyword(row.keyword)}
                     >
-                      刪除
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+                      </svg>
                     </button>
                   )}
                 </li>

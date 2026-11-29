@@ -664,12 +664,22 @@ export default function RulebookAssistant({
                         {remaining !== undefined && remaining !== null ? `・今天剩 ${remaining} 次` : ''}
                     </span>
                     <span className="ra2-tools">
-                        <button type="button" className="ra2-pill" onClick={() => setDrawerOpen(true)}>
-                            縮小搜尋範圍 ▾
+                        <button
+                            type="button"
+                            className={`ui-iconbtn${langFilter !== 'all' ? ' is-on has-dot' : ''}`}
+                            aria-label="縮小搜尋範圍"
+                            onClick={() => setDrawerOpen(true)}
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
+                            </svg>
                         </button>
                         {hasChunks && (
-                            <button type="button" className="ra2-pill" onClick={copyAnswerPrompt}>
-                                複製給我的 AI
+                            <button type="button" className="ui-iconbtn" aria-label="複製給我的 AI" onClick={copyAnswerPrompt}>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                                    <rect x="9" y="9" width="11" height="11" rx="2" />
+                                    <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+                                </svg>
                             </button>
                         )}
                     </span>

@@ -206,11 +206,12 @@ export default function MyRatingsHub({
                         <h2>我的評分</h2>
                         <button
                             type="button"
-                            className="mrh-helpbtn"
+                            className="mrh-helpbtn ui-help"
+                            aria-label="評分說明"
                             aria-expanded={helpOpen}
                             onClick={() => setHelpOpen((value) => !value)}
                         >
-                            ⓘ 評分說明
+                            !
                         </button>
                     </div>
                     <button

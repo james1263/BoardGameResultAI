@@ -483,3 +483,28 @@ body .mylist-drawer:not(.club-stats):not(.club-home):not(.club-leaderboard) .lb-
   text-align: center;
 }
 /* 第 3 批：深色模式區塊已移除，全站統一淺色 */
+
+/* ---------- 2026-11-30 第一批畫面統一（第 1、4 項）：「!」說明鈕與輸入控制項同高 ---------- */
+body .mrh-titlegroup .mrh-helpbtn.ui-help,
+body .mylist-drawer.club-stats .ms-info.ui-help {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  padding: 0;
+  border: 1.5px solid rgba(128, 128, 128, 0.35);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+body .mylist-drawer .cls-search-input,
+body .mylist-drawer .cls-sort-field,
+body .mylist-drawer .cls-sort-dir,
+body .mylist-drawer .mrh-search,
+body .mylist-drawer .mrh-sort,
+body .mylist-drawer .mrh-dir {
+  box-sizing: border-box;
+  min-height: 44px;
+  border-radius: 10px;
+}

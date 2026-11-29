@@ -469,3 +469,18 @@
 :root[data-theme="dark"] .club-leaderboard .rsb-del {
   color: #ff8a80;
 }
+
+/* 2026-11-30：管理者「刪除」改垃圾桶圖示；搜尋框內的篩選圖示鈕 */
+.club-leaderboard .rsb-del {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.mylist-drawer.club-leaderboard .lbs-bar .ui-iconbtn {
+  width: 36px;
+  height: 36px;
+}

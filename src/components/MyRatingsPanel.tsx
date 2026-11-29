@@ -201,8 +201,8 @@ function ScoreList({
                         整體評分
                     </button>
                 </div>
-                <button type="button" className="ms-info" aria-label="說明" aria-expanded={showInfo} onClick={() => setShowInfo((v) => !v)}>
-                    ⓘ
+                <button type="button" className="ms-info ui-help" aria-label="說明" aria-expanded={showInfo} onClick={() => setShowInfo((v) => !v)}>
+                    !
                 </button>
             </div>
             {showInfo && (

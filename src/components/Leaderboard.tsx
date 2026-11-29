@@ -393,7 +393,7 @@ export default function Leaderboard({
     if (query.trim() && rankedAll.length > 0) {
       return (
         <div className="lb-empty">
-          <span className="lb-empty-icon" aria-hidden="true">🔍</span>
+          <span className="lb-empty-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span>
           <b>榜上找不到「{query.trim()}」</b>
           <button type="button" className="lb-empty-btn" onClick={() => setQuery('')}>
             清除搜尋
@@ -404,7 +404,7 @@ export default function Leaderboard({
     if (dataFilterCount > 0 && !isRatingBoard) {
       return (
         <div className="lb-empty">
-          <span className="lb-empty-icon" aria-hidden="true">🔍</span>
+          <span className="lb-empty-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span>
           <b>沒有符合篩選的遊戲</b>
           <button type="button" className="lb-empty-btn" onClick={resetAll}>
             清除篩選
@@ -513,7 +513,6 @@ export default function Leaderboard({
                   type="button"
                   className={`lbc-table-btn ${statsOpen ? 'active' : ''}`}
                   aria-label="開啟統計表"
-                  title="統計表"
                   onClick={() => setStatsOpen(true)}
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -568,7 +567,7 @@ export default function Leaderboard({
                   <div className="lbs-row">
                   <InfoHint text={note} />
                   <div className="lbs-bar">
-                    <span className="lbs-icon" aria-hidden="true">🔍</span>
+                    <span className="lbs-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span>
                     <input
                       type="search"
                       className="lbs-input"
@@ -608,14 +607,14 @@ export default function Leaderboard({
                     {!isRatingBoard && (
                       <button
                         type="button"
-                        className={`lbs-filter ${filterOpen || activeFilterCount > 0 ? 'on' : ''}`}
+                        className={`ui-iconbtn${filterOpen || activeFilterCount > 0 ? ' is-on' : ''}${activeFilterCount > 0 ? ' has-dot' : ''}`}
+                        aria-label="篩選"
                         aria-expanded={filterOpen}
                         onClick={() => setFilterOpen((value) => !value)}
                       >
-                        篩選
-                        {activeFilterCount > 0 && (
-                          <span className="lbs-badge">{activeFilterCount}</span>
-                        )}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
+                        </svg>
                       </button>
                     )}
                   </div>

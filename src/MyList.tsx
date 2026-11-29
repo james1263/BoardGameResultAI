@@ -965,7 +965,6 @@ export default function MyList({
                             type="button"
                             className={`cs-chart-btn ${chartOpen ? 'active' : ''}`}
                             aria-label="開啟分布圖"
-                            title="分布圖"
                             onClick={() => setChartOpen(true)}
                         >
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
