@@ -268,17 +268,25 @@ export default function GameErrata({
         <ul className="er-list">
           {approved.map((item) => (
             <li key={item.id}>
-              <div className="er-title">
-                {item.title}
-                {item.from_player && (
-                  <small className="er-src"> ・{errataTag(item)}</small>
-                )}
-              </div>
-              <ErrataBody content={item.content} />
-              {item.page_ref && <small className="er-src">參考頁碼：{item.page_ref}　</small>}
-              {item.source_note && (
-                <small className="er-src">來源：{item.source_note}</small>
-              )}
+              <ErrataBody
+                content={item.content}
+                title={
+                  <>
+                    {item.title}
+                    {item.from_player && (
+                      <small className="er-src"> ・{errataTag(item)}</small>
+                    )}
+                  </>
+                }
+                footer={
+                  <>
+                    {item.page_ref && <small className="er-src">參考頁碼：{item.page_ref}　</small>}
+                    {item.source_note && (
+                      <small className="er-src">來源：{item.source_note}</small>
+                    )}
+                  </>
+                }
+              />
             </li>
           ))}
         </ul>

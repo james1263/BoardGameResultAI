@@ -330,3 +330,35 @@ body .gqa .gqa-chips { min-width: 0; max-width: 100%; overscroll-behavior-x: con
 
 /* 2026-11-29：規則分頁篩選改成底部面板；層級要高過全螢幕閱讀（2900），低於說明氣泡（3000） */
 body .ht-backdrop.gqa-fsheet-bd { z-index: 2950; }
+
+/* 玩錯紀錄：整列可點、右邊＋／－（與官方 FAQ 一致） */
+.er-list .er-row-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.er-list .er-row-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+}
+.er-list .er-row-sign {
+  flex: none;
+  font-size: 18px;
+  opacity: 0.6;
+}
+.er-list .er-row-body {
+  padding: 0 0 12px;
+}
+.er-list .er-row-body .er-body {
+  margin: 0 0 6px;
+}
