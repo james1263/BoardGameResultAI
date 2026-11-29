@@ -369,6 +369,8 @@ export default function MyList({
     openRatings = null,
     openView = null,
     openCard = false,
+    openRoomId = null,
+    onRoomOpened,
     isAdmin,
     isVip,
     todayPending,
@@ -405,6 +407,9 @@ export default function MyList({
     openView?: { view: 'board' | 'notes' | 'stats'; bggName: string | null; write?: boolean } | null
     // 從報到、集點卡連結、「去評分」進來：直接開在集點卡
     openCard?: boolean
+    // 管理者建立聚會後選「進入房間」：首頁的今日聚會卡片自動打開這一場
+    openRoomId?: string | null
+    onRoomOpened?: () => void
     isAdmin: boolean
     isVip: boolean
     todayPending: boolean
@@ -1306,6 +1311,8 @@ export default function MyList({
                             boardGames={boardGames}
                             ratings={ratings}
                             isAdmin={isAdmin}
+                            autoOpenId={openRoomId}
+                            onAutoOpened={onRoomOpened}
                         />
                     )}
                     {personal.isLoggedIn && isVip && !isAdmin && (

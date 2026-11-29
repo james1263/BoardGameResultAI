@@ -160,10 +160,15 @@ export default function TodayGatherings({
   boardGames,
   ratings,
   isAdmin,
+  autoOpenId = null,
+  onAutoOpened,
 }: {
   boardGames: BoardGame[]
   ratings: RatingsApi
   isAdmin: boolean
+  // 外部要求自動打開某一場的房間（建立聚會後選「進入房間」），打開後呼叫 onAutoOpened
+  autoOpenId?: string | null
+  onAutoOpened?: () => void
 }) {
   const session = useSession()
   const userId = session?.user?.id ?? null
@@ -223,6 +228,13 @@ export default function TodayGatherings({
     },
     [],
   )
+
+  useEffect(() => {
+    if (!autoOpenId) return
+    if (!rows.some((row) => row.id === autoOpenId)) return
+    setRoomId(autoOpenId)
+    onAutoOpened?.()
+  }, [autoOpenId, rows, onAutoOpened])
 
   const roomIndex = roomId ? rows.findIndex((row) => row.id === roomId) : -1
   const room = roomIndex >= 0 ? rows[roomIndex] : null

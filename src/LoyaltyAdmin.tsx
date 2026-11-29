@@ -511,6 +511,25 @@ export default function LoyaltyAdmin() {
         )
     }
 
+    // 建立聚會後：今天的聚會問要不要進房間（按「是」→ 交給 App 關管理中心、開俱樂部並打開房間）
+    async function askEnterRoom(gatheringId: string) {
+        const { data } = await supabase
+            .from('gatherings')
+            .select('gathered_on')
+            .eq('id', gatheringId)
+            .maybeSingle()
+        if ((data as { gathered_on?: string } | null)?.gathered_on !== todayLocal()) return
+        const ok = await askConfirm('聚會已建立。要現在進入房間嗎？', {
+            confirmText: '進入房間',
+            cancelText: '留在這裡',
+        })
+        if (ok) {
+            window.dispatchEvent(
+                new CustomEvent('boardgame-open-room', { detail: { gatheringId } }),
+            )
+        }
+    }
+
     async function deleteGathering(gathering: Gathering) {
         if (
             !(await askConfirm(
@@ -1547,6 +1566,7 @@ export default function LoyaltyAdmin() {
                             onCreated={(id) => {
                                 setWizardOpen(false)
                                 void loadAll().then(() => setSelectedId(id))
+                                void askEnterRoom(id)
                             }}
                         />
                     )}

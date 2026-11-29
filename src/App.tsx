@@ -1,4 +1,4 @@
-﻿import HomeToolbar from './components/HomeToolbar'
+import HomeToolbar from './components/HomeToolbar'
 import NewArrivals from './components/NewArrivals'
 import './styles/board-entry.css'
 import {
@@ -230,6 +230,29 @@ function Library({
   const [jumpView, setJumpView] = useState<{ view: 'board' | 'notes' | 'stats'; bggName: string | null; write?: boolean } | null>(null)
   // 從報到、集點卡連結、「去評分」進來：直接打開俱樂部裡的集點卡
   const [jumpCard, setJumpCard] = useState(false)
+  // 管理者建立聚會後選「進入房間」：俱樂部開好後自動打開這場的房間視窗
+  const [jumpRoomId, setJumpRoomId] = useState<string | null>(null)
+  useEffect(() => {
+    function handleOpenRoom(event: Event) {
+      const id = (event as CustomEvent<{ gatheringId?: string }>).detail?.gatheringId
+      if (!id) return
+      setWriteFromBoard(false)
+      setReturnGame(null)
+      setSelectedGame(null)
+      setIsFilterOpen(false)
+      setJumpCard(false)
+      setJumpGatheringId(null)
+      setJumpRatings(null)
+      setJumpView(null)
+      setInviteFocus(null)
+      setInviteKey((count) => count + 1)
+      setMyListMode('list')
+      setJumpRoomId(id)
+      setActivePage('mylist')
+    }
+    window.addEventListener('boardgame-open-room', handleOpenRoom)
+    return () => window.removeEventListener('boardgame-open-room', handleOpenRoom)
+  }, [])
   // 從「聚會」的留言板按「發表留言」進寫心得畫面：按 ✕ 或返回要回到留言板，不是俱樂部
   const [writeFromBoard, setWriteFromBoard] = useState(false)
   // 從遊戲詳細資料按「寫心得／留言」「前往我的評分」跳走：按 ✕ 或返回要回到那款遊戲的詳細資料
@@ -370,6 +393,7 @@ function Library({
 
   // 底部／頂端導覽：點另一顆直接取代目前的頁面，再點同一顆＝關閉
   function goHome() {
+    setJumpRoomId(null)
     setJumpCard(false)
     setJumpGatheringId(null)
     setJumpRatings(null)
@@ -470,6 +494,7 @@ function Library({
   }
 
   function goPageNow(page: NavPage) {
+    setJumpRoomId(null)
     setWriteFromBoard(false)
     setReturnGame(null)
     // 點導覽時，先關掉開著的詳細視窗與進階篩選，避免視窗疊在一起
@@ -1458,6 +1483,8 @@ function Library({
         openRatings={jumpRatings}
         openView={jumpView}
         openCard={jumpCard}
+        openRoomId={jumpRoomId}
+        onRoomOpened={() => setJumpRoomId(null)}
         boardGames={statGames}
         trashedGames={trashedGames}
         personal={personal}
