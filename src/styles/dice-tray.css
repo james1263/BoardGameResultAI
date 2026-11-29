@@ -76,3 +76,23 @@
 .dt-manage summary { cursor: pointer; font-size: 13px; opacity: 0.85; }
 .dt-link { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
 .dt-log li { font-size: 12px; opacity: 0.8; padding: 2px 0; }
+
+/* ── 骰子簡化（2026-11-29）：圖示為主、結果分組由小到大 ── */
+.dt-top { display: flex; align-items: center; gap: 6px; }
+.dt-top .dt-strip { flex: 1; min-width: 0; padding-top: 22px; }
+.dt-btn.main { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.dt-btn.main b { font-size: 16px; }
+.dt-btn.dt-btn-icon { flex: 0 0 52px; display: inline-flex; align-items: center; justify-content: center; }
+.dt-step { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.dt-step.armed { border-color: #e0662a; color: #e0662a; }
+.dt-sum { margin-left: 8px; font-weight: 700; opacity: 0.85; }
+.dt-face {
+  display: inline-flex; align-items: baseline; gap: 4px; min-width: 40px; height: 40px; box-sizing: border-box;
+  padding: 0 10px; justify-content: center; align-items: center; border-radius: 10px; font-size: 18px;
+  border: 1px solid rgba(128,128,128,0.5); background: rgba(128,128,128,0.12);
+}
+.dt-face i { font-style: normal; font-size: 12px; opacity: 0.75; }
+.de-row { display: flex; align-items: center; gap: 10px; }
+.de-count { font-size: 12px; opacity: 0.75; }
+.de-addface { width: 44px; padding: 8px 0; }
+.de-text { min-height: 44px; border-radius: 10px; }

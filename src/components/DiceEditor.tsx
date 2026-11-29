@@ -90,20 +90,17 @@ export default function DiceEditor({
 
   return (
     <div className="de-root">
-      <label className="de-field">
-        <span>名稱（例：戰鬥骰、和平骰）</span>
-        <input
-          className="de-text"
-          type="text"
-          maxLength={12}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="骰子名稱"
-        />
-      </label>
+      <input
+        className="de-text"
+        type="text"
+        maxLength={12}
+        value={name}
+        aria-label="骰子名稱"
+        onChange={(event) => setName(event.target.value)}
+        placeholder="名稱（例：戰鬥骰）"
+      />
 
       <div className="de-field">
-        <span>圖示（骰子庫裡用它代表這組骰子）</span>
         <div className="de-icons">
           {ICONS.map((ic) => (
             <button
@@ -121,14 +118,13 @@ export default function DiceEditor({
       </div>
 
       {!hideCount && (
-        <div className="de-field">
-          <span>顆數（1～{MAX_DICE}）</span>
-          <NumField value={count} min={1} max={MAX_DICE} onCommit={setCount} label="顆數" />
+        <div className="de-row">
+          <span>顆數</span>
+          <NumField value={count} min={1} max={MAX_DICE} onCommit={setCount} label={`顆數（1～${MAX_DICE}）`} />
         </div>
       )}
 
       <div className="de-field">
-        <span>快速範本</span>
         <div className="de-quick">
           {QUICK.map((n) => (
             <button key={n} type="button" className="de-chip" onClick={() => setFaces(diceTemplate(n))}>
@@ -139,8 +135,8 @@ export default function DiceEditor({
       </div>
 
       <div className="de-field">
-        <span>
-          骰面（符號或文字，最多 {MAX_LABEL} 字；數量＝這個面有幾面；共 {total}／{MAX_FACES} 面）
+        <span className="de-count">
+          骰面 {total}／{MAX_FACES}
         </span>
         <ul className="de-faces">
           {faces.map((f, i) => (
@@ -150,7 +146,7 @@ export default function DiceEditor({
                 type="text"
                 maxLength={MAX_LABEL}
                 value={f.label}
-                aria-label={`第 ${i + 1} 個骰面`}
+                aria-label={`第 ${i + 1} 個骰面（最多 ${MAX_LABEL} 字）`}
                 onChange={(event) => setFace(i, { label: event.target.value })}
               />
               <span className="de-x">×</span>
@@ -174,11 +170,12 @@ export default function DiceEditor({
         </ul>
         <button
           type="button"
-          className="de-chip"
+          className="de-chip de-addface"
+          aria-label="新增骰面"
           disabled={total >= MAX_FACES}
           onClick={() => setFaces((cur) => [...cur, { label: '', qty: 1 }])}
         >
-          ＋ 新增骰面
+          ＋
         </button>
       </div>
 
