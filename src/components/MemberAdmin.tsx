@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { askConfirm, askInput } from '../lib/askConfirm'
+import SectionHelp from './SectionHelp'
 
 type Member = {
     user_id: string
@@ -219,10 +220,14 @@ export default function MemberAdmin() {
             </ul>
 
             <div className="ma-code">
-                <h3>VIP 通關密碼</h3>
+                <SectionHelp
+                    tag="h3"
+                    noteClass="ma-note"
+                    title="VIP 通關密碼"
+                    help="輸入錯誤滿 10 次會全站鎖定 15 分鐘。換密碼後舊密碼立刻失效，已經是 VIP 的人不受影響。"
+                />
                 <p className={`ma-note ${lockCount >= 10 ? 'ma-warn' : ''}`}>
-                    最近 15 分鐘全站輸入錯誤 {lockCount} 次
-                    {lockCount >= 10 ? '（已全站鎖定）' : '（滿 10 次會全站鎖定 15 分鐘）'}。
+                    最近 15 分鐘全站輸入錯誤 {lockCount} 次{lockCount >= 10 ? '（已全站鎖定）' : ''}。
                 </p>
                 {lockCount > 0 && (
                     <button type="button" className="ma-btn" onClick={() => void clearLock()}>

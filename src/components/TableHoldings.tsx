@@ -9,6 +9,7 @@ import {
   type SeasonKey,
 } from '../data/component/risingSunCards'
 import { type GameTableData } from '../lib/gameTable'
+import SectionHelp from './SectionHelp'
 import '../styles/table-holdings.css'
 
 // 旭日「持有」分頁（4b-1：存在資料庫，同桌的人即時看到；資料在 table.holdings＝{玩家id:{卡id:張數}}、table.holdSets＝這桌用到的組別）
@@ -145,9 +146,13 @@ export default function TableHoldings({
 
       {showSets && (
         <div className="gtb-card">
-          <p className="gtb-sub">
-            {isAdmin ? '勾選這局有用到的牌組（核心盒必選；神靈在「山組」）' : '這局用到的牌組（只有管理者能改）'}
-          </p>
+          <SectionHelp
+            tag="h4"
+            className="gtb-sub"
+            noteClass="gtb-muted"
+            title="這局用的牌組"
+            help={isAdmin ? '勾選這局有用到的牌組（核心盒必選；神靈在「山組」）' : '這局用到的牌組，只有管理者能改。'}
+          />
           <div className="gtb-chips">
             {SET_KEYS.map((k) => (
               <button
@@ -250,7 +255,7 @@ export default function TableHoldings({
 
       {view === 'stats' && (
         <>
-          <p className="gtb-sub">每位玩家持有（點卡名看效果）</p>
+          <SectionHelp tag="h4" className="gtb-sub" noteClass="gtb-muted" title="每位玩家持有" help="點卡名看效果。" />
           {table.players.map((p) => {
             const mine = Object.entries(holdings[p.id] ?? {})
               .map(([id, n]) => ({ item: ITEM_BY_ID.get(id), n }))
