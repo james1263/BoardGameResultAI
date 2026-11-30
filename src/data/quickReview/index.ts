@@ -108,6 +108,10 @@ const LOADERS: Record<string, Loader> = {
   "Spicy": () => import('./spicy').then((m) => m.SPICY_REVIEW),
   "Pirates of Maracaibo": () => import('./piratesOfMaracaibo').then((m) => m.PIRATES_OF_MARACAIBO_REVIEW),
   "onward": () => import('./onward').then((m) => m.ONWARD_REVIEW),
+  "Love Letter": () => import('./loveLetter').then((m) => m.LOVE_LETTER_REVIEW),
+  "Mascarade": () => import('./mascarade').then((m) => m.MASCARADE_REVIEW),
+  "Guess Club": () => import('./guessClub').then((m) => m.GUESS_CLUB_REVIEW),
+  "Lost Legacy": () => import('./lostLegacy').then((m) => m.LOST_LEGACY_REVIEW),
 }
 
 // 名稱太長、只記了開頭的款（開頭一致就算）
