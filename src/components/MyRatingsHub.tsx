@@ -6,6 +6,8 @@ import { askConfirm, showNotice } from '../lib/askConfirm'
 import { supabase } from '../lib/supabase'
 import { notifyRatingsChanged } from '../lib/unplayFlow'
 import RatingSection from './RatingSection'
+import SearchToggle from './SearchToggle'
+import SortButton from './SortButton'
 import '../styles/my-ratings-hub.css'
 import '../styles/batch-select.css'
 import '../styles/rating-help-head.css'
@@ -14,6 +16,15 @@ type Status = 'none' | 'partial' | 'full'
 type Filter = 'all' | Status
 type Scope = 'played' | 'all'
 type SortField = 'updated' | 'name'
+
+const SORT_FIELDS = [
+    { key: 'updated', label: '修改日期' },
+    { key: 'name', label: '名稱' },
+]
+
+function sortDirections(field: string): [string, string] {
+    return field === 'updated' ? ['新→舊', '舊→新'] : ['A→Z', 'Z→A']
+}
 
 const FILTERS: { key: Filter; label: string }[] = [
     { key: 'all', label: '全部' },
@@ -147,7 +158,6 @@ export default function MyRatingsHub({
         })
     }, [rows, filter, search, field, reverse])
 
-    const dirLabel = field === 'updated' ? (reverse ? '舊→新' : '新→舊') : reverse ? 'Z→A' : 'A→Z'
 
     const selectableShown = shown.filter((row) => row.mine)
     const selectedShown = selectableShown.filter((row) => selected.has(row.game.bggName))
@@ -291,36 +301,19 @@ export default function MyRatingsHub({
                                 ))}
                             </div>
 
-                            <div className="mrh-tools">
-                                <input
-                                    type="search"
-                                    className="mrh-search"
-                                    placeholder="搜尋遊戲名稱"
-                                    value={search}
-                                    onChange={(event) => setSearch(event.target.value)}
-                                />
-                                <div className="mrh-sortrow">
-                                    <select
-                                        className="mrh-sort"
-                                        aria-label="排序欄位"
-                                        value={field}
-                                        onChange={(event) => {
-                                            setField(event.target.value as SortField)
-                                            setReverse(false)
-                                        }}
-                                    >
-                                        <option value="updated">依修改日期</option>
-                                        <option value="name">依名稱</option>
-                                    </select>
-                                    <button
-                                        type="button"
-                                        className="mrh-dir"
-                                        onClick={() => setReverse((value) => !value)}
-                                    >
-                                        {dirLabel}
-                                    </button>
-                                </div>
-                            </div>
+                            <div className="ui-toolrow ui-stog-host">
+    <SearchToggle value={search} onChange={setSearch} placeholder="搜尋遊戲名稱" />
+    <SortButton
+        fields={SORT_FIELDS}
+        field={field}
+        reversed={reverse}
+        directions={sortDirections}
+        onChange={(f, r) => {
+            setField(f as SortField)
+            setReverse(r)
+        }}
+    />
+</div>
 
                             {ratedTotal > 0 && (
                                 <div className="bs-bar">

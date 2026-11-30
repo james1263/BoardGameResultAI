@@ -17,6 +17,7 @@ import MyGatherings from './components/MyGatherings'
 import TodayGatherings from './components/TodayGatherings'
 import MyNotes from './components/MyNotes'
 import SearchToggle from './components/SearchToggle'
+import SortButton from './components/SortButton'
 import PlayedGameRecord from './components/PlayedGameRecord'
 import PastPlayDates from './components/PastPlayDates'
 import ClubBoard from './components/ClubBoard'
@@ -1190,37 +1191,13 @@ export default function MyList({
                                                 onChange={setSearch}
                                                 placeholder="搜尋遊戲名稱"
                                             />
-                                            <select
-                                                className="cls-sort-field"
-                                                aria-label="排序欄位"
-                                                value={splitSort(sortKey).field}
-                                                onChange={(event) =>
-                                                    setSortKey(event.target.value as SortKey)
-                                                }
-                                            >
-                                                {SORT_FIELDS.map((item) => (
-                                                    <option key={item.key} value={item.key}>
-                                                        {item.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <button
-                                                type="button"
-                                                className="cls-sort-dir"
-                                                aria-label={SORT_DIRECTIONS[splitSort(sortKey).field][splitSort(sortKey).reversed ? 1 : 0]}
-                                                onClick={() => {
-                                                    const { field, reversed } = splitSort(sortKey)
-                                                    setSortKey((reversed ? field : `${field}-rev`) as SortKey)
-                                                }}
-                                            >
-                                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                    {splitSort(sortKey).reversed ? (
-                                                        <path d="M12 19V5M6 11l6-6 6 6" />
-                                                    ) : (
-                                                        <path d="M12 5v14M6 13l6 6 6-6" />
-                                                    )}
-                                                </svg>
-                                            </button>
+                                            <SortButton
+    fields={SORT_FIELDS}
+    field={splitSort(sortKey).field}
+    reversed={splitSort(sortKey).reversed}
+    directions={(f) => SORT_DIRECTIONS[f as 'added' | 'name' | 'count' | 'recent']}
+    onChange={(f, r) => setSortKey((r ? `${f}-rev` : f) as SortKey)}
+/>
                                         </div>
                                         {search.trim() && (
                                             <p className="cls-count">
@@ -1474,6 +1451,7 @@ export default function MyList({
                                 </span>
                                 <span className="ch-arrow" aria-hidden="true">›</span>
                             </button>
+{isAdmin && (
                             <button
                                 type="button"
                                 className="ch-card ch-entry"
@@ -1491,6 +1469,7 @@ export default function MyList({
                                 </span>
                                 <span className="ch-arrow" aria-hidden="true">›</span>
                             </button>
+)}
                             {isVip && !isAdmin && (
                                 <button
                                     type="button"
