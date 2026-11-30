@@ -23,6 +23,7 @@ import RuleStatsBoard from './RuleStatsBoard'
 import '../styles/stats-chart.css'
 import InfoHint from './InfoHint'
 import SearchToggle from './SearchToggle'
+import SortButton from './SortButton'
 import '../styles/leaderboard-filter.css'
 import '../styles/leaderboard-search.css'
 import '../styles/club-leaderboard.css'
@@ -203,8 +204,7 @@ export default function Leaderboard({
   // 「篩選」鈕上的角標：資料篩選＋期間＋排序方向
   const activeFilterCount =
     dataFilterCount +
-    (periodApplies && period !== 'all' ? 1 : 0) +
-    (sortDir === 'asc' ? 1 : 0)
+    (periodApplies && period !== 'all' ? 1 : 0)
 
   function resetAll() {
     setFilters(NO_FILTERS)
@@ -573,24 +573,13 @@ export default function Leaderboard({
                       onChange={setQuery}
                       placeholder="搜尋遊戲名稱"
                     />
-                    {isRatingBoard && (
-                      <span className="lbs-hl" role="group" aria-label="排序方向">
-                        <button
-                          type="button"
-                          className={!ratingLow ? 'active' : ''}
-                          onClick={() => setRatingLow(false)}
-                        >
-                          最高
-                        </button>
-                        <button
-                          type="button"
-                          className={ratingLow ? 'active' : ''}
-                          onClick={() => setRatingLow(true)}
-                        >
-                          最低
-                        </button>
-                      </span>
-                    )}
+                    <SortButton
+  fields={[{ key: 'rank', label: '名次' }]}
+  field="rank"
+  reversed={isRatingBoard ? ratingLow : sortDir === 'asc'}
+  directions={() => (isRatingBoard ? ['最高→最低', '最低→最高'] : ['由高到低', '由低到高'])}
+  onChange={(_, r) => (isRatingBoard ? setRatingLow(r) : setSortDir(r ? 'asc' : 'desc'))}
+/>
                     {!isRatingBoard && (
                       <button
                         type="button"
@@ -627,25 +616,6 @@ export default function Leaderboard({
                         </div>
                       )}
 
-                      <div className="lbs-group">
-                        <span className="lbs-label">排序方式</span>
-                        <div className="lbs-seg">
-                          <button
-                            type="button"
-                            className={sortDir === 'desc' ? 'active' : ''}
-                            onClick={() => setSortDir('desc')}
-                          >
-                            由高到低
-                          </button>
-                          <button
-                            type="button"
-                            className={sortDir === 'asc' ? 'active' : ''}
-                            onClick={() => setSortDir('asc')}
-                          >
-                            由低到高
-                          </button>
-                        </div>
-                      </div>
 
                       <div className="lbs-fields">
                         <label className="lbs-field">
