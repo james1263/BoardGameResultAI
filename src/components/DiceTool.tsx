@@ -48,7 +48,8 @@ export default function DiceTool({
   const [rolling, setRolling] = useState(false)
   const [locked, setLocked] = useState(false)
   const [shakeOn, setShakeOn] = useState(false)
-  const [needOk, setNeedOk] = useState(true)
+  // 搖晃投完先鎖定、按 OK 才能再搖（防誤搖），不再提供開關
+  const needOk = true
   const [shakeMsg, setShakeMsg] = useState('')
   const [showHistory, setShowHistory] = useState(false)
   const [canShake] = useState(
@@ -248,10 +249,10 @@ export default function DiceTool({
             ? '骰子滾動中…'
             : done
               ? custom
-                ? `${summarize(values.map(String))}（再點一下重骰）`
+                ? summarize(values.map(String))
                 : count > 1
-                  ? `合計 ${total}（再點一下重骰）`
-                  : '再點一下重骰'
+                  ? `合計 ${total}`
+                  : ''
               : '點一下投骰'}
         </span>
       </button>
@@ -289,19 +290,6 @@ export default function DiceTool({
             />
             <span>搖晃手機投骰</span>
           </label>
-          {shakeOn && (
-            <label className="gt-check">
-              <input
-                type="checkbox"
-                checked={needOk}
-                onChange={(event) => {
-                  setNeedOk(event.target.checked)
-                  if (!event.target.checked) setLocked(false)
-                }}
-              />
-              <span>搖晃投完要按 OK 才能再投（防誤搖）</span>
-            </label>
-          )}
           {shakeMsg && <p className="gt-msg">{shakeMsg}</p>}
         </div>
       )}

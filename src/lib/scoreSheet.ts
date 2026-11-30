@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { askConfirm } from './askConfirm'
 
 // 範本（資料表 score_templates，只走函式）。同一張表放兩種工具的範本：
 // resource＝資源計數器（count 計數、hold 持有）；score＝計分表（score 只算分）。
@@ -30,6 +31,11 @@ export type SheetTemplate = {
   mine: boolean
   rows: SheetRow[]
   tool?: ToolKind
+  // 使用統計與「臨時專屬工具」標記（由 get_score_template_stats 補上；舊資料沒有就是 undefined）
+  useCount?: number
+  lastUsedAt?: string | null
+  createdAt?: string | null
+  isTemp?: boolean
 }
 
 export const TOOL_INFO: Record<ToolKind, { label: string; icon: string }> = {
@@ -42,6 +48,9 @@ export function toolOf(t: { tool?: ToolKind | null }): ToolKind {
 }
 
 export const MAX_ROWS = 30
+// 每人每款遊戲最多留幾份臨時專屬工具；同一款遊戲畫面上最多顯示幾份（官方不算）
+export const MAX_TEMP_PER_USER = 3
+export const MAX_TEMP_SHOWN = 5
 export const MAX_VALUE = 9999
 
 // 圖示一律用 2018 年（Emoji 11）以前的符號，電腦與舊手機都不會顯示成方框
@@ -291,8 +300,10 @@ type TemplateRpc = {
 export async function loadTemplates(tool?: ToolKind): Promise<SheetTemplate[] | null> {
   const { data, error } = await supabase.rpc('get_score_templates')
   if (error) return null
-  const all = ((data ?? []) as TemplateRpc[]).map(
-    (t): SheetTemplate => ({
+  const stats = await loadStats()
+  const all = ((data ?? []) as TemplateRpc[]).map((t): SheetTemplate => {
+    const st = stats.get(t.out_id)
+    return {
       id: t.out_id,
       title: t.out_title,
       bggName: t.out_bgg_name,
@@ -301,9 +312,62 @@ export async function loadTemplates(tool?: ToolKind): Promise<SheetTemplate[] | 
       mine: t.out_mine,
       rows: parseRows(t.out_rows),
       tool: t.out_tool === 'resource' ? 'resource' : 'score',
-    }),
-  )
+      useCount: st?.out_use_count ?? 0,
+      lastUsedAt: st?.out_last_used_at ?? null,
+      createdAt: st?.out_created_at ?? null,
+      isTemp: st?.out_is_temp ?? false,
+    }
+  })
   return tool ? all.filter((t) => toolOf(t) === tool) : all
+}
+
+type StatRpc = {
+  out_id: string
+  out_use_count: number
+  out_last_used_at: string | null
+  out_is_temp: boolean
+  out_created_at: string | null
+}
+
+// 使用統計讀不到就當沒有（範本照常可用，只是少了排序依據）
+async function loadStats(): Promise<Map<string, StatRpc>> {
+  const map = new Map<string, StatRpc>()
+  const { data, error } = await supabase.rpc('get_score_template_stats')
+  if (error) return map
+  for (const r of (data ?? []) as StatRpc[]) map.set(r.out_id, r)
+  return map
+}
+
+function stamp(t: SheetTemplate): number {
+  const a = t.lastUsedAt ? Date.parse(t.lastUsedAt) : 0
+  const b = t.createdAt ? Date.parse(t.createdAt) : 0
+  return Math.max(Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 0)
+}
+
+// 排序：官方優先 → 使用次數多 → 最近用過或最新建立
+export function sortByPopularity(list: SheetTemplate[]): SheetTemplate[] {
+  return [...list].sort(
+    (a, b) =>
+      Number(b.isOfficial) - Number(a.isOfficial) ||
+      (b.useCount ?? 0) - (a.useCount ?? 0) ||
+      stamp(b) - stamp(a),
+  )
+}
+
+// 這款遊戲的範本：官方全部＋其他排序後前 MAX_TEMP_SHOWN 份；
+// 別人分享、但排在後面的不顯示；自己的即使排在後面，仍留在 rest（我的表單）
+export function splitByGame(
+  list: SheetTemplate[],
+  bgg: string | null | undefined,
+): { game: SheetTemplate[]; rest: SheetTemplate[] } {
+  if (!bgg) return { game: [], rest: list }
+  const same = sortByPopularity(list.filter((t) => t.bggName === bgg))
+  const official = same.filter((t) => t.isOfficial)
+  const others = same.filter((t) => !t.isOfficial)
+  const game = [...official, ...others.slice(0, MAX_TEMP_SHOWN)]
+  const keep = new Set(game.map((t) => t.id))
+  const hide = new Set(others.slice(MAX_TEMP_SHOWN).filter((t) => !t.mine).map((t) => t.id))
+  return { game, rest: list.filter((t) => !keep.has(t.id) && !hide.has(t.id)) }
 }
 
 function explain(message: string): string {
@@ -332,6 +396,84 @@ export async function saveTemplate(
 export async function deleteTemplate(id: string): Promise<boolean> {
   const { error } = await supabase.rpc('delete_score_template', { p_id: id })
   return !error
+}
+
+// 使用一次 +1（失敗不影響使用）
+export async function useTemplateOnce(id: string): Promise<void> {
+  await supabase.rpc('use_score_template', { p_id: id })
+}
+
+async function markTemp(id: string): Promise<void> {
+  await supabase.rpc('mark_score_template_temp', { p_id: id })
+}
+
+function leastUsed(list: SheetTemplate[]): SheetTemplate | undefined {
+  return [...list].sort(
+    (a, b) => (a.useCount ?? 0) - (b.useCount ?? 0) || stamp(a) - stamp(b),
+  )[0]
+}
+
+// 儲存的完整流程（計分表編輯畫面與聚會開桌設定共用）：
+// ①有指定遊戲、這份還沒綁遊戲 → 問要不要存成這款遊戲的專屬工具（askBind 為 false 就直接綁）
+// ②綁遊戲時，自己在這款遊戲的臨時專屬工具已滿 MAX_TEMP_PER_USER 份 → 問要不要取代最久沒用的
+// ③存檔，綁遊戲的標成臨時專屬工具
+// ④新表單（askShare）存好後再問要不要分享給其他 VIP
+export async function saveWithGame(o: {
+  tpl: SheetTemplate
+  gameBgg: string | null | undefined
+  gameName: string
+  all: SheetTemplate[]
+  askBind: boolean
+  askShare: boolean
+}): Promise<{ tpl: SheetTemplate | null; message: string }> {
+  let bggName = o.tpl.bggName
+  let bind = Boolean(o.gameBgg) && bggName === o.gameBgg
+  if (o.gameBgg && !bind) {
+    const yes = o.askBind
+      ? await askConfirm(
+          `要存成「${o.gameName || o.gameBgg}」的專屬工具嗎？之後開這款遊戲可以直接載入。`,
+          { confirmText: '存成專屬', cancelText: '只存給自己' },
+        )
+      : true
+    if (yes) {
+      bind = true
+      bggName = o.gameBgg
+    }
+  }
+  if (bind && o.gameBgg) {
+    const mine = o.all.filter(
+      (t) =>
+        t.mine &&
+        t.isTemp &&
+        t.bggName === o.gameBgg &&
+        toolOf(t) === toolOf(o.tpl) &&
+        t.id !== o.tpl.id,
+    )
+    if (mine.length >= MAX_TEMP_PER_USER) {
+      const victim = leastUsed(mine)
+      const ok = await askConfirm(
+        `你在這款遊戲已有 ${MAX_TEMP_PER_USER} 份臨時專屬工具。要取代最久沒用的「${victim?.title ?? ''}」嗎？`,
+        { confirmText: '取代', cancelText: '先不要', danger: true },
+      )
+      if (!ok) return { tpl: null, message: '還沒儲存：要先騰出一個名額。' }
+      if (victim?.id) await deleteTemplate(victim.id)
+    }
+  }
+  const res = await saveTemplate({ ...o.tpl, bggName })
+  if (!res.id) return { tpl: null, message: res.message }
+  if (bind) await markTemp(res.id)
+  let saved: SheetTemplate = { ...o.tpl, id: res.id, bggName, isTemp: bind, mine: true }
+  if (o.askShare && !saved.isShared) {
+    const yes = await askConfirm('已儲存。要分享給其他 VIP 嗎？只分享表單，不含任何人填的數字。', {
+      confirmText: '分享',
+      cancelText: '只留給自己',
+    })
+    if (yes) {
+      const again = await saveTemplate({ ...saved, isShared: true })
+      if (again.id) saved = { ...saved, isShared: true }
+    }
+  }
+  return { tpl: saved, message: '' }
 }
 
 // VIP 或管理者才能用範本（讀取失敗當成不是）

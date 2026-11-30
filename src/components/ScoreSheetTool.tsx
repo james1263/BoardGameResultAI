@@ -11,10 +11,12 @@ import {
   newRowId,
   resourceNames,
   rowPoints,
-  saveTemplate,
+  saveWithGame,
   setResourceSnapshot,
+  splitByGame,
   subscribeResourceSnapshot,
   toolOf,
+  useTemplateOnce,
   type PresetItem,
   type SheetRow,
   type SheetTemplate,
@@ -22,6 +24,7 @@ import {
 } from '../lib/scoreSheet'
 import IconPresetPicker from './IconPresetPicker'
 import IconView from './IconView'
+import { askConfirm } from '../lib/askConfirm'
 import { HelpNote } from './HelpNote'
 import { WS_MAX_NAME, WS_MAX_PLAYERS, WS_MIN_PLAYERS, resizeNames } from '../lib/toolWorkspace'
 import '../styles/score-sheet.css'
@@ -125,6 +128,9 @@ function SheetEditor({
   onUse,
   useLabel,
   onChanged,
+  gameBgg,
+  gameName,
+  all,
 }: {
   initial: SheetTemplate
   tool: ToolKind
@@ -133,13 +139,15 @@ function SheetEditor({
   onUse: (tpl: SheetTemplate) => void
   useLabel: string
   onChanged: () => void
+  gameBgg?: string | null
+  gameName: string
+  all: SheetTemplate[]
 }) {
   const isRes = tool === 'resource'
   // 資源計數器還沒用過（沒有資料可帶入）就不顯示「取自資源計數器」；已經勾過的列照常顯示
   const hasSnap = getResourceSnapshot() !== null
   const [title, setTitle] = useState(initial.title)
   const [rows, setRows] = useState<EditRow[]>(() => toEdit(initial.rows))
-  const [shared, setShared] = useState(initial.isShared)
   const [savedId, setSavedId] = useState<string | null>(initial.id)
   const [pickerFor, setPickerFor] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
@@ -192,15 +200,15 @@ function SheetEditor({
       title: title.trim() || '未命名表單',
       bggName: initial.bggName,
       isOfficial: initial.isOfficial,
-      isShared: shared,
+      isShared: initial.isShared,
       mine: true,
       rows: fromEdit(rows, tool),
       tool,
     }
   }
 
-  async function handleSave() {
-    if (!isVip) return
+  // 儲存並使用：存檔（綁遊戲、名額、分享的詢問都在 saveWithGame 裡）後直接交給工作區
+  async function persistAndUse() {
     const problem = check() || (title.trim() ? '' : '請先填表單名稱。')
     if (problem) {
       setMsg(problem)
@@ -208,15 +216,22 @@ function SheetEditor({
     }
     setBusy(true)
     setMsg('')
-    const res = await saveTemplate(build())
+    const res = await saveWithGame({
+      tpl: build(),
+      gameBgg,
+      gameName,
+      all,
+      askBind: true,
+      askShare: savedId === null,
+    })
     setBusy(false)
-    if (res.id) {
-      setSavedId(res.id)
-      setMsg('已儲存。')
-      onChanged()
-    } else {
-      setMsg(res.message)
+    if (!res.tpl) {
+      if (res.message) setMsg(res.message)
+      return
     }
+    setSavedId(res.tpl.id)
+    onChanged()
+    onUse(res.tpl)
   }
 
   function handleUse() {
@@ -226,6 +241,21 @@ function SheetEditor({
       return
     }
     onUse(build())
+  }
+
+  async function handleDelete() {
+    if (!savedId) return
+    const ok = await askConfirm('確定刪除這份表單？刪除後無法復原。', {
+      confirmText: '刪除',
+      cancelText: '取消',
+      danger: true,
+    })
+    if (!ok) return
+    setBusy(true)
+    await deleteTemplate(savedId)
+    setBusy(false)
+    onChanged()
+    onBack()
   }
 
   return (
@@ -410,31 +440,32 @@ function SheetEditor({
           ＋ 新增一列（{rows.length}／{MAX_ROWS}）
         </button>
 
-        {isVip && (
-          <label className="gt-check ss-share">
-            <input
-              type="checkbox"
-              checked={shared}
-              onChange={(event) => setShared(event.target.checked)}
-            />
-            分享給其他 VIP（只分享表單，不含任何人填的數字）
-          </label>
-        )}
-
         {msg && <p className="gt-msg ss-msg">{msg}</p>}
 
         <div className="gt-actions ss-actions">
-          <button type="button" className="gt-primary" onClick={handleUse}>
-            {useLabel}
-          </button>
           {isVip ? (
-            <button type="button" className="gt-secondary" disabled={busy} onClick={() => void handleSave()}>
-              {busy ? '儲存中…' : '儲存表單'}
-            </button>
+            <>
+              <button type="button" className="gt-primary" disabled={busy} onClick={() => void persistAndUse()}>
+                {busy ? '儲存中…' : `儲存並${useLabel}`}
+              </button>
+              <button type="button" className="gt-secondary" disabled={busy} onClick={handleUse}>
+                不儲存，直接{useLabel}
+              </button>
+            </>
           ) : (
-            <HelpNote text="儲存與分享需要 VIP；現在可以直接使用，但關掉後不會保留表單。" />
+            <>
+              <button type="button" className="gt-primary" onClick={handleUse}>
+                {useLabel}
+              </button>
+              <HelpNote text="儲存與分享需要 VIP；現在可以直接使用，但關掉後不會保留表單。" />
+            </>
           )}
         </div>
+        {isVip && savedId && initial.mine && (
+          <button type="button" className="ss-link ss-reset" disabled={busy} onClick={() => void handleDelete()}>
+            刪除這份表單
+          </button>
+        )}
       </div>
     </div>
   )
@@ -901,19 +932,22 @@ export default function ScoreSheetTool({
   onPick,
   pickLabel,
   onExit,
+  gameBgg,
+  gameName,
 }: {
   tool?: ToolKind
   // 選好（或剛設定好）表單：交給工作區，由它加進工具並顯示工作畫面
   onPick: (tpl: SheetTemplate) => void
   pickLabel: string
   onExit?: () => void
+  // 知道是哪款遊戲時（新增聚會精靈）：先列這款遊戲的專屬工具，儲存時可存成專屬
+  gameBgg?: string | null
+  gameName?: string
 }) {
   const [mode, setMode] = useState<Mode>({ name: 'list' })
   const [list, setList] = useState<SheetTemplate[]>([])
   const [isVip, setIsVip] = useState(false)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [delId, setDelId] = useState<string | null>(null)
-  const delTimer = useRef<number | null>(null)
   const alive = useRef(true)
 
   const refresh = useCallback(async () => {
@@ -940,7 +974,6 @@ export default function ScoreSheetTool({
     void refresh()
     return () => {
       alive.current = false
-      if (delTimer.current !== null) window.clearTimeout(delTimer.current)
     }
   }, [refresh])
 
@@ -977,16 +1010,10 @@ export default function ScoreSheetTool({
     }
   }
 
-  async function handleDelete(id: string) {
-    if (delId !== id) {
-      setDelId(id)
-      if (delTimer.current !== null) window.clearTimeout(delTimer.current)
-      delTimer.current = window.setTimeout(() => setDelId(null), 3000)
-      return
-    }
-    setDelId(null)
-    await deleteTemplate(id)
-    void refresh()
+  // 選用一份：使用次數 +1（排序用），再交給工作區
+  function handlePick(tpl: SheetTemplate) {
+    if (tpl.id) void useTemplateOnce(tpl.id)
+    onPick(tpl)
   }
 
   if (mode.name === 'edit') {
@@ -997,9 +1024,12 @@ export default function ScoreSheetTool({
         tool={tool}
         isVip={isVip}
         onBack={() => (list.length === 0 && onExit ? onExit() : setMode({ name: 'list' }))}
-        onUse={onPick}
+        onUse={handlePick}
         useLabel={pickLabel}
         onChanged={() => void refresh()}
+        gameBgg={gameBgg}
+        gameName={gameName ?? ''}
+        all={list}
       />
     )
   }
@@ -1014,37 +1044,31 @@ export default function ScoreSheetTool({
     )
   }
 
-  const mine = list.filter((t) => t.mine)
-  const official = list.filter((t) => !t.mine && t.isOfficial)
-  const sharedByOthers = list.filter((t) => !t.mine && !t.isOfficial)
+  const { game: gameList, rest } = splitByGame(list, gameBgg)
+  const mine = rest.filter((t) => t.mine)
+  const official = rest.filter((t) => !t.mine && t.isOfficial)
+  const sharedByOthers = rest.filter((t) => !t.mine && !t.isOfficial)
 
   function renderItem(t: SheetTemplate) {
-    const id = t.id
     return (
-      <li key={id ?? t.title} className="ss-item">
+      <li key={t.id ?? t.title} className="ss-item">
         <div className="ss-item-main">
           <b>{t.title}</b>
           <span className="gt-hint">
-            {t.rows.length} 列{t.mine && t.isShared ? '・已分享' : ''}
+            {t.rows.length} 列
+            {t.isTemp ? '・臨時' : ''}
+            {(t.useCount ?? 0) > 0 ? `・用過 ${t.useCount} 次` : ''}
+            {t.mine && t.isShared ? '・已分享' : ''}
           </span>
         </div>
         <div className="ss-item-btns">
-          <button type="button" className="gt-primary ss-sm" onClick={() => onPick(t)}>
+          <button type="button" className="gt-primary ss-sm" onClick={() => handlePick(t)}>
             {pickLabel}
           </button>
           {t.mine ? (
-            <>
-              <button type="button" className="gt-secondary ss-sm" onClick={() => setMode({ name: 'edit', draft: t })}>
-                編輯
-              </button>
-              <button
-                type="button"
-                className="gt-secondary ss-sm ss-del"
-                onClick={() => id && void handleDelete(id)}
-              >
-                {delId === id ? '確定刪除？' : '刪除'}
-              </button>
-            </>
+            <button type="button" className="gt-secondary ss-sm" onClick={() => setMode({ name: 'edit', draft: t })}>
+              編輯
+            </button>
           ) : (
             <button type="button" className="gt-secondary ss-sm" onClick={() => setMode({ name: 'edit', draft: copyOf(t) })}>
               複製
@@ -1078,6 +1102,12 @@ export default function ScoreSheetTool({
           <HelpNote text="儲存與分享範本需要 VIP。你現在可以新增表單直接使用，關掉後不會保留表單。" />
         )}
 
+        {gameList.length > 0 && (
+          <>
+            <p className="ss-section">{gameName ? `「${gameName}」專屬` : '這款遊戲專屬'}</p>
+            <ul className="ss-list">{gameList.map(renderItem)}</ul>
+          </>
+        )}
         {mine.length > 0 && (
           <>
             <p className="ss-section">我的表單</p>

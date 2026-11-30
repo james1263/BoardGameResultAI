@@ -14,6 +14,9 @@ import {
   loadTemplates,
   newRowId,
   rowPoints,
+  saveWithGame,
+  splitByGame,
+  useTemplateOnce,
   type PresetItem,
   type SheetRow,
   type SheetTemplate,
@@ -93,12 +96,17 @@ function RowsEditor({
   onChange,
   locked,
   resNames,
+  gameBgg,
+  gameName,
 }: {
   kind: 'resource' | 'score'
   rows: SheetRow[]
   onChange: (rows: SheetRow[]) => void
   locked: Set<string>
   resNames: string[]
+  // 知道是哪款遊戲（開桌設定）時：載入表單先列這款遊戲的專屬工具，並可把目前設定存成專屬工具
+  gameBgg?: string | null
+  gameName?: string
 }) {
   const isRes = kind === 'resource'
   const [pickFor, setPickFor] = useState<string | null>(null)
@@ -106,6 +114,8 @@ function RowsEditor({
   const [showTpl, setShowTpl] = useState(false)
   const [tpls, setTpls] = useState<SheetTemplate[] | null>(null)
   const [tplMsg, setTplMsg] = useState('')
+  const [saveMsg, setSaveMsg] = useState('')
+  const [saving, setSaving] = useState(false)
 
   function patch(id: string, p: Partial<SheetRow>) {
     onChange(rows.map((r) => (r.id === id ? { ...r, ...p } : r)))
@@ -155,7 +165,55 @@ function RowsEditor({
     if (res.length === 0) setTplMsg('還沒有可以載入的表單。')
   }
 
+  async function saveAsGameTool() {
+    if (!gameBgg) return
+    if (rows.length === 0 || rows.some((r) => !r.name.trim())) {
+      setSaveMsg('每一列都要填名稱才能儲存。')
+      return
+    }
+    setSaving(true)
+    setSaveMsg('')
+    const all = (await loadTemplates()) ?? []
+    const res = await saveWithGame({
+      tpl: {
+        id: null,
+        title: `${gameName || gameBgg}${isRes ? ' 資源' : ' 計分'}`.slice(0, 40),
+        bggName: gameBgg,
+        isOfficial: false,
+        isShared: false,
+        mine: true,
+        rows: rows.map((r) => ({ ...r, kind: isRes ? 'count' : 'score' })),
+        tool: isRes ? 'resource' : 'score',
+      },
+      gameBgg,
+      gameName: gameName ?? '',
+      all,
+      askBind: false,
+      askShare: true,
+    })
+    setSaving(false)
+    if (!res.tpl) {
+      setSaveMsg(res.message)
+      return
+    }
+    setSaveMsg('已存成這款遊戲的專屬工具。')
+    setTpls(null)
+    setTplMsg('')
+    setShowTpl(false)
+  }
+
+  // 載入表單的順序：這款遊戲的專屬工具（官方、使用次數多、最新）在前
+  const shownTpls: SheetTemplate[] | null = tpls
+    ? gameBgg
+      ? (() => {
+          const s = splitByGame(tpls, gameBgg)
+          return [...s.game, ...s.rest]
+        })()
+      : tpls
+    : null
+
   function useTemplate(t: SheetTemplate) {
+    if (t.id) void useTemplateOnce(t.id)
     onChange(
       t.rows.map((r) => ({
         ...r,
@@ -310,10 +368,19 @@ function RowsEditor({
         )}
         {locked.size === 0 && (
           <button type="button" className="gtb-btn" onClick={() => void openTemplates()}>
-            {showTpl ? '收起我的表單' : '載入我的表單'}
+            {showTpl ? '收起表單' : '載入表單'}
           </button>
         )}
       </div>
+
+      {gameBgg && locked.size === 0 && rows.length > 0 && (
+        <div className="gtb-btnrow">
+          <button type="button" className="gtb-btn" disabled={saving} onClick={() => void saveAsGameTool()}>
+            {saving ? '儲存中…' : '存成這款遊戲的專屬工具'}
+          </button>
+        </div>
+      )}
+      {saveMsg && <p className="gtb-muted">{saveMsg}</p>}
 
       {isRes && showPreset && (
         <IconPresetPicker
@@ -328,9 +395,11 @@ function RowsEditor({
         <div className="gtb-presets">
           {tpls === null && !tplMsg && <p className="gtb-muted">讀取中…</p>}
           {tplMsg && <p className="gtb-muted">{tplMsg}</p>}
-          {tpls?.map((t) => (
+          {shownTpls?.map((t) => (
             <button key={t.id ?? t.title} type="button" className="gtb-tpl" onClick={() => useTemplate(t)}>
-              {t.title}（{t.rows.length} 列）
+              {t.title}（{t.rows.length} 列
+              {gameBgg && t.bggName === gameBgg ? '・這款遊戲' : ''}
+              {(t.useCount ?? 0) > 0 ? `・用過 ${t.useCount} 次` : ''}）
             </button>
           ))}
           <p className="gtb-muted">載入會取代目前列出的項目。</p>
@@ -571,7 +640,15 @@ function Setup({
       {step === 'resource' && (
         <>
           <p className="gtb-muted">設定這桌有哪些資源與起始數量。開始後只能新增，不能刪除。</p>
-          <RowsEditor kind="resource" rows={draft.resRows} onChange={(rows) => update((d) => ({ ...d, resRows: rows }))} locked={new Set()} resNames={[]} />
+          <RowsEditor
+            kind="resource"
+            rows={draft.resRows}
+            onChange={(rows) => update((d) => ({ ...d, resRows: rows }))}
+            locked={new Set()}
+            resNames={[]}
+            gameBgg={draft.bggName}
+            gameName={draft.title}
+          />
         </>
       )}
 
@@ -584,6 +661,8 @@ function Setup({
             onChange={(rows) => update((d) => ({ ...d, scoreRows: rows }))}
             locked={new Set()}
             resNames={draft.resRows.map((r) => r.name.trim()).filter(Boolean)}
+            gameBgg={draft.bggName}
+            gameName={draft.title}
           />
         </>
       )}

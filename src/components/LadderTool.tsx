@@ -166,11 +166,6 @@ export default function LadderTool({ names }: { names: string[] }) {
             開始（約 5 秒）
           </button>
         )}
-        {!finished && (
-          <button type="button" className="gt-secondary" onClick={reveal}>
-            直接看結果
-          </button>
-        )}
         {finished && (
           <button
             type="button"

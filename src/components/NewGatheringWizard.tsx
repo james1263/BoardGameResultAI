@@ -862,6 +862,8 @@ export default function NewGatheringWizard({
                           pickLabel="選用這份"
                           onPick={(tpl) => pickSheet(setupKind, tpl)}
                           onExit={goBack}
+                          gameBgg={games[0] ?? null}
+                          gameName={games[0] ? (gameName.get(games[0]) ?? games[0]) : ''}
                         />
                       )}
                     </HelpScope>
