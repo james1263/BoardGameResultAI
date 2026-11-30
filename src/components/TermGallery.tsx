@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Gallery, GalleryItem } from '../data/quickReview/galleries'
 import { getTermImageUrl } from '../lib/termImage'
+import { getOverride, useTermOverrides } from '../lib/termOverrides'
 import { useBackClose } from '../lib/useBackClose'
 import '../styles/term-image.css'
 import '../styles/term-gallery.css'
@@ -17,6 +18,8 @@ function Lightbox({
   onClose: () => void
 }) {
   useBackClose(onClose)
+  const ov = getOverride(item.id)
+  const label = ov?.nameZh || item.label
   const [url, setUrl] = useState<string | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'error'>(item.path ? 'loading' : 'error')
   useEffect(() => {
@@ -36,23 +39,24 @@ function Lightbox({
       <div
         className="term-box"
         role="dialog"
-        aria-label={item.label}
+        aria-label={label}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="term-head">
-          <strong>{item.label}</strong>
+          <strong>{label}</strong>
           <button type="button" className="term-x" aria-label="關閉" onClick={onClose}>
             ✕
           </button>
         </div>
         <div className="term-img tg-pop">
           {state === 'loading' && <p className="term-msg">載入中…</p>}
-          {state === 'ok' && url && <img src={url} alt={item.label} />}
+          {state === 'ok' && url && <img src={url} alt={label} />}
           {state === 'error' && (
             <p className="term-msg">{item.path ? '圖片載入失敗。' : '這張沒有圖片。'}</p>
           )}
         </div>
         {item.text && <p className="tg-text">{item.text}</p>}
+        {ov?.note && <p className="term-note">{ov.note}</p>}
         <p className="term-src">
           {item.src ? `${item.src}。` : ''}
           {note}
@@ -76,6 +80,7 @@ function Tile({
   const ref = useRef<HTMLButtonElement | null>(null)
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const label = getOverride(item.id)?.nameZh || item.label
 
   useEffect(() => {
     const el = ref.current
@@ -105,15 +110,15 @@ function Tile({
       type="button"
       ref={ref}
       className="tg-tile"
-      aria-label={item.label}
+      aria-label={label}
       onClick={() => onOpen(item)}
     >
       <span className="tg-thumb" style={{ aspectRatio: String(aspect) }}>
-        {url && <img src={url} alt={item.label} decoding="async" draggable={false} />}
+        {url && <img src={url} alt={label} decoding="async" draggable={false} />}
         {failed && <span className="tg-fail">失敗</span>}
         {!item.path && <span className="tg-fail">無圖</span>}
       </span>
-      <span className="tg-cap">{item.label}</span>
+      <span className="tg-cap">{label}</span>
     </button>
   )
 }
@@ -121,6 +126,7 @@ function Tile({
 // 預設收起；打開才畫縮圖（所以沒打開就不會載入任何圖片）
 const TermGallery = memo(function TermGallery({ gallery }: { gallery: Gallery }) {
   const [open, setOpen] = useState<GalleryItem | null>(null)
+  useTermOverrides() // 覆蓋表更新時重畫，縮圖名字才會跟著換
   if (gallery.items.length === 0) return null
   return (
     <details className="qr-fold tg-fold" data-qr-title={gallery.title}>
