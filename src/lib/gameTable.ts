@@ -67,20 +67,25 @@ export type Draft = {
   scoreRows: SheetRow[]
   // 新增聚會精靈設好的骰子組：開桌（按「開始這桌」）時搬到這桌的骰子盒
   dice?: DiceGroup[]
+  // true＝這份草稿的工具設定來自「預設工具」（新增聚會時設好的），開桌設定會跳過資源／計分步驟
+  preset?: boolean
 }
+// 預設工具：新增聚會時設好的工具與內容，留在這支手機，之後每開一桌都從它開始
+export type Preset = { tools: TableTool[]; resRows: SheetRow[]; scoreRows: SheetRow[]; dice?: DiceGroup[] }
 // pick：這次要擲的組合（骰子組 id → 顆數），可混搭多組
 export type DiceBox = { groups: DiceGroup[]; log: string[]; pick?: Record<string, number> }
 export type LocalStore = {
   v: 2
   left: string[]
   draft: Draft | null
+  preset: Preset | null
   dice: Record<string, DiceBox>
 }
 
 const KEY = 'boardgame-room-local|'
 
 export function emptyStore(): LocalStore {
-  return { v: 2, left: [], draft: null, dice: {} }
+  return { v: 2, left: [], draft: null, preset: null, dice: {} }
 }
 
 export function emptyDice(): DiceBox {
@@ -139,6 +144,45 @@ function cleanDraft(raw: unknown): Draft | null {
     resRows: parseRows(d.resRows),
     scoreRows: parseRows(d.scoreRows),
     dice: cleanDiceGroups(d.dice),
+    ...(d.preset === true ? { preset: true } : {}),
+  }
+}
+
+function cleanPreset(raw: unknown): Preset | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const p = raw as Partial<Preset>
+  if (!Array.isArray(p.tools)) return null
+  const preset: Preset = {
+    tools: p.tools.filter((x): x is TableTool => ALL_TOOLS.includes(x as TableTool)),
+    resRows: parseRows(p.resRows),
+    scoreRows: parseRows(p.scoreRows),
+    dice: cleanDiceGroups(p.dice),
+  }
+  return hasConfig(preset) ? preset : null
+}
+
+// 草稿或預設裡有沒有設定過內容（資源列、計分列、骰子）
+export function hasConfig(x: { resRows: SheetRow[]; scoreRows: SheetRow[]; dice?: DiceGroup[] }): boolean {
+  return x.resRows.length > 0 || x.scoreRows.length > 0 || (x.dice?.length ?? 0) > 0
+}
+
+export function presetOf(d: Draft): Preset {
+  return { tools: [...d.tools], resRows: d.resRows, scoreRows: d.scoreRows, dice: d.dice }
+}
+
+// 用預設工具開一份新草稿（骰子組換新 id、結果清空）；game 為 null＝其他遊戲，名稱之後自己輸入
+export function draftFromPreset(p: Preset | null, game: { b: string; name: string } | null): Draft {
+  const base = newDraft()
+  const head = game ? { bggName: game.b, title: game.name } : {}
+  if (!p) return { ...base, ...head }
+  return {
+    ...base,
+    ...head,
+    tools: p.tools.length > 0 ? [...p.tools] : base.tools,
+    resRows: p.resRows.map((r) => ({ ...r })),
+    scoreRows: p.scoreRows.map((r) => ({ ...r })),
+    dice: p.dice?.map((g) => ({ ...g, id: uid(), results: [] })),
+    preset: true,
   }
 }
 
@@ -173,6 +217,7 @@ export function loadStore(gatheringId: string): LocalStore {
       v: 2,
       left: Array.isArray(data.left) ? data.left.filter((x) => typeof x === 'string') : [],
       draft: cleanDraft(data.draft),
+      preset: cleanPreset(data.preset),
       dice,
     }
   } catch {

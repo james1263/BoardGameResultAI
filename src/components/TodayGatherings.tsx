@@ -7,7 +7,6 @@ import { todayLocal } from '../lib/useLoyalty'
 import { ATTENDANCE_CONFIRMED_EVENT } from '../lib/useTodayTask'
 import type { RatingsApi } from '../lib/useGameRatings'
 import { useBackClose } from '../lib/useBackClose'
-import CoverImage from './CoverImage'
 import { TodayRatingModal } from './TodayRatingFlow'
 import RoomTimer from './RoomTimer'
 import GameTable from './GameTable'
@@ -78,46 +77,13 @@ function RoomDialog({
           <p className="tr-muted">讀取中，或你不在這場的出席名單上。</p>
         ) : (
           <>
-            {!tableOpen && (
-              <>
-            <p className="tr-section">今天的遊戲（{games.length}）</p>
-            {games.length === 0 ? (
-              <p className="tr-muted">這場還沒有指定遊戲。</p>
-            ) : (
-              <ul className="tr-games">
-                {games.map((game) => {
-                  const info = gameByName.get(game.b)
-                  return (
-                    <li key={game.b}>
-                      <span className="tr-cover">
-                        {info ? (
-                          <CoverImage
-                            version={0}
-                            className="tr-cover-img"
-                            slug={info.coverSlug}
-                            alt={info.name}
-                            fallback={<span aria-hidden="true">🎲</span>}
-                          />
-                        ) : (
-                          <span aria-hidden="true">🎲</span>
-                        )}
-                      </span>
-                      <span className="tr-gname">{info?.name ?? game.n ?? game.b}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-
-              </>
-            )}
-
             <GameTable
               gatheringId={gatheringId}
               isAdmin={isAdmin}
               games={games.map((game) => ({
                 b: game.b,
                 name: gameByName.get(game.b)?.name ?? game.n ?? game.b,
+                slug: gameByName.get(game.b)?.coverSlug,
               }))}
               attendees={people.map((person) => person.n)}
               onActiveChange={setTableOpen}

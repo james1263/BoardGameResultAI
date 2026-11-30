@@ -5,6 +5,7 @@ import DiceEditor from './DiceEditor'
 import DiceTray from './DiceTray'
 import IconPresetPicker from './IconPresetPicker'
 import IconView from './IconView'
+import CoverImage from './CoverImage'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/useSession'
 import {
@@ -24,11 +25,13 @@ import {
   TOOL_INFO,
   cellValue,
   clampValue,
+  draftFromPreset,
   emptyDice,
+  hasConfig,
   linkedResource,
   loadStore,
   newDiceGroup,
-  newDraft,
+  presetOf,
   resValue,
   rollDie,
   rollGroup,
@@ -49,6 +52,7 @@ import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
 import '../styles/game-table-plus.css'
+import '../styles/room-covers.css'
 
 // 聚會房間的「遊戲桌」（4b-1 同步版）
 // 桌子、玩家、數字存在資料庫，同一場聚會的人即時看到同一桌。
@@ -344,7 +348,6 @@ type Step = 'basic' | 'resource' | 'score'
 function Setup({
   draft,
   update,
-  games,
   members,
   leftNames,
   busy,
@@ -354,7 +357,6 @@ function Setup({
 }: {
   draft: Draft
   update: (fn: (d: Draft) => Draft) => void
-  games: Array<{ b: string; name: string }>
   members: Member[]
   leftNames: string[]
   busy: boolean
@@ -364,10 +366,13 @@ function Setup({
 }) {
   const steps: Step[] = useMemo(() => {
     const s: Step[] = ['basic']
-    if (draft.tools.includes('resource')) s.push('resource')
-    if (draft.tools.includes('score')) s.push('score')
+    // 來自預設工具、且已經有內容的項目，跳過設定步驟（按「修改」才會顯示）
+    const skipRes = draft.preset === true && draft.resRows.length > 0
+    const skipScore = draft.preset === true && draft.scoreRows.length > 0
+    if (draft.tools.includes('resource') && !skipRes) s.push('resource')
+    if (draft.tools.includes('score') && !skipScore) s.push('score')
     return s
-  }, [draft.tools])
+  }, [draft.tools, draft.preset, draft.resRows.length, draft.scoreRows.length])
   const [index, setIndex] = useState(0)
   const [guest, setGuest] = useState('')
   const [msg, setMsg] = useState('')
@@ -398,6 +403,20 @@ function Setup({
     })
   }
 
+  // 打開設定時還沒有玩家：自動帶入全部聚會成員（離場者排除），不用再按「一鍵帶入」；不要的按 ✕ 移除
+  const autoDone = useRef(false)
+  useEffect(() => {
+    if (autoDone.current) return
+    if (draft.players.length > 0) {
+      autoDone.current = true
+      return
+    }
+    // 要等拿到帳號 id（綁定用）再帶入，否則帶進去的人沒有綁定
+    if (!members.some((m) => m.userId)) return
+    autoDone.current = true
+    importAll()
+  }, [members, draft.players.length])
+
   function toggleTool(tool: TableTool) {
     update((d) => ({
       ...d,
@@ -407,7 +426,7 @@ function Setup({
 
   function problem(): string {
     if (step === 'basic') {
-      if (!draft.title.trim()) return '請選擇遊戲或輸入名稱。'
+      if (!draft.title.trim()) return '請輸入這桌的名稱。'
       if (draft.tools.length === 0) return '至少選一個工具。'
       if (draft.players.length < 2) return '至少 2 位玩家。'
       if (draft.players.some((p) => !p.name.trim())) return '玩家名稱不能空白。'
@@ -449,31 +468,20 @@ function Setup({
 
       {step === 'basic' && (
         <>
-          <p className="gtb-sub">遊戲</p>
-          {games.length > 0 && (
-            <select
-              className="gtb-in gtb-full"
-              value={draft.bggName ?? ''}
-              onChange={(e) => {
-                const g = games.find((x) => x.b === e.target.value)
-                update((d) => ({ ...d, bggName: g ? g.b : null, title: g ? g.name : d.title }))
-              }}
-            >
-              <option value="">其他（自己輸入名稱）</option>
-              {games.map((g) => (
-                <option key={g.b} value={g.b}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+          {draft.bggName ? (
+            <p className="gtb-sub">遊戲：{draft.title}</p>
+          ) : (
+            <>
+              <p className="gtb-sub">這桌的名稱</p>
+              <input
+                className="gtb-in gtb-full"
+                value={draft.title}
+                maxLength={30}
+                placeholder="這桌的名稱（例：旭日）"
+                onChange={(e) => update((d) => ({ ...d, title: e.target.value, bggName: null }))}
+              />
+            </>
           )}
-          <input
-            className="gtb-in gtb-full"
-            value={draft.title}
-            maxLength={30}
-            placeholder="這桌的名稱（例：旭日）"
-            onChange={(e) => update((d) => ({ ...d, title: e.target.value, bggName: null }))}
-          />
 
           <p className="gtb-sub">要用的工具（中途也能再加）</p>
           <div className="gtb-tools">
@@ -487,6 +495,24 @@ function Setup({
               </label>
             ))}
           </div>
+
+          {draft.preset === true && hasConfig(draft) && (
+            <div className="gtb-preset">
+              <span>
+                已套用新增聚會時的設定：
+                {[
+                  draft.resRows.length > 0 ? `資源 ${draft.resRows.length} 種` : '',
+                  draft.scoreRows.length > 0 ? `計分 ${draft.scoreRows.length} 項` : '',
+                  (draft.dice?.length ?? 0) > 0 ? `骰子 ${draft.dice?.length} 組` : '',
+                ]
+                  .filter(Boolean)
+                  .join('、')}
+              </span>
+              <button type="button" className="gtb-link" onClick={() => update((d) => ({ ...d, preset: false }))}>
+                修改
+              </button>
+            </div>
+          )}
 
           <p className="gtb-sub">
             玩家（{draft.players.length}／{MAX_PLAYERS}）：從聚會成員帶入的玩家會綁定帳號，本人就能自己改自己的數字
@@ -1109,6 +1135,75 @@ function Play({
 
 type View = { kind: 'list' } | { kind: 'setup' } | { kind: 'table'; id: string }
 
+type CoverGame = { b: string; name: string; slug?: string }
+
+// 今天的遊戲封面：點一下開桌或進入；已有桌的遊戲，長按（約 0.5 秒）再開一桌
+function GameCover({
+  game,
+  badge,
+  enabled,
+  onOpen,
+  onLong,
+}: {
+  game: CoverGame
+  badge: string
+  enabled: boolean
+  onOpen: () => void
+  onLong: (() => void) | null
+}) {
+  const timer = useRef<number | null>(null)
+  const fired = useRef(false)
+  function clear() {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current)
+      timer.current = null
+    }
+  }
+  useEffect(() => () => clear(), [])
+  return (
+    <li>
+      <button
+        type="button"
+        className={`gtb-cover${enabled ? '' : ' is-off'}`}
+        aria-label={game.name}
+        onPointerDown={() => {
+          fired.current = false
+          clear()
+          if (!onLong) return
+          timer.current = window.setTimeout(() => {
+            timer.current = null
+            fired.current = true
+            onLong()
+          }, 500)
+        }}
+        onPointerUp={clear}
+        onPointerLeave={clear}
+        onPointerCancel={clear}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={() => {
+          if (fired.current) {
+            fired.current = false
+            return
+          }
+          if (enabled) onOpen()
+        }}
+      >
+        <span className="gtb-cover-img">
+          <CoverImage
+            version={0}
+            className="gtb-cover-photo"
+            slug={game.slug ?? ''}
+            alt={game.name}
+            fallback={<span aria-hidden="true">🎲</span>}
+          />
+          {badge && <span className="gtb-cover-badge">{badge}</span>}
+        </span>
+        <span className="gtb-cover-name">{game.name}</span>
+      </button>
+    </li>
+  )
+}
+
 export default function GameTable({
   gatheringId,
   isAdmin,
@@ -1118,7 +1213,7 @@ export default function GameTable({
 }: {
   gatheringId: string
   isAdmin: boolean
-  games: Array<{ b: string; name: string }>
+  games: CoverGame[]
   attendees: string[]
   onActiveChange: (active: boolean) => void
 }) {
@@ -1189,9 +1284,29 @@ export default function GameTable({
     setLocal((cur) => (cur.draft ? { ...cur, draft: fn(cur.draft) } : cur))
   }
 
+  // 預設工具：第一次開桌時，把精靈（或這支手機上已設定的草稿）的內容留成預設，之後每桌都從它開始
   function openSetup() {
     setStartMsg('')
-    setLocal((cur) => (cur.draft ? cur : { ...cur, draft: newDraft() }))
+    setLocal((cur) => {
+      const d = cur.draft
+      const preset = cur.preset ?? (d && hasConfig(d) ? presetOf(d) : null)
+      return { ...cur, preset, draft: d ?? draftFromPreset(preset, null) }
+    })
+    setView({ kind: 'setup' })
+  }
+
+  // 點某款遊戲的封面開新桌：只換遊戲與桌名，不動草稿裡的工具與設定
+  function openSetupFor(g: CoverGame) {
+    setStartMsg('')
+    setLocal((cur) => {
+      const d = cur.draft
+      const preset = cur.preset ?? (d && hasConfig(d) ? presetOf(d) : null)
+      if (d) {
+        const mark = d.preset === undefined && hasConfig(d) ? { preset: true } : {}
+        return { ...cur, preset, draft: { ...d, bggName: g.b, title: g.name, ...mark } }
+      }
+      return { ...cur, preset, draft: draftFromPreset(preset, g) }
+    })
     setView({ kind: 'setup' })
   }
 
@@ -1242,9 +1357,6 @@ export default function GameTable({
     </p>
   ) : null
 
-  // 一般出席者：沒有桌就不顯示這個區塊
-  if (!isAdmin && (!api.loaded || shown.length === 0)) return null
-
   if (view.kind === 'setup' && isAdmin && local.draft) {
     return (
       <div className="gtb-root gtb-root-x">
@@ -1256,7 +1368,6 @@ export default function GameTable({
         <Setup
           draft={local.draft}
           update={updateDraft}
-          games={games}
           members={members}
           leftNames={local.left}
           busy={busy}
@@ -1361,26 +1472,83 @@ export default function GameTable({
     )
   }
 
+  const counts: Record<string, number> = {}
+  for (const t of shown) if (t.bggName) counts[t.bggName] = (counts[t.bggName] ?? 0) + 1
+  // 管理者看全部的桌（要能刪除）；一般出席者只看「沒有對應封面」或「同一款有多桌」的桌
+  const listed = isAdmin
+    ? shown
+    : shown.filter((t) => !t.bggName || !games.some((g) => g.b === t.bggName) || (counts[t.bggName] ?? 0) > 1)
+
+  function tablesOf(g: CoverGame) {
+    return shown.filter((t) => t.bggName === g.b)
+  }
+  function latest(list: typeof shown) {
+    return list.reduce((a, b) => (b.createdAt > a.createdAt ? b : a))
+  }
+  function badgeOf(g: CoverGame): string {
+    const list = tablesOf(g)
+    const active = list.filter((t) => t.phase === 'play' && !t.closed)
+    if (active.length > 0) return active.length > 1 ? `進行中 ×${active.length}` : '進行中'
+    if (list.some((t) => t.phase === 'setup')) return '未完成'
+    if (list.length > 0) return '已結束'
+    return ''
+  }
+  function openCover(g: CoverGame) {
+    const list = tablesOf(g)
+    if (list.length > 0) {
+      const active = list.filter((t) => t.phase === 'play' && !t.closed)
+      setView({ kind: 'table', id: latest(active.length > 0 ? active : list).id })
+      return
+    }
+    if (isAdmin) openSetupFor(g)
+  }
+
   return (
     <div className="gtb-root gtb-root-x">
       <div className="gtb-head">
-        <p className="gtb-title">遊戲桌</p>
-        {isAdmin && (
-          <button type="button" className="gtb-link gtb-right" onClick={openSetup}>
-            ＋ 開新桌
-          </button>
-        )}
+        <p className="gtb-title">今天的遊戲（{games.length}）</p>
       </div>
       {errorLine}
-      {!api.loaded ? (
-        <p className="gtb-muted">讀取中…</p>
-      ) : shown.length === 0 && !local.draft ? (
-        <p className="gtb-muted">還沒有開桌。按「開新桌」選遊戲、工具與玩家，開桌後這場聚會的人都看得到。</p>
+      {games.length === 0 ? (
+        <p className="gtb-muted">這場還沒有指定遊戲。</p>
       ) : (
+        <ul className="gtb-covers">
+          {games.map((g) => {
+            const has = tablesOf(g).length > 0
+            return (
+              <GameCover
+                key={g.b}
+                game={g}
+                badge={badgeOf(g)}
+                enabled={has || isAdmin}
+                onOpen={() => openCover(g)}
+                onLong={isAdmin && has ? () => openSetupFor(g) : null}
+              />
+            )
+          })}
+        </ul>
+      )}
+      {isAdmin && games.length > 0 && (
+        <p className="gtb-muted">點封面開桌或進入；已有桌的遊戲，長按封面可再開一桌。</p>
+      )}
+
+      {(isAdmin || listed.length > 0 || (isAdmin && local.draft)) && (
+        <div className="gtb-head gtb-head-sub">
+          <p className="gtb-sub">桌子</p>
+          {isAdmin && (
+            <button type="button" className="gtb-link gtb-right" onClick={openSetup}>
+              ＋ 開其他遊戲的桌
+            </button>
+          )}
+        </div>
+      )}
+      {isAdmin && !api.loaded ? (
+        <p className="gtb-muted">讀取中…</p>
+      ) : listed.length === 0 && !(isAdmin && local.draft) ? null : (
         <ul className="gtb-tablelist">
           {isAdmin && local.draft && (
             <li>
-              <button type="button" className="gtb-tbtn" onClick={openSetup}>
+              <button type="button" className="gtb-tbtn" onClick={() => setView({ kind: 'setup' })}>
                 <b>{local.draft.title.trim() || '未命名的一桌'}</b>
                 <span>設定到一半（只在這支手機）・繼續</span>
               </button>
@@ -1393,7 +1561,7 @@ export default function GameTable({
               </button>
             </li>
           )}
-          {shown.map((t) => (
+          {listed.map((t) => (
             <li key={t.id}>
               <button type="button" className="gtb-tbtn" onClick={() => setView({ kind: 'table', id: t.id })}>
                 <b>{t.title.trim() || '未命名的一桌'}</b>
