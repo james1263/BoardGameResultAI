@@ -16,6 +16,7 @@ import { PROFILE_SAVED_EVENT, signInWithGoogle } from './lib/googleLogin'
 import MyGatherings from './components/MyGatherings'
 import TodayGatherings from './components/TodayGatherings'
 import MyNotes from './components/MyNotes'
+import SearchToggle from './components/SearchToggle'
 import PlayedGameRecord from './components/PlayedGameRecord'
 import PastPlayDates from './components/PastPlayDates'
 import ClubBoard from './components/ClubBoard'
@@ -1104,13 +1105,11 @@ export default function MyList({
                                     </div>
                                 ) : (
                                     <>
-                                        <div className="cls-searchbox cls-sticky">
-                                            <input
-                                                type="search"
-                                                className="cls-search-input ui-search"
-                                                placeholder="搜尋遊戲名稱"
+                                        <div className="cls-searchbox cls-sticky ui-stog-host">
+                                            <SearchToggle
                                                 value={search}
-                                                onChange={(event) => setSearch(event.target.value)}
+                                                onChange={setSearch}
+                                                placeholder="搜尋遊戲名稱"
                                             />
                                             <select
                                                 className="cls-sort-field"

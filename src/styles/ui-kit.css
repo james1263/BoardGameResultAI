@@ -215,3 +215,51 @@
   height: 18px;
   margin: 0 auto;
 }
+
+/* ---------- 搜尋圖示展開（SearchToggle.tsx）：平常只有放大鏡，點了才展開輸入框 ---------- */
+.ui-stog-host {
+  position: relative;
+  min-height: var(--ui-hit);
+}
+.ui-stog-box {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 0 4px 0 0;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--c-paper, #fffefa);
+  color: inherit;
+}
+:root[data-theme="dark"] .ui-stog-box {
+  background: #202a24;
+}
+:root .ui-stog-box input.ui-search.ui-search {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0 !important;
+  outline: 0;
+  box-shadow: none;
+  background-color: transparent !important;
+  color: inherit;
+  font-size: 16px;
+}
+.ui-stog-x {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}

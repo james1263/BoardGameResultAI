@@ -5,6 +5,7 @@ import { askConfirm } from '../lib/askConfirm'
 import { useMyGatherings } from '../lib/useMyGatherings'
 import { supabase } from '../lib/supabase'
 import NoteListItem from './NoteListItem'
+import SearchToggle from './SearchToggle'
 import { useBackClose } from '../lib/useBackClose'
 import '../styles/my-notes.css'
 import '../styles/my-notes-manage.css'
@@ -602,13 +603,13 @@ export default function MyNotes({
                 <p className="mylist-empty">讀取中…</p>
               ) : (
                 <>
-                  <input
-                    type="search"
-                    className="mg-search ui-search"
-                    placeholder="搜尋遊戲名稱（中文或英文）"
-                    value={gSearch}
-                    onChange={(event) => setGSearch(event.target.value)}
-                  />
+                  <div className="ui-stog-host">
+                    <SearchToggle
+                      value={gSearch}
+                      onChange={setGSearch}
+                      placeholder="搜尋遊戲名稱（中文或英文）"
+                    />
+                  </div>
                   <div className="mg-chips" role="tablist" aria-label="遊戲篩選">
                     {G_FILTERS.map((item) => (
                       <button
@@ -699,13 +700,11 @@ export default function MyNotes({
           {(!composer || tab === 'records') && (
             <>
               <div className="mr-bar">
-                <div className="mr-search">
-                  <input
-                    type="search"
-                    className="ui-search"
-                    placeholder="搜尋遊戲名稱"
+                <div className="mr-search ui-stog-host">
+                  <SearchToggle
                     value={rSearch}
-                    onChange={(event) => setRSearch(event.target.value)}
+                    onChange={setRSearch}
+                    placeholder="搜尋遊戲名稱"
                   />
                   <button
                     type="button"

@@ -22,6 +22,7 @@ import PlayersBoard from './PlayersBoard'
 import RuleStatsBoard from './RuleStatsBoard'
 import '../styles/stats-chart.css'
 import InfoHint from './InfoHint'
+import SearchToggle from './SearchToggle'
 import '../styles/leaderboard-filter.css'
 import '../styles/leaderboard-search.css'
 import '../styles/club-leaderboard.css'
@@ -566,26 +567,12 @@ export default function Leaderboard({
                 <div className="lbs">
                   <div className="lbs-row">
                   <InfoHint text={note} />
-                  <div className="lbs-bar">
-                    <span className="lbs-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span>
-                    <input
-                      type="search"
-                      className="lbs-input"
-                      placeholder="搜尋遊戲名稱"
-                      aria-label="搜尋遊戲名稱"
+                  <div className="lbs-bar ui-stog-host">
+                    <SearchToggle
                       value={query}
-                      onChange={(event) => setQuery(event.target.value)}
+                      onChange={setQuery}
+                      placeholder="搜尋遊戲名稱"
                     />
-                    {query && (
-                      <button
-                        type="button"
-                        className="lbs-clear"
-                        aria-label="清除搜尋"
-                        onClick={() => setQuery('')}
-                      >
-                        ×
-                      </button>
-                    )}
                     {isRatingBoard && (
                       <span className="lbs-hl" role="group" aria-label="排序方向">
                         <button

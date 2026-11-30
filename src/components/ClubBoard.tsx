@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { BoardGame } from '../data/boardGames.generated'
 import { supabase } from '../lib/supabase'
 import NoteListItem from './NoteListItem'
+import SearchToggle from './SearchToggle'
 import NoteLikersButton from './NoteLikersButton'
 import { likeErrorText, toggleNoteLike } from '../lib/noteLikes'
 import { formatNoteTag } from '../lib/noteTag'
@@ -178,13 +179,11 @@ export default function ClubBoard({
             <p className="mylist-empty">只有 VIP 可以看到大家的留言。</p>
           ) : (
             <>
-              <div className="cls-searchbox">
-                <input
-                  type="search"
-                  className="cls-search-input ui-search"
-                  placeholder="搜尋遊戲、留言內容或暱稱"
+              <div className="cls-searchbox ui-stog-host">
+                <SearchToggle
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={setSearch}
+                  placeholder="搜尋遊戲、留言內容或暱稱"
                 />
               </div>
               {search.trim() && (
