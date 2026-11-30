@@ -1,53 +1,33 @@
 
-james88713@outlook.com 1:30
+james88713@outlook.com 6:40
 
-james50aj3g4@outlook.com 
+james50aj3g4@outlook.com 7:30
 
-james.boardgame@outlook.com 
+james.boardgame@outlook.com 8:30
 
-james88713.claude@outlook.com 
+james88713.claude@outlook.com 9:20
+
+旭日
+
+james50aj3g4.claude@outlook.com 9:10
+繼續
+
+james.boardgame@gmail.com 7:30 聖域
+
+james88713.claude@gmail.com 9:50
+我可以把資料夾裡全部.md檔移動到某個資料夾裡面嗎?並且push，另外我希望不要每次大合併都要把全部20份檔案上傳，太多了，請你以後要合併請先看一下生成後改動了那些檔案，再叫我上傳相關的.md黨即可，因為我現在只有用一個branch在開發，所以不會出現兩個聊天室分開來開發還需要合併的問題，不然全部上完token一亞就燒完了
+
+james50aj3g4.claude@gmail.com 6:00
 
 
-james50aj3g4.claude@outlook.com
+88713 6:20 繼續
 
+50aj3g4 7:00 繼續
 
-james.boardgame@gmail.com 2:30 聖域
-
-james88713.claude@gmail.com 11:40
-
-james50aj3g4.claude@gmail.com 12:00
-
-
-88713 1:20
-
-50aj3g4 1:40
-
-p46 2:20
+p46 7:30
 
 RISING
-人質：
-Take Hostage/"Respect" season card（第 5 頁、15 則）
-Respect（第 6 頁、13 則）
-Can you take hostages with not units left on the province?（第 2 頁、11 則）
-Taking hostages from any province?（第 5 頁、8 則）
-Hostage-taking clarification（第 5 頁、7 則）
-浪人：
-Koi Clan and Coins as Ronin（第 6 頁、26 則）
-Hiring Ronin（第 3 頁、13 則）
-Do coins on Koi's war tile count as in reserve?（第 6 頁、11 則）
-Kami Raijin and Ronin tokens（第 6 頁、11 則）
-Ronin - A rule we always got wrong（第 1 頁，1 個月前，最新）
-戰鬥與結盟
-Sun Clan Ability during a Harvest Mandate?（第 5 頁、68 則，全區最長）。日氏族你已經收了，這串可以補採收時的細節。
-Sun Clan Ability: Order Count as Tie Breaker?（第 5 頁、21 則）
-0 Force and Involved in Combat（第 4 頁、31 則）
-When is a player "involved" for honor-tiebraking "At the start of War"-abilities...（第 4 頁、14 則）
-What in case of a partial 3 way draw?（第 4 頁、12 則）
-Alliances Share Powers?（第 6 頁、14 則）
-Allied clans sharing clan powers?（第 6 頁、8 則）
-Battle: War Advantage Resolution（第 3 頁、8 則）
-War upgrades - in what order（第 1 頁、9 則）
-Order Resolution of Start of Battle Cards and Monsters questions.（第 4 頁、7 則）
+
 談判與交易，你只收了幾則
 Negotiation Clarity（第 4 頁、34 則）
 Can you negotiate with season cards?（第 5 頁、11 則）
