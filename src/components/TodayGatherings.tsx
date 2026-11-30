@@ -26,6 +26,8 @@ type Person = { n: string; me: boolean; c?: string | null }
 type RoomGame = { b: string; n: string | null }
 type Detail = { attendees: Person[]; games: RoomGame[] }
 
+const noopActive = () => {}
+
 function rowLabel(row: TodayRow, index: number, total: number): string {
   const title = (row.title ?? '').trim()
   if (title) return title
@@ -129,6 +131,8 @@ export default function TodayGatherings({
   isAdmin,
   autoOpenId = null,
   onAutoOpened,
+  inlineWhenJoined = false,
+  onJoinedChange,
 }: {
   boardGames: BoardGame[]
   ratings: RatingsApi
@@ -136,6 +140,10 @@ export default function TodayGatherings({
   // 外部要求自動打開某一場的房間（建立聚會後選「進入房間」），打開後呼叫 onAutoOpened
   autoOpenId?: string | null
   onAutoOpened?: () => void
+  // 聚會視窗用（一般出席者）：今天有「被加進桌」的聚會，直接在視窗內顯示封面與工具，不再列卡片
+  inlineWhenJoined?: boolean
+  // 回報「今天有沒有被加進任何一桌」，給聚會視窗決定要不要隱藏未來聚會
+  onJoinedChange?: (joined: boolean) => void
 }) {
   const session = useSession()
   const userId = session?.user?.id ?? null
@@ -144,6 +152,10 @@ export default function TodayGatherings({
   const [roomId, setRoomId] = useState<string | null>(null)
   const [rateGames, setRateGames] = useState<string[] | null>(null)
   const timerRef = useRef<number | null>(null)
+  const [joinedIds, setJoinedIds] = useState<Set<string>>(() => new Set())
+  const channelKey = useRef(Math.random().toString(36).slice(2))
+  const rowIdsKey = rows.map((row) => row.id).join(',')
+  const trackJoined = inlineWhenJoined && !isAdmin && !!userId
 
   const gameByName = useMemo(() => {
     const map = new Map<string, BoardGame>()
@@ -196,6 +208,76 @@ export default function TodayGatherings({
     [],
   )
 
+  // 今天有沒有被加進桌：玩家格綁定我的帳號、且已開始（phase = play）的桌
+  const loadJoined = useCallback(async () => {
+    if (!trackJoined || !userId || !rowIdsKey) {
+      setJoinedIds((prev) => (prev.size === 0 ? prev : new Set()))
+      return
+    }
+    const tr = await supabase
+      .from('game_tables')
+      .select('id, gathering_id, phase')
+      .in('gathering_id', rowIdsKey.split(','))
+    if (tr.error) return
+    const tables = ((tr.data ?? []) as Array<{ id: string; gathering_id: string; phase: string }>).filter(
+      (t) => t.phase === 'play',
+    )
+    let next = new Set<string>()
+    if (tables.length > 0) {
+      const pr = await supabase
+        .from('game_table_players')
+        .select('table_id')
+        .in(
+          'table_id',
+          tables.map((t) => t.id),
+        )
+        .eq('user_id', userId)
+      if (pr.error) return
+      const mine = new Set(((pr.data ?? []) as Array<{ table_id: string }>).map((p) => p.table_id))
+      next = new Set(tables.filter((t) => mine.has(t.id)).map((t) => t.gathering_id))
+    }
+    setJoinedIds((prev) =>
+      prev.size === next.size && [...next].every((id) => prev.has(id)) ? prev : next,
+    )
+  }, [trackJoined, userId, rowIdsKey])
+
+  useEffect(() => {
+    void loadJoined()
+    if (!trackJoined) return
+    let timer: number | null = null
+    const refresh = () => {
+      if (timer !== null) window.clearTimeout(timer)
+      timer = window.setTimeout(() => void loadJoined(), 400)
+    }
+    function handleVisible() {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    document.addEventListener('visibilitychange', handleVisible)
+    // 管理者把我加進桌時，這邊即時變成可用（沒有過濾，變動後重讀）
+    const channel = supabase
+      .channel(`today-joined-${channelKey.current}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_table_players' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_tables' }, refresh)
+      .subscribe()
+    return () => {
+      if (timer !== null) window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', handleVisible)
+      void supabase.removeChannel(channel)
+    }
+  }, [loadJoined, trackJoined])
+
+  // 被加進桌、且這場的資料已讀到的聚會 → 直接在視窗內顯示封面與工具
+  const inlineIds = useMemo(() => {
+    const ids = new Set<string>()
+    if (!trackJoined) return ids
+    for (const id of joinedIds) if (details[id]) ids.add(id)
+    return ids
+  }, [trackJoined, joinedIds, details])
+  const inlineCount = inlineIds.size
+  useEffect(() => {
+    onJoinedChange?.(inlineCount > 0)
+  }, [inlineCount, onJoinedChange])
+
   useEffect(() => {
     if (!autoOpenId) return
     if (!rows.some((row) => row.id === autoOpenId)) return
@@ -215,11 +297,12 @@ export default function TodayGatherings({
 
   return (
     <>
-      {userId && rows.length > 0 && (
+      {userId && rows.some((row) => !inlineIds.has(row.id)) && (
         <div className="tr-card tr-card-x">
           <p className="tr-card-title">今日聚會</p>
           <div className="tr-card-list">
             {rows.map((row, index) => {
+              if (inlineIds.has(row.id)) return null
               const detail = details[row.id] ?? null
               const count = detail ? detail.attendees.length : Number(row.attendee_count)
               const gameCount = detail ? detail.games.length : 0
@@ -245,6 +328,27 @@ export default function TodayGatherings({
           </div>
         </div>
       )}
+      {rows.map((row, index) => {
+        const detail = details[row.id] ?? null
+        if (!inlineIds.has(row.id) || !detail) return null
+        return (
+          <div key={row.id} className="gd-inline-room">
+            <p className="gd-inline-title">{rowLabel(row, index, rows.length)}</p>
+            <GameTable
+              gatheringId={row.id}
+              isAdmin={false}
+              games={detail.games.map((game) => ({
+                b: game.b,
+                name: gameByName.get(game.b)?.name ?? game.n ?? game.b,
+                slug: gameByName.get(game.b)?.coverSlug,
+              }))}
+              attendees={detail.attendees.map((person) => person.n)}
+              onActiveChange={noopActive}
+              onRate={startRate}
+            />
+          </div>
+        )
+      })}
       {room && (
         <RoomDialog
           gatheringId={room.id}

@@ -538,8 +538,13 @@ export default function MyList({
         setHistoryOpen(false)
     }
     useBackClose(leaveHistory, isOpen && mode === 'loyalty' && historyOpen)
+    // 當天被加進桌的玩家：聚會視窗只留今天的遊戲封面，不顯示未來聚會
+    const [joinedToday, setJoinedToday] = useState(false)
     useEffect(() => {
-        if (!isOpen) setHistoryOpen(false)
+        if (!isOpen) {
+            setHistoryOpen(false)
+            setJoinedToday(false)
+        }
     }, [isOpen])
 
     // 返回鍵登記好之後，才打開補日期視窗（先後順序不能反，否則返回鍵會先關掉整個統計）
@@ -845,9 +850,11 @@ export default function MyList({
                                 boardGames={boardGames}
                                 ratings={ratings}
                                 isAdmin={isAdmin}
+                                inlineWhenJoined
+                                onJoinedChange={setJoinedToday}
                             />
                         )}
-                        <div className="gd-body" hidden={historyOpen}>
+                        <div className="gd-body" hidden={historyOpen || joinedToday}>
                             {showUpcomingTab ? (
                                 <UpcomingGatherings
                                     embedded

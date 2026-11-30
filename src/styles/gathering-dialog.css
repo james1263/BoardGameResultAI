@@ -155,3 +155,14 @@
 :root[data-theme="dark"] .mgd-back {
   color: #e8ecdf;
 }
+
+/* 被加進桌的玩家：聚會視窗內直接顯示今天的遊戲封面與工具 */
+.gd-inline-room {
+  padding: 12px 14px 4px;
+}
+
+.gd-inline-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
