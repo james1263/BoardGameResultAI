@@ -2,11 +2,20 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getTerm, type TermInfo } from '../data/component/termRegistry'
 import { getTermImageUrl } from '../lib/termImage'
+import {
+  clearTermOverride,
+  getOverride,
+  overridesJson,
+  refreshTermOverrides,
+  saveTermOverride,
+  useIsAdmin,
+  useTermOverrides,
+} from '../lib/termOverrides'
 import { useBackClose } from '../lib/useBackClose'
 import '../styles/term-image.css'
 
-// 文字裡的名詞標記是 {{名詞編號}}；畫面上換成目前的名稱。
-// VIP／管理者可以點一下（或長按）名詞看圖；其他人只看到名稱，不能點。
+// 文字裡的名詞標記是 {{名詞編號}}；畫面上換成目前的名稱（管理者改過就是改過的名稱）。
+// VIP／管理者可以點一下（或長按）名詞看圖；管理者還可以在視窗裡修改名稱與備註；其他人只看到名稱，不能點。
 const MARK = /\{\{([a-z0-9-]+)\}\}/g
 
 // 名詞檢視權限由外層一次查好（不要每個名詞各問一次資料庫）
@@ -18,12 +27,25 @@ export function stripTerms(text: string): string {
   return text.replace(MARK, (_m, id: string) => getTerm(id)?.name ?? '')
 }
 
-function TermDialog({ term, onClose }: { term: TermInfo; onClose: () => void }) {
+function TermDialog({
+  term,
+  isAdmin,
+  onClose,
+}: {
+  term: TermInfo
+  isAdmin: boolean
+  onClose: () => void
+}) {
   useBackClose(onClose)
   const [url, setUrl] = useState<string | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'error'>(
     term.imagePath ? 'loading' : 'error',
   )
+  const [editing, setEditing] = useState(false)
+  const [nameZh, setNameZh] = useState(() => getOverride(term.id)?.nameZh ?? '')
+  const [note, setNote] = useState(() => getOverride(term.id)?.note ?? '')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -37,6 +59,47 @@ function TermDialog({ term, onClose }: { term: TermInfo; onClose: () => void }) 
       alive = false
     }
   }, [term.imagePath])
+
+  async function save() {
+    if (busy) return
+    setBusy(true)
+    setMsg('')
+    const err = await saveTermOverride({ termId: term.id, bggName: term.bggName, nameZh, note })
+    if (!err) await refreshTermOverrides()
+    setBusy(false)
+    if (err) {
+      setMsg(err)
+      return
+    }
+    setMsg('已儲存。')
+    setEditing(false)
+  }
+
+  async function reset() {
+    if (busy) return
+    setBusy(true)
+    setMsg('')
+    const err = await clearTermOverride(term.id)
+    if (!err) await refreshTermOverrides()
+    setBusy(false)
+    if (err) {
+      setMsg(err)
+      return
+    }
+    setNameZh('')
+    setNote('')
+    setMsg('已還原成預設。')
+    setEditing(false)
+  }
+
+  async function copyAll() {
+    try {
+      await navigator.clipboard.writeText(overridesJson())
+      setMsg('已複製全部覆蓋表（JSON）。')
+    } catch {
+      setMsg('複製失敗，這個瀏覽器不允許。')
+    }
+  }
 
   return createPortal(
     <div className="term-backdrop" onClick={onClose}>
@@ -59,7 +122,59 @@ function TermDialog({ term, onClose }: { term: TermInfo; onClose: () => void }) 
             <p className="term-msg">{term.imagePath ? '圖片載入失敗。' : '這個名詞沒有圖片。'}</p>
           )}
         </div>
+        {term.note && <p className="term-note">{term.note}</p>}
         {term.source && <p className="term-src">{term.source}</p>}
+
+        {isAdmin && (
+          <div className="term-edit">
+            {!editing ? (
+              <button type="button" className="term-btn" onClick={() => setEditing(true)}>
+                修改名稱
+              </button>
+            ) : (
+              <>
+                <p className="term-edit-hint">預設名稱：{term.defaultName}</p>
+                <input
+                  className="term-in"
+                  value={nameZh}
+                  maxLength={60}
+                  placeholder="中文名稱（留空＝用預設）"
+                  aria-label="中文名稱"
+                  onChange={(event) => setNameZh(event.target.value)}
+                />
+                <textarea
+                  className="term-in"
+                  value={note}
+                  maxLength={300}
+                  rows={3}
+                  placeholder="備註（選填）"
+                  aria-label="備註"
+                  onChange={(event) => setNote(event.target.value)}
+                />
+                <div className="term-edit-row">
+                  <button type="button" className="term-btn main" disabled={busy} onClick={() => void save()}>
+                    {busy ? '儲存中…' : '儲存'}
+                  </button>
+                  <button
+                    type="button"
+                    className="term-btn"
+                    disabled={busy || !term.overridden}
+                    onClick={() => void reset()}
+                  >
+                    還原預設
+                  </button>
+                  <button type="button" className="term-btn" disabled={busy} onClick={() => setEditing(false)}>
+                    取消
+                  </button>
+                </div>
+                <button type="button" className="term-linkbtn" onClick={() => void copyAll()}>
+                  複製全部覆蓋表（JSON）
+                </button>
+              </>
+            )}
+            {msg && <p className="term-edit-hint">{msg}</p>}
+          </div>
+        )}
       </div>
     </div>,
     document.body,
@@ -68,7 +183,10 @@ function TermDialog({ term, onClose }: { term: TermInfo; onClose: () => void }) 
 
 export default function TermText({ text }: { text: string }) {
   const canView = useContext(TermViewContext)
-  const [open, setOpen] = useState<TermInfo | null>(null)
+  const isAdmin = useIsAdmin()
+  // 覆蓋表更新時（讀到新資料、管理者剛存檔）重畫名稱
+  useTermOverrides()
+  const [openId, setOpenId] = useState<string | null>(null)
   // 手機長按（約 0.5 秒）：沒移動超過 10px 才算；長按開啟後要吃掉手指放開時的 click，避免開兩次
   const pressTimer = useRef<number | null>(null)
   const pressStart = useRef<{ x: number; y: number } | null>(null)
@@ -89,6 +207,7 @@ export default function TermText({ text }: { text: string }) {
 
   if (!text.includes('{{')) return <>{text}</>
 
+  const openTerm = openId ? getTerm(openId) : undefined
   const parts: (string | TermInfo)[] = []
   let last = 0
   for (const m of text.matchAll(MARK)) {
@@ -104,7 +223,8 @@ export default function TermText({ text }: { text: string }) {
     <>
       {parts.map((part, i) => {
         if (typeof part === 'string') return part
-        if (!canView || !part.imagePath) return part.name
+        // 有圖片且是 VIP／管理者可以點；管理者就算沒有圖片也能點（為了修改名稱）
+        if (!isAdmin && (!canView || !part.imagePath)) return part.name
         return (
           <button
             key={i}
@@ -115,7 +235,7 @@ export default function TermText({ text }: { text: string }) {
                 longFired.current = false
                 return
               }
-              setOpen(part)
+              setOpenId(part.id)
             }}
             onTouchStart={(event) => {
               const t = event.touches[0]
@@ -125,7 +245,7 @@ export default function TermText({ text }: { text: string }) {
               pressTimer.current = window.setTimeout(() => {
                 longFired.current = true
                 pressTimer.current = null
-                setOpen(part)
+                setOpenId(part.id)
               }, 500)
             }}
             onTouchMove={(event) => {
@@ -145,14 +265,14 @@ export default function TermText({ text }: { text: string }) {
             onTouchCancel={cancelPress}
             onContextMenu={(event) => {
               event.preventDefault()
-              setOpen(part)
+              setOpenId(part.id)
             }}
           >
             {part.name}
           </button>
         )
       })}
-      {open && <TermDialog term={open} onClose={() => setOpen(null)} />}
+      {openTerm && <TermDialog term={openTerm} isAdmin={isAdmin} onClose={() => setOpenId(null)} />}
     </>
   )
 }
