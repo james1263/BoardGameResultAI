@@ -1210,12 +1210,15 @@ export default function GameTable({
   games,
   attendees,
   onActiveChange,
+  onRate,
 }: {
   gatheringId: string
   isAdmin: boolean
   games: CoverGame[]
   attendees: string[]
   onActiveChange: (active: boolean) => void
+  // 一般出席者在封面二選一選「去評分」時呼叫（由房間視窗關掉自己、打開評分視窗）
+  onRate?: (games: string[]) => void
 }) {
   const session = useSession()
   const myId = session?.user?.id ?? null
@@ -1227,6 +1230,8 @@ export default function GameTable({
   const [startMsg, setStartMsg] = useState('')
   const [plusOpen, setPlusOpen] = useState(false)
   const [intent, setIntent] = useState<{ tool: TableTool; n: number } | null>(null)
+  const [hint, setHint] = useState('')
+  const [choose, setChoose] = useState<CoverGame | null>(null)
   const { armed, press } = useArm()
 
   useEffect(() => {
@@ -1475,9 +1480,15 @@ export default function GameTable({
   const counts: Record<string, number> = {}
   for (const t of shown) if (t.bggName) counts[t.bggName] = (counts[t.bggName] ?? 0) + 1
   // 管理者看全部的桌（要能刪除）；一般出席者只看「沒有對應封面」或「同一款有多桌」的桌
+  // 一般出席者只有「被加進這桌」（玩家格綁定自己的帳號）才看得到這桌的工具
+  const isMine = (t: { players: Array<{ userId: string | null }> }) => !!myId && t.players.some((p) => p.userId === myId)
   const listed = isAdmin
     ? shown
-    : shown.filter((t) => !t.bggName || !games.some((g) => g.b === t.bggName) || (counts[t.bggName] ?? 0) > 1)
+    : shown.filter(
+        (t) =>
+          isMine(t) &&
+          (!t.bggName || !games.some((g) => g.b === t.bggName) || (counts[t.bggName] ?? 0) > 1),
+      )
 
   function tablesOf(g: CoverGame) {
     return shown.filter((t) => t.bggName === g.b)
@@ -1493,14 +1504,30 @@ export default function GameTable({
     if (list.length > 0) return '已結束'
     return ''
   }
+  function pickTable(list: typeof shown) {
+    const active = list.filter((t) => t.phase === 'play' && !t.closed)
+    return latest(active.length > 0 ? active : list)
+  }
   function openCover(g: CoverGame) {
     const list = tablesOf(g)
-    if (list.length > 0) {
-      const active = list.filter((t) => t.phase === 'play' && !t.closed)
-      setView({ kind: 'table', id: latest(active.length > 0 ? active : list).id })
+    if (isAdmin) {
+      if (list.length > 0) setView({ kind: 'table', id: pickTable(list).id })
+      else openSetupFor(g)
       return
     }
-    if (isAdmin) openSetupFor(g)
+    // 一般出席者：被加進這款遊戲的桌 → 二選一（去評分／使用工具）；沒被加進 → 只提醒
+    if (list.filter(isMine).length === 0) {
+      setChoose(null)
+      setHint(list.length > 0 ? `管理者還沒把你加進「${g.name}」這桌。` : '')
+      return
+    }
+    setHint('')
+    setChoose(g)
+  }
+  function openToolsOf(g: CoverGame) {
+    const mineList = tablesOf(g).filter(isMine)
+    setChoose(null)
+    if (mineList.length > 0) setView({ kind: 'table', id: pickTable(mineList).id })
   }
 
   return (
@@ -1530,6 +1557,31 @@ export default function GameTable({
       )}
       {isAdmin && games.length > 0 && (
         <p className="gtb-muted">點封面開桌或進入；已有桌的遊戲，長按封面可再開一桌。</p>
+      )}
+      {!isAdmin && hint && <p className="gtb-muted">{hint}</p>}
+      {!isAdmin && choose && (
+        <div className="gtb-choice" role="dialog" aria-label={choose.name}>
+          <p className="gtb-sub">{choose.name}</p>
+          <div className="gtb-btnrow">
+            <button
+              type="button"
+              className="gtb-btn"
+              onClick={() => {
+                const g = choose
+                setChoose(null)
+                onRate?.([g.b])
+              }}
+            >
+              去評分
+            </button>
+            <button type="button" className="gtb-btn main" onClick={() => openToolsOf(choose)}>
+              使用工具
+            </button>
+            <button type="button" className="gtb-link" onClick={() => setChoose(null)}>
+              取消
+            </button>
+          </div>
+        </div>
       )}
 
       {(isAdmin || listed.length > 0 || (isAdmin && local.draft)) && (

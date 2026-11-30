@@ -81,3 +81,12 @@
   border-radius: 10px;
   font-size: 13px;
 }
+
+/* 一般出席者：封面點下去的二選一（去評分／使用工具） */
+.gtb-root.gtb-root .gtb-choice {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.1);
+}

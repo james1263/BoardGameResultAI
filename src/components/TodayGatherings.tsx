@@ -87,6 +87,7 @@ function RoomDialog({
               }))}
               attendees={people.map((person) => person.n)}
               onActiveChange={setTableOpen}
+              onRate={onRate}
             />
 
             {!tableOpen && (
