@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import RoomTimer from './RoomTimer'
 import TableHoldings from './TableHoldings'
 import DiceEditor from './DiceEditor'
@@ -65,6 +65,30 @@ import '../styles/room-covers.css'
 
 type Member = { userId: string | null; name: string }
 type RosterRow = { out_user_id: string; out_name: string; out_me: boolean }
+
+// 說明文字預設收起，只留右邊一顆「!」，點了才展開
+function NoteBang({ text }: { text: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+      {open && (
+        <p className="gtb-muted" style={{ margin: 0, flex: 1 }}>
+          {text}
+        </p>
+      )}
+      <button
+        type="button"
+        className="ui-help"
+        style={{ marginLeft: 'auto' }}
+        aria-label="說明"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        !
+      </button>
+    </div>
+  )
+}
 
 function useArm() {
   const [armed, setArmed] = useState<string | null>(null)
@@ -402,7 +426,7 @@ function RowsEditor({
               {(t.useCount ?? 0) > 0 ? `・用過 ${t.useCount} 次` : ''}）
             </button>
           ))}
-          <p className="gtb-muted">載入會取代目前列出的項目。</p>
+          <NoteBang text="載入會取代目前列出的項目。" />
         </div>
       )}
     </div>
@@ -639,7 +663,7 @@ function Setup({
 
       {step === 'resource' && (
         <>
-          <p className="gtb-muted">設定這桌有哪些資源與起始數量。開始後只能新增，不能刪除。</p>
+          <NoteBang text="設定這桌有哪些資源與起始數量。開始後只能新增，不能刪除。" />
           <RowsEditor
             kind="resource"
             rows={draft.resRows}
@@ -654,7 +678,7 @@ function Setup({
 
       {step === 'score' && (
         <>
-          <p className="gtb-muted">設定終局計分項目。有設定資源時，項目可以「取自資源」自動換算。</p>
+          <NoteBang text="設定終局計分項目。有設定資源時，項目可以「取自資源」自動換算。" />
           <RowsEditor
             kind="score"
             rows={draft.scoreRows}
@@ -868,9 +892,9 @@ function Play({
           resNames={table.resRows.map((r) => r.name.trim()).filter(Boolean)}
         />
         {draftRows.some((r) => !r.name.trim()) && <p className="gtb-error">名稱不能空白。</p>}
-        <p className="gtb-muted">
-          {editing === 'resource' ? '新增的資源，每位玩家從起始數量開始。' : '新增的計分項目，所有人先是 0。'}
-        </p>
+        <NoteBang
+          text={editing === 'resource' ? '新增的資源，每位玩家從起始數量開始。' : '新增的計分項目，所有人先是 0。'}
+        />
         <div className="gtb-btnrow">
           <button type="button" className="gtb-btn" disabled={saving} onClick={() => setEditing(null)}>
             取消
@@ -1061,9 +1085,9 @@ function Play({
               </table>
             </div>
           )}
-          <p className="gtb-muted">
-            每項分數＝數字 × 每個算幾分（{table.scoreRows.length > 0 ? `例：${table.scoreRows[0].name} ${rowPoints(table.scoreRows[0], 3) >= 0 ? '＋' : ''}${fmt(rowPoints(table.scoreRows[0], 3))}／3 個` : '尚無項目'}）。
-          </p>
+          <NoteBang
+            text={`每項分數＝數字 × 每個算幾分（${table.scoreRows.length > 0 ? `例：${table.scoreRows[0].name} ${rowPoints(table.scoreRows[0], 3) >= 0 ? '＋' : ''}${fmt(rowPoints(table.scoreRows[0], 3))}／3 個` : '尚無項目'}）。`}
+          />
         </>
       )}
 
@@ -1635,7 +1659,7 @@ export default function GameTable({
         </ul>
       )}
       {isAdmin && games.length > 0 && (
-        <p className="gtb-muted">點封面開桌或進入；已有桌的遊戲，長按封面可再開一桌。</p>
+        <NoteBang text="點封面開桌或進入；已有桌的遊戲，長按封面可再開一桌。" />
       )}
       {!isAdmin && hint && <p className="gtb-muted">{hint}</p>}
       {!isAdmin && choose && (

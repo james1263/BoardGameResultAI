@@ -133,7 +133,15 @@ export default function TermText({ text }: { text: string }) {
               const t = event.touches[0]
               if (s && Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10) cancelPress()
             }}
-            onTouchEnd={cancelPress}
+            onTouchEnd={() => {
+              cancelPress()
+              // iPhone 長按後常常不會送 click；放開後稍等就把旗標清掉，避免吃掉下一次真正的點擊
+              if (longFired.current) {
+                window.setTimeout(() => {
+                  longFired.current = false
+                }, 450)
+              }
+            }}
             onTouchCancel={cancelPress}
             onContextMenu={(event) => {
               event.preventDefault()

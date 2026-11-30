@@ -527,7 +527,11 @@ export default function NewGatheringWizard({
                   tag="h3"
                   noteClass="ngw-hint"
                   title="1. 基本資料"
-                  help="同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。"
+                  help={
+                    isTest
+                      ? '同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。測試場：不增加任何人的已玩次數，也不會出現在遊戲詳細資料的「紀錄」。名稱需以「測試」開頭。測完請記得刪除這一場。'
+                      : '同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。'
+                  }
                 />
                 {attempted && stepErrors[1] && <p className="ngw-error">{stepErrors[1]}</p>}
                 <label className="ngw-field">
@@ -543,11 +547,6 @@ export default function NewGatheringWizard({
                     onChange={(event) => setTitle(event.target.value)}
                   />
                 </label>
-                {isTest && (
-                  <p className="ngw-hint ngw-test-hint">
-                    測試場：不增加任何人的已玩次數，也不會出現在遊戲詳細資料的「紀錄」。名稱需以「測試」開頭。測完請記得刪除這一場。
-                  </p>
-                )}
                 <label className="ngw-field">
                   <span>備註（選填，200 字內）</span>
                   <input
@@ -562,7 +561,12 @@ export default function NewGatheringWizard({
 
               {step === 2 && (
 <section className="ngw-sec" ref={sec2Ref}>
-                <SectionHelp tag="h3" title="2. 指定遊戲" />
+                <SectionHelp
+                  tag="h3"
+                  noteClass="ngw-hint"
+                  title="2. 指定遊戲"
+                  help="沒有指定遊戲就不能建立聚會連結，也沒有評分得點。"
+                />
                 {attempted && stepErrors[2] && <p className="ngw-error">{stepErrors[2]}</p>}
                 <input
                   type="search"
@@ -592,9 +596,7 @@ export default function NewGatheringWizard({
                   <p className="ngw-hint">找不到符合的遊戲。</p>
                 )}
                 {games.length === 0 ? (
-                  <p className="ngw-hint">
-                    還沒指定遊戲。沒有指定遊戲就不能建立聚會連結，也沒有評分得點。
-                  </p>
+                  <p className="ngw-hint">還沒指定遊戲。</p>
                 ) : (
                   <ul className="ngw-games">
                     {games.map((bggName) => {

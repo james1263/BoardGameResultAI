@@ -5,6 +5,7 @@ import LoyaltyAdmin from '../LoyaltyAdmin'
 import RulebookBatchUpload from './RulebookBatchUpload'
 import { OPEN_CSV_IMPORT_EVENT } from '../lib/adminEvents'
 import PendingBadge from './PendingBadge'
+import SectionHelp from './SectionHelp'
 import '../styles/rb-admin-v2.css'
 import '../styles/upload-center.css'
 
@@ -144,20 +145,28 @@ export default function AdminCenter({
                 {tab === 'rulebooks' && <RulebookBatchUpload pendingErrata={pendingCount} />}
                 {tab === 'data' && (
                   <div className="ac-data">
-                    <h3>匯入 CSV（Notion 匯出）</h3>
-                    <p>
-                      更新所有桌遊的資料與封面。CSV 裡沒有的遊戲會移到垃圾桶，不會直接刪除。
-                    </p>
+                    <SectionHelp
+                      tag="h3"
+                      title="匯入 CSV（Notion 匯出）"
+                      help="更新所有桌遊的資料與封面。CSV 裡沒有的遊戲會移到垃圾桶，不會直接刪除。"
+                    />
                     <button type="button" className="ma-btn" onClick={openCsvImport}>
                       開始匯入 CSV
                     </button>
 
-                    <h3>其他資料操作在哪裡</h3>
-                    <ul>
-                      <li>上傳或更換封面、編輯簡介、移到垃圾桶：打開那款遊戲的「詳細資料」。</li>
-                      <li>還原、編輯原因、永久刪除：頁面最下方的垃圾桶區。</li>
-                      <li>規則書 PDF、貼連結、刪除文件：本視窗的「上傳檔案」分頁。</li>
-                    </ul>
+                    <SectionHelp
+                      tag="h3"
+                      title="其他資料操作在哪裡"
+                      help={
+                        <>
+                          上傳或更換封面、編輯簡介、移到垃圾桶：打開那款遊戲的「詳細資料」。
+                          <br />
+                          還原、編輯原因、永久刪除：頁面最下方的垃圾桶區。
+                          <br />
+                          規則書 PDF、貼連結、刪除文件：本視窗的「上傳檔案」分頁。
+                        </>
+                      }
+                    />
                   </div>
                 )}
               </div>

@@ -479,10 +479,11 @@ export default function LoyaltyAdmin() {
             )
         return (
             <>
-                <h4 className="lga-sub">評分狀況（出席者 {list.length} 人）</h4>
-                <p className="loy-admin-note">
-                    得點以「整天」計算：同一天有多場時，在任何一場評分完整就算當天已得點。
-                </p>
+                <SectionHelp
+                    className="lga-sub"
+                    title={`評分狀況（出席者 ${list.length} 人）`}
+                    help="得點以「整天」計算：同一天有多場時，在任何一場評分完整就算當天已得點。"
+                />
                 {list.length === 0 ? (
                     <p className="loy-admin-note">這一場沒有一般出席者。</p>
                 ) : (
@@ -1868,9 +1869,11 @@ export default function LoyaltyAdmin() {
                             )}
                         </>
                     )}
-                    <p className="loy-admin-note">
-                        ⚠ 代表「已使用的張數 &gt; 目前累積」，通常是玩家用券後改了評分或取消了標記。有券又有來的人，評分完成後系統會自動用券（當天不集點），不用另外處理。
-                    </p>
+                    <SectionHelp
+                        className="lga-sub"
+                        title="⚠ 符號說明"
+                        help="⚠ 代表「已使用的張數 > 目前累積」，通常是玩家用券後改了評分或取消了標記。有券又有來的人，評分完成後系統會自動用券（當天不集點），不用另外處理。"
+                    />
                     <button
                         className="loy-refresh"
                         type="button"
