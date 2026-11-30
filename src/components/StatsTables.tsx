@@ -6,6 +6,7 @@ import type { CommunityStatsApi } from '../lib/useCommunityStats'
 import type { RatingsApi } from '../lib/useGameRatings'
 import '../styles/stats-chart.css'
 import { isUnplayedGame } from '../lib/playedStatus'
+import SearchToggle from './SearchToggle'
 import { RATING_FIELDS } from '../lib/useGameRatings'
 import {
     personLabel,
@@ -397,12 +398,11 @@ export default function StatsTables({
 
                 {tab === 'games' && (
                     <>
-                        <div className="ma-tools">
-                            <input
-                                type="search"
-                                placeholder="搜尋遊戲名稱"
+                        <div className="ma-tools ui-stog-host">
+                            <SearchToggle
                                 value={search}
-                                onChange={(event) => setSearch(event.target.value)}
+                                onChange={setSearch}
+                                placeholder="搜尋遊戲名稱"
                             />
                             <label className="st-check">
                                 <input
@@ -500,12 +500,11 @@ export default function StatsTables({
 
                 {tab === 'matrix' && isAdmin && (
                     <>
-                        <div className="ma-tools st-matrix-tools">
-                            <input
-                                type="search"
-                                placeholder="搜尋遊戲名稱"
+                        <div className="ma-tools st-matrix-tools ui-stog-host">
+                            <SearchToggle
                                 value={matrixGameSearch}
-                                onChange={(event) => setMatrixGameSearch(event.target.value)}
+                                onChange={setMatrixGameSearch}
+                                placeholder="搜尋遊戲名稱"
                             />
                             <select
                                 value={matrixMember}

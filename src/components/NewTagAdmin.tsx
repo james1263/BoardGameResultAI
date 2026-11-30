@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { LibraryGame } from '../lib/libraryTypes'
 import { isNewUntilActive } from '../lib/libraryTypes'
+import SearchToggle from './SearchToggle'
 import '../styles/new-tag-admin.css'
 
 const FORCE_DAYS = 30
@@ -77,14 +78,13 @@ export default function NewTagAdmin({ games, onChange }: Props) {
       <p className="nta-hint">
         預設依上架 30 天自動判斷。「強制 NEW 30 天」從今天起算，到期後自動回到自動判斷；「強制移除」不會過期。
       </p>
-      <input
-        type="search"
-        className="nta-search"
-        placeholder="搜尋遊戲名稱"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        aria-label="搜尋要設定 NEW 的遊戲"
-      />
+      <div className="ui-toolrow ui-stog-host">
+        <SearchToggle
+          value={search}
+          onChange={setSearch}
+          placeholder="搜尋遊戲名稱"
+        />
+      </div>
       {message && <p className="nta-msg">{message}</p>}
       {rows.length === 0 ? (
         <p className="nta-hint">

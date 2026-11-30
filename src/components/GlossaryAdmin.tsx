@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type React
 import { supabase } from '../lib/supabase'
 import { askConfirm } from '../lib/askConfirm'
 import UploadModal from './UploadModal'
+import SearchToggle from './SearchToggle'
 
 type Entry = {
   id: string
@@ -273,16 +274,14 @@ export default function GlossaryAdmin({
 
   return (
     <>
-      <div className="rbv-searchrow">
+      <div className="rbv-searchrow ui-stog-host">
         <button type="button" className="rbv-add" aria-label="新增詞庫" onClick={() => setFormOpen(true)}>
           ＋
         </button>
-        <input
-          type="search"
-          className="rbv-search"
-          placeholder="搜尋遊戲、中文詞或對應詞"
+        <SearchToggle
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={setQuery}
+          placeholder="搜尋遊戲、中文詞或對應詞"
         />
       </div>
 

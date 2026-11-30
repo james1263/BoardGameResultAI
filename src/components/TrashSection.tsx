@@ -3,6 +3,7 @@ import type { LibraryGame } from '../lib/libraryTypes'
 import CoverImage from './CoverImage'
 import { askConfirm } from '../lib/askConfirm'
 import { cleanupGameData } from '../lib/gameCleanup'
+import SearchToggle from './SearchToggle'
 
 export default function TrashSection({
   games,
@@ -87,14 +88,13 @@ export default function TrashSection({
       </button>
 
       {isOpen && (
-        <input
-          type="search"
-          className="rb-search"
-          placeholder="搜尋垃圾桶裡的遊戲（名稱、英文名或原因）"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          style={{ width: '100%', margin: '8px 0' }}
-        />
+        <div className="ui-toolrow ui-stog-host" style={{ margin: '8px 0' }}>
+          <SearchToggle
+            value={query}
+            onChange={setQuery}
+            placeholder="搜尋垃圾桶裡的遊戲（名稱、英文名或原因）"
+          />
+        </div>
       )}
       {isOpen && isAdmin && (
         <p style={{ fontSize: 13, margin: '4px 0 8px' }}>

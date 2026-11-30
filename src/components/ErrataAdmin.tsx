@@ -18,6 +18,7 @@ import {
 import { PENDING_CHANGED_EVENT } from '../lib/useAdminPending'
 import UploadModal from './UploadModal'
 import ErrataBody from './ErrataBody'
+import SearchToggle from './SearchToggle'
 import '../styles/errata.css'
 
 // 管理中心「規則書」分頁 →「＋ 玩錯紀錄」：直接打字，或讀入 .txt 後修改再儲存
@@ -282,7 +283,7 @@ export default function ErrataAdmin({
       </ul>
       </details>
 
-      <div className="rbv-searchrow">
+      <div className="rbv-searchrow ui-stog-host">
         <button
           type="button"
           className="rbv-add"
@@ -291,12 +292,10 @@ export default function ErrataAdmin({
         >
           ＋
         </button>
-        <input
-          type="search"
-          className="rbv-search"
+        <SearchToggle
           value={q}
+          onChange={setQ}
           placeholder="搜尋遊戲、標題或內容"
-          onChange={(event) => setQ(event.target.value)}
         />
       </div>
 

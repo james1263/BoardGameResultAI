@@ -1447,7 +1447,7 @@ export default function RulebookBatchUpload({
     const trashedGroupCount = trashedGroups.length
     return (
       <>
-        <div className="rbv-searchrow">
+        <div className="rbv-searchrow ui-stog-host">
           {isPdf && (
             <button
               type="button"
@@ -1459,12 +1459,10 @@ export default function RulebookBatchUpload({
               ＋
             </button>
           )}
-          <input
-            type="search"
-            className="rbv-search ui-search"
-            placeholder="搜尋遊戲名稱或文件名"
+          <SearchToggle
             value={listSearch}
-            onChange={(event) => setListSearch(event.target.value)}
+            onChange={setListSearch}
+            placeholder="搜尋遊戲名稱或文件名"
           />
           {isPdf && docs.length > 0 && (
             <button

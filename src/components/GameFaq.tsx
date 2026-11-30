@@ -11,6 +11,7 @@ import { FURUYONI_NEW_ACT_FAQ } from '../data/faq/furuyoniNewActFaq'
 import { getUnofficialFaq } from '../data/faq/unofficialRegistry'
 import { INIS_FAQ } from '../data/faq/inisFaq'
 import { isSafeUrl } from '../lib/useGameDocuments'
+import SearchToggle from './SearchToggle'
 import '../styles/game-faq-cards.css'
 
 // 有 FAQ 的遊戲在這裡登記（key 是資料庫裡的 bggName）
@@ -186,14 +187,13 @@ export default function GameFaq({
         notes
       )}
       {!hideSearch && externalQuery === undefined && (
-        <input
-          type="search"
-          className="gfaq-search"
-          placeholder={kind === 'unofficial' ? '搜尋非官方 FAQ（例如：太陽能板、維護費）' : '搜尋 FAQ（例如：忠誠、切腹、福祿壽）'}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          aria-label={kind === 'unofficial' ? '搜尋非官方 FAQ' : '搜尋 FAQ'}
-        />
+        <div className="ui-toolrow ui-stog-host">
+          <SearchToggle
+            value={query}
+            onChange={setQuery}
+            placeholder={kind === 'unofficial' ? '搜尋非官方 FAQ（例如：太陽能板、維護費）' : '搜尋 FAQ（例如：忠誠、切腹、福祿壽）'}
+          />
+        </div>
       )}
       {(externalQuery !== undefined || !hideSearch) && keyword !== '' && (
         <p className="gfaq-count">
