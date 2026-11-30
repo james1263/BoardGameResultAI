@@ -48,6 +48,7 @@ import {
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
+import '../styles/game-table-plus.css'
 
 // 聚會房間的「遊戲桌」（4b-1 同步版）
 // 桌子、玩家、數字存在資料庫，同一場聚會的人即時看到同一桌。
@@ -590,6 +591,7 @@ function Play({
   members,
   onLeft,
   onBack,
+  intent,
 }: {
   table: GameTableData
   api: RoomTablesApi
@@ -601,6 +603,8 @@ function Play({
   members: Member[]
   onLeft: (name: string, left: boolean) => void
   onBack: () => void
+  // 標題旁「＋」新加入的工具：加入後接著做該工具的設定
+  intent: { tool: TableTool; n: number } | null
 }) {
   const { armed, press } = useArm()
   const [tab, setTab] = useState<Tab>('players')
@@ -618,11 +622,14 @@ function Play({
   const diceOn = toolActive(table, 'dice')
   const timerOn = toolActive(table, 'timer')
   const holdOn = table.bggName === 'Rising Sun'
-  const tabs: Tab[] = ['players']
+  const tabs: Tab[] = []
+  // 沒勾資源計數器就不顯示玩家資源畫面；管理者仍需要玩家分頁（離場），沒有其他分頁時也要有一頁可看
+  if (resOn || isAdmin) tabs.push('players')
   if (diceOn) tabs.push('dice')
   if (scoreOn) tabs.push('score')
   if (holdOn) tabs.push('hold')
-  const shownTab: Tab = tabs.includes(tab) ? tab : 'players'
+  if (tabs.length === 0) tabs.push('players')
+  const shownTab: Tab = tabs.includes(tab) ? tab : tabs[0]
   const TAB_LABEL: Record<Tab, string> = { players: '玩家', dice: '骰子', score: '計分', hold: '持有' }
 
   // 誰能改：桌子沒結束，而且是管理者，或這一格綁定的就是我
@@ -648,6 +655,10 @@ function Play({
 
   function addTool(tool: TableTool) {
     if (!table.tools.includes(tool)) void api.saveSetup(table, { tools: [...table.tools, tool] })
+    afterAdd(tool)
+  }
+
+  function afterAdd(tool: TableTool) {
     if (tool === 'resource') startEdit('resource')
     if (tool === 'score') startEdit('score')
     if (tool === 'dice') {
@@ -655,6 +666,11 @@ function Play({
       setDiceEdit(newDiceGroup())
     }
   }
+
+  useEffect(() => {
+    if (intent) afterAdd(intent.tool)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent?.n])
 
   function toggleDisabled(tool: TableTool) {
     void api.saveSetup(table, {
@@ -846,7 +862,6 @@ function Play({
               )
             })}
           </ul>
-          {!resOn && <p className="gtb-muted">這桌沒有用資源計數器{isAdmin ? '；可在下方「工具與設定」加入。' : '。'}</p>}
         </>
       )}
 
@@ -1115,6 +1130,8 @@ export default function GameTable({
   const [roster, setRoster] = useState<Member[]>([])
   const [busy, setBusy] = useState(false)
   const [startMsg, setStartMsg] = useState('')
+  const [plusOpen, setPlusOpen] = useState(false)
+  const [intent, setIntent] = useState<{ tool: TableTool; n: number } | null>(null)
   const { armed, press } = useArm()
 
   useEffect(() => {
@@ -1253,11 +1270,50 @@ export default function GameTable({
 
   if (table) {
     const box = local.dice[table.id] ?? emptyDice()
+    const addable = ALL_TOOLS.filter((tool) => !table.tools.includes(tool))
+    const canPlus = isAdmin && table.phase === 'play' && !table.closed && addable.length > 0
     return (
       <div className="gtb-root gtb-root-x">
         <div className="gtb-head">
           <p className="gtb-title">{table.title.trim() || '未命名的一桌'}</p>
           <span className="gtb-badge">{table.phase === 'setup' ? '未完成' : table.closed ? '已結束' : '進行中'}</span>
+          {canPlus && (
+            <span className="gtp-wrap">
+              <button
+                type="button"
+                className="gtp-btn"
+                aria-label="加入其他工具"
+                aria-expanded={plusOpen}
+                onClick={() => setPlusOpen((v) => !v)}
+              >
+                <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <path d="M12 8v8M8 12h8" />
+                </svg>
+              </button>
+              {plusOpen && (
+                <>
+                  <span className="gtp-back" onClick={() => setPlusOpen(false)} />
+                  <span className="gtp-menu" role="menu">
+                    {addable.map((tool) => (
+                      <button
+                        key={tool}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setPlusOpen(false)
+                          void api.saveSetup(table, { tools: [...table.tools, tool] })
+                          setIntent({ tool, n: Date.now() })
+                        }}
+                      >
+                        <span aria-hidden="true">{TOOL_INFO[tool].icon}</span> {TOOL_INFO[tool].label}
+                      </button>
+                    ))}
+                  </span>
+                </>
+              )}
+            </span>
+          )}
         </div>
         {errorLine}
         {table.phase === 'setup' ? (
@@ -1298,6 +1354,7 @@ export default function GameTable({
             members={members}
             onLeft={setLeft}
             onBack={() => setView({ kind: 'list' })}
+            intent={intent}
           />
         )}
       </div>

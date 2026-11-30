@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getTerm, type TermInfo } from '../data/component/termRegistry'
 import { getTermImageUrl } from '../lib/termImage'
@@ -69,6 +69,23 @@ function TermDialog({ term, onClose }: { term: TermInfo; onClose: () => void }) 
 export default function TermText({ text }: { text: string }) {
   const canView = useContext(TermViewContext)
   const [open, setOpen] = useState<TermInfo | null>(null)
+  // 手機長按（約 0.5 秒）：沒移動超過 10px 才算；長按開啟後要吃掉手指放開時的 click，避免開兩次
+  const pressTimer = useRef<number | null>(null)
+  const pressStart = useRef<{ x: number; y: number } | null>(null)
+  const longFired = useRef(false)
+
+  useEffect(
+    () => () => {
+      if (pressTimer.current !== null) window.clearTimeout(pressTimer.current)
+    },
+    [],
+  )
+
+  function cancelPress() {
+    if (pressTimer.current !== null) window.clearTimeout(pressTimer.current)
+    pressTimer.current = null
+    pressStart.current = null
+  }
 
   if (!text.includes('{{')) return <>{text}</>
 
@@ -93,7 +110,31 @@ export default function TermText({ text }: { text: string }) {
             key={i}
             type="button"
             className="term-link"
-            onClick={() => setOpen(part)}
+            onClick={() => {
+              if (longFired.current) {
+                longFired.current = false
+                return
+              }
+              setOpen(part)
+            }}
+            onTouchStart={(event) => {
+              const t = event.touches[0]
+              cancelPress()
+              longFired.current = false
+              pressStart.current = { x: t.clientX, y: t.clientY }
+              pressTimer.current = window.setTimeout(() => {
+                longFired.current = true
+                pressTimer.current = null
+                setOpen(part)
+              }, 500)
+            }}
+            onTouchMove={(event) => {
+              const s = pressStart.current
+              const t = event.touches[0]
+              if (s && Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10) cancelPress()
+            }}
+            onTouchEnd={cancelPress}
+            onTouchCancel={cancelPress}
             onContextMenu={(event) => {
               event.preventDefault()
               setOpen(part)
