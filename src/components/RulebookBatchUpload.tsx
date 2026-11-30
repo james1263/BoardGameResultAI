@@ -19,6 +19,7 @@ import '../styles/rb-docs-tidy.css'
 import '../styles/rb-admin-v2.css'
 import '../styles/upload-row.css'
 import ErrataAdmin from './ErrataAdmin'
+import TermSuggestionsAdmin from './TermSuggestionsAdmin'
 import UploadModal from './UploadModal'
 import GlossaryAdmin from './GlossaryAdmin'
 import GlossaryMisses from './GlossaryMisses'
@@ -1947,11 +1948,14 @@ export default function RulebookBatchUpload({
       )}
 
       {mode === 'errata' && (
-        <ErrataAdmin onChanged={() => void loadUsage()}
-          renderPicker={(value, onChange) => (
-            <GamePicker games={activeGames} value={value} onChange={onChange} />
-          )}
-        />
+        <>
+          <TermSuggestionsAdmin />
+          <ErrataAdmin onChanged={() => void loadUsage()}
+            renderPicker={(value, onChange) => (
+              <GamePicker games={activeGames} value={value} onChange={onChange} />
+            )}
+          />
+        </>
       )}
 
       {mode === 'glossary' && (

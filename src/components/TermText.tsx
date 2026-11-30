@@ -11,6 +11,7 @@ import {
   useIsAdmin,
   useTermOverrides,
 } from '../lib/termOverrides'
+import { getMyTermSuggestions, submitTermSuggestion } from '../lib/termSuggestions'
 import { useBackClose } from '../lib/useBackClose'
 import '../styles/term-image.css'
 
@@ -46,6 +47,11 @@ function TermDialog({
   const [note, setNote] = useState(() => getOverride(term.id)?.note ?? '')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  // VIP 提出修正（階段③）：送出後要管理者審核才會生效
+  const [sugOpen, setSugOpen] = useState(false)
+  const [sugName, setSugName] = useState('')
+  const [sugNote, setSugNote] = useState('')
+  const [sugHint, setSugHint] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -90,6 +96,43 @@ function TermDialog({
     setNote('')
     setMsg('已還原成預設。')
     setEditing(false)
+  }
+
+  async function openSuggest() {
+    setSugOpen(true)
+    setMsg('')
+    setSugHint('')
+    setSugName(getOverride(term.id)?.nameZh ?? '')
+    setSugNote(getOverride(term.id)?.note ?? '')
+    const mine = (await getMyTermSuggestions()).filter((s) => s.term_id === term.id)
+    const pending = mine.find((s) => s.status === 'pending')
+    if (pending) {
+      setSugName(pending.name_zh)
+      setSugNote(pending.note)
+      setSugHint('你已經有一筆待審的修正，再送出會覆蓋它。')
+      return
+    }
+    const rejected = mine.find((s) => s.status === 'rejected')
+    if (rejected) setSugHint('上次的修正被退回：' + (rejected.reject_reason || '（沒有寫原因）'))
+  }
+
+  async function sendSuggest() {
+    if (busy) return
+    setBusy(true)
+    setMsg('')
+    const err = await submitTermSuggestion({
+      termId: term.id,
+      bggName: term.bggName,
+      nameZh: sugName.trim(),
+      note: sugNote.trim(),
+    })
+    setBusy(false)
+    if (err) {
+      setMsg(err)
+      return
+    }
+    setMsg('已送出，管理者審核通過後才會生效。')
+    setSugOpen(false)
   }
 
   async function copyAll() {
@@ -170,6 +213,52 @@ function TermDialog({
                 <button type="button" className="term-linkbtn" onClick={() => void copyAll()}>
                   複製全部覆蓋表（JSON）
                 </button>
+              </>
+            )}
+            {msg && <p className="term-edit-hint">{msg}</p>}
+          </div>
+        )}
+
+        {!isAdmin && (
+          <div className="term-edit">
+            {!sugOpen ? (
+              <button type="button" className="term-btn" onClick={() => void openSuggest()}>
+                提出修正
+              </button>
+            ) : (
+              <>
+                <p className="term-edit-hint">目前名稱：{term.name}</p>
+                {sugHint && <p className="term-edit-hint">{sugHint}</p>}
+                <input
+                  className="term-in"
+                  value={sugName}
+                  maxLength={60}
+                  placeholder="建議的中文名稱"
+                  aria-label="建議的中文名稱"
+                  onChange={(event) => setSugName(event.target.value)}
+                />
+                <textarea
+                  className="term-in"
+                  value={sugNote}
+                  maxLength={300}
+                  rows={3}
+                  placeholder="備註或理由（選填）"
+                  aria-label="備註或理由"
+                  onChange={(event) => setSugNote(event.target.value)}
+                />
+                <div className="term-edit-row">
+                  <button
+                    type="button"
+                    className="term-btn main"
+                    disabled={busy || (!sugName.trim() && !sugNote.trim())}
+                    onClick={() => void sendSuggest()}
+                  >
+                    {busy ? '送出中…' : '送出'}
+                  </button>
+                  <button type="button" className="term-btn" disabled={busy} onClick={() => setSugOpen(false)}>
+                    取消
+                  </button>
+                </div>
               </>
             )}
             {msg && <p className="term-edit-hint">{msg}</p>}
