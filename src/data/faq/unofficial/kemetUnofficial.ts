@@ -7,6 +7,7 @@
 // 本次修正舊條目：Hypnotic Cobra 對 Seth（依設計師回覆改寫）、Loot（設計師已確認要贏）、Heka-Ib（同一個移動行動內不行）、Urban Combat（設計師確認所有城市）、Vulture（補爭議）。
 // 2026-11 更新：對照 Kemet 玩家輔助 v50（KBS-Aid_EN_rev50_2024-06-02，英文，12 頁）。v50 已把 Sobek's Wrath 印成 +4；Loot、Urban Combat、Ouadjet、Horus 的 v50 文字與先前討論不同，已在各條註明並標【待核對】；更新板塊 21 張分組與 v50 一致；Organized Movement、Divine Extra、Restful Night 在 v50 也沒有。2026-11-26 第二次更新：依使用者貼來的 BGG 討論串內容，補入第一優先 9 組（取得規則、Perfect Architecture、Loot、Wrryt Storm／Shetyw Barrier、設計師 Bariot 澄清、新舊規則書、Bastet、Ouadjet 與眾神）；網頁截圖有被截斷的引文，已標明【待核對】，沒有補抓整串。BGG 的「Designer」標記只有 Jacques Bariot、Guillaume Montiage 是聖域設計師，其他帶該標記的帳號（例如另一款遊戲的設計師）不當設計師回覆。
 // 2026-11-30 第四次更新：依貼入的 Kemet B&S／Rise of the Gods 關鍵字討論串，補 26 則（Khnum’s Sphinx 兩則、夥伴放置與留下、Defensive Victory、Spy、Recruiting Scribe、Local Recruitment 補充、Hand of God、Priest of Amon、Cat、Sobek’s Wrath、死者之書費用等）；舊條目沒改，與舊條目說法不同處已在新條目內標【待核對】。
+// 2026-11-30 第五次更新：依貼入的 Kemet B&S／Rise of the Gods 關鍵字討論串，補 37 則（夜晚達到 9 FP 與勝利檢查時機、同分、終局拖長、撤退細節、白天神諭卡時機、移動神諭卡與傳送、Diversion、Divine Might 與神諭卡、取得格、2021 年修訂版規則書改動等）；舊條目沒改，與舊條目說法不同處已在新條目內標【待核對】。
 // 登記：只在 unofficialRegistry.ts 登記一次，key 是 'Kemet: Blood and Sand'（已登記，不用再動）。
 // 沒收：整理串中標示「To be added」的空白分類。
 
@@ -45,6 +46,7 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
     { label: 'Kemet B&S 第二優先（BGG）：Divine Might clarification／Level 4 Onyx Divine Strength/Might／This gain of PP is a single effect' },
     { label: 'Kemet B&S 第二優先（BGG）：Priest of Ra 系列、Amout 系列、Sacred Bull／Sand Worm 系列' },
     { label: 'Kemet B&S 第四次更新（BGG）：Recruiting Into District Containing Khnum’s Sphinx／Khnum Sphynx & DI Transfer／Removing Units from a Troop with a Creature／Creature Movement Loopholes／Cat and 5/-2／Hand of God／Spy Tile／Defensive Victory／Reinforcement Prayer／Local Recruitment 等' },
+    { label: 'Kemet B&S 第五次更新（BGG）：9VP in Night Phase／Trigger victory before or in night phase／End of Game / VPs／Question about the loser’s retreat／If I lose, do I have to recall?／Stay in the zone as a defender…／You lost but killed all units of your opponent／Can you play DI cards after a battle?／Diversion card／Can you play the DI cards … to add health to a god' },
     { label: 'BGG 社群勘誤頁 kemet_bs_errata（玩家維護，非官方）', url: 'https://boardgamegeek.com/wiki/page/kemet_bs_errata' },
   ],
   groups: [
@@ -152,6 +154,66 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
           ],
         },
         {
+          name: '夜晚階段達到 9 FP',
+          items: [
+            {
+              q: '我在夜晚階段（例如把金字塔升到 4 級、控制神殿）達到 9 FP，會當場獲勝嗎？',
+              a: '不會。勝利只在白天階段、輪到你的回合開頭、打出行動標記之前檢查；夜晚沒有「你的回合」，所以夜晚達到 9 FP 不會當場結束遊戲。夜晚最後一步是 FP 少的人先選順位，領先者通常排到最後，其他玩家在白天有機會奪走你的臨時 FP，或自己先到 10 FP。只有其他人都讓出第一位、或全員同分而且你上一個白天排得比他們前面等少數情況，你才能一開白天就贏。以上是玩家回答，與規則書勝利條件的字面一致，沒有設計師另外回覆【待核對】。',
+              src: 'BGG〈9VP in Night Phase〉（Robert Stewart、Rob of the North、Jason 2024-08）；〈Reaching 9 VP during the night phase〉（Robert Stewart、Salman Qaisar、McLane 2021-05）',
+            },
+            {
+              q: '白天最後一位玩家用最後一個行動達到 9 FP，遊戲在夜晚結束嗎？',
+              a: '不會，要等到進入下一個白天、輪到那位玩家時才檢查。中間其他人有機會奪走他的臨時 FP，或自己先到 10 FP（Rob of the North 2024-05）。玩家經驗是，在白天最後或夜晚才達到 9 FP 是不利的時機：所有人會合力打你，反而讓第二名受益；Matagot 的 Arnaud 也回覆說自己會避開這個時機。這是策略看法，不是規則。',
+              src: 'BGG〈Trigger victory before or in night phase〉（Rob of the North、Joe Chang、Kit Warren、Arnaud MATAGOT 2024-05）',
+            },
+          ],
+        },
+        {
+          name: '回合開頭檢查與回應機會',
+          items: [
+            {
+              q: '勝利是每天開頭檢查一次，還是每個玩家回合開頭都檢查？',
+              a: '每個玩家每次輪到自己的回合開頭（打出行動標記之前）都檢查，不是每個白天只檢查一次。條件有兩個：你至少 9 FP，而且沒有人比你多（同分不算比你多）。常見誤解是以為每天開頭才檢查，或以為要「領先所有人」才算贏。',
+              src: 'BGG〈End of Game / VPs〉（McLane 2021-11、Joe Reil 2024-07，玩家回答）；規則書 勝利條件',
+            },
+            {
+              q: '我在自己的回合達到 9 FP，其他人有幾次機會反應？一個回合有幾個行動？',
+              a: '其他玩家各自輪到一個回合，每個回合打出 1 個本色行動標記；有金色或銀色標記時同回合一起打，最多 3 個行動。規則書說對手「各有 1 個行動」回應，指的是各自的 1 個回合，不是一次把 5 個標記全放完。要阻止你只有兩條路：把你降到 9 FP 以下（多半是奪走你的臨時 FP，例如攻佔你的神殿），或自己先到更高的 FP，例如 10 FP。',
+              src: 'BGG〈End of Game / VPs〉（Robert Stewart、Paul Liolio、Shadowelectric 2021-05；Erwan 2024-07，玩家回答）',
+            },
+            {
+              q: '在自己回合以外得到 FP 而達標（夜晚、防守贏、對手撤出我的 4 級金字塔城區），其他人還有機會回應嗎？',
+              a: '不一定。在自己回合內拿到分數時，其他人到你下個回合前都有機會反應；但夜晚、別人的回合得到的 FP，可能在輪到你之前，並不是每個人都還有一個行動可回應。玩家 Robert Stewart（2021-05）說，夜晚達標的人在順位選擇時會被排到後面，這是對這個問題的補償；防守贏拿 FP 的情況見「Defensive Victory」。這是玩家說法【待核對】。',
+              src: 'BGG〈End of Game / VPs〉（Robert Stewart 2021-05，回覆 Paul Liolio）',
+            },
+            {
+              q: '回合開頭、打出行動標記之前，可以先打白天神諭卡來湊到勝利條件嗎？',
+              a: '字面上有可能：白天神諭卡可在行動之前打，而勝利檢查是「打出行動標記之前」。玩家 Jason（2021-10）舉例：對手佔著你有 4 級金字塔的城區，你用 Tactical Support 加兵打贏、或逼對手召回，拿回金字塔 FP；或用神諭卡把對方部隊清光，因此到 9 FP 並直接獲勝。玩家 McLane 不同意：規則書的註解說達標者的每位對手大多能回應 1 個行動，神諭卡又是祕密資訊，這樣贏不符合精神。兩人都希望設計師裁定，串內沒有官方回覆，建議同桌先講好【待核對】。',
+              src: 'BGG〈Compiled errata / FAQ?〉（Jason、McLane 2021-10-31，玩家討論）',
+            },
+          ],
+        },
+        {
+          name: '同分與終局拖長',
+          items: [
+            {
+              q: '同分時怎麼辦？兩人都 9 FP、或 10 對 10 時誰贏？',
+              a: '沒有平手判定。同分不算「比你多」，所以回合開頭你 9 FP、對手也 9 FP，你照樣贏。10 對 10 時，下一個在回合開頭有 10 FP 的人贏；有人先到 11 FP，10 FP 的人就不能贏。重點不是「先到 9」，而是「回合開頭有 9 且沒有人更高」。設計沿革：初版聖域用戰鬥 FP 當平手判定；Raph Moimoi（規則英譯者）2021-05 說 B&S 改寫成現在這樣，是為了避免達標者排在最後、沒人能反制。玩家 McLane 說另一串的回覆也確認過沒有平手判定，沒有給出串名【待核對】。',
+              src: 'BGG〈Winning and ties on VPs (reaching the end of the track)〉（McLane、Raph Moimoi 2021-05）；〈Questions after first play〉（Niklas Thomas、Jason 2023-03）；〈End of Game / VPs〉（Raph Moimoi 2021-05）',
+            },
+            {
+              q: '兩人在白天結束時同分（例如 8 比 8），夜晚各 +1，先手者一開白天就贏，合理嗎？',
+              a: '照規則是合理的。玩家 Robert Stewart（2021-05）說明：輸的那位如果上個白天排第二，他其實有最後一次機會改變局面；如果上個白天排第一又選擇排後面，是自己的選擇。多人局還有別人可以搶第一位來擋。這種情況罕見（Mike、McLane 2021-05）。',
+              src: 'BGG〈End of Game / VPs〉（Fab Maszter、Robert Stewart、Mike、McLane 2021-05，玩家回答）',
+            },
+            {
+              q: '一旦有人到 9 FP，遊戲會一直拖下去嗎？',
+              a: '玩家共識是通常一兩天內結束：阻止領先者只有「降到 9 以下」和「自己更高」兩招，而每人每天只有 5 個行動標記，連續壓制撐不了太久（Rob of the North 2024-07）。也有玩家（Andrzej Kaczor 2024-07）經驗是拖了 2 到 3 天，雙方沒有說服彼此。Erwan 與 Joe Reil（2024-07）指出，拖長多半是把條件誤讀成要「比所有人高」，或以為只在每天開頭才判定。Ta-Seti 擴充（2015）的舊規則另有平手判定與「最後一天」的說法，不適用 B&S（玩家 Falur 2021-05 引用）。',
+              src: 'BGG〈End of Game / VPs〉（Andrzej Kaczor、Rob of the North、Erwan、Joe Reil 2024-07；Falur 2021-05）',
+            },
+          ],
+        },
+        {
           name: '戰鬥 FP 與神明 FP',
           items: [
             {
@@ -233,6 +295,61 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: 'Rise of the Gods 的新規則書和舊版有哪些被問到的差異？',
               a: '2024 年 7 月玩家 DrZaat 逐項整理疑問；已有答覆的一項是「同一天同一顏色仍只能取得一張板塊」，其餘當時還在等。另一串指出敗者後續步驟的措辭不同：舊版寫「勝者在該區已沒有部隊時，敗者不能撤退」，新版改寫成「敗者選擇撤退或召回」（後半句被截斷），見「戰鬥結算」的「戰敗後」。WIP 版與正式版的戰鬥卡、神諭卡、板塊有沒有差異，提問沒有人回答【待核對】。',
               src: 'BGG 討論串 3333106、3346526、〈Question about differences between wip and final versions?〉（玩家討論，無設計師回覆）',
+            },
+          ],
+        },
+        {
+          name: '取得格與同圖案／同圖示',
+          items: [
+            {
+              q: '取得條件的「圖案或圖示相同」是看什麼？',
+              a: '玩家 Robert Stewart（2021-10）說明：圖示指板塊的效果圖示（非戰鬥效果在下排，戰鬥加成在左側，右上角是時機或類型圖示），一般看圖案與效果就能判斷。兩張黑瑪瑙 1 級傭兵板塊圖案相同、圖示不同（各代表不同的 3 個傭兵），也算同圖，不能同時擁有（McLane 2021-09）。Domination 與 Act of God 四色同圖，一人只能擁有一張。這些是玩家說法【待核對】。',
+              src: 'BGG〈Acquire and few other things〉（Robert Stewart 2021-10）；〈3 Questions : Military Ceremony / Priest of RA / Mercenaries〉（McLane 2021-09）；〈Feedback for the rules and player aid〉（Big 2020-10）',
+            },
+            {
+              q: '搶到第四色金字塔，要怎麼用取得格買那個顏色的板塊？',
+              a: '玩家板上有 3 個取得格，3 人以上時各鎖定你自己選的三種顏色。如果因為控制對手的金字塔而有第四色金字塔，買那個顏色的板塊時可以用任一個取得格。可能出現：已用某格買了別色板塊，之後要買那格原本顏色的板塊，只能改用當天還沒用過的另兩格（Robert Stewart 2021-10）。這是玩家依規則書的說明，沒有設計師回覆【待核對】。',
+              src: 'BGG〈Acquire and few other things〉（Robert Stewart 2021-10）',
+            },
+          ],
+        },
+        {
+          name: '2021 年修訂版規則書的改動（玩家整理）',
+          items: [
+            {
+              q: '2021 年 7 月 Matagot 公布的修訂版規則書，改了哪些影響玩法的規則？（規則面）',
+              a: '玩家 McLane（2021-07）整理的重點：新增「效果／單一效果」的定義，影響板塊能觸發幾次；白天神諭卡明寫可在行動之前或之後；金色行動標記即使最後無法執行也可以選（行動就浪費）；取得板塊的 5 個條件寫明；移動方面，強調只有 1 次傳送、移動圖示神諭卡只能在移動中打、不能為了容納移動而移除單位或生物、提供陸地移動的生物即使沒跟著部隊走也有加成；尼羅河隔開的兩區不相鄰；詞彙改為「取得」「建造」。這是玩家的整理，不是官方更新日誌，Raph Moimoi 說不會另寫更新日誌【待核對】。',
+              src: 'BGG〈Rulebooks revision available〉（McLane 2021-07）；〈Question about the loser’s retreat〉（Raph Moimoi 2021-06）',
+            },
+            {
+              q: '修訂版規則書改了哪些戰鬥與夜晚的規則？',
+              a: '戰鬥：白天神諭卡不能在戰鬥中打；戰鬥神諭卡可選擇藏起來或公開張數；−2 圖示釐清為打自己；勝者沒有部隊時敗者仍可撤退，撤退目的地必須是空區域。夜晚：步驟加編號；用老兵標記換神諭卡改為 2 換 1；徵召的城區不再要求是空的；夜晚覺醒要移除超過部隊上限的單位。詞彙：Free zone 改為 Empty zone；PP 不能低於 0（McLane 2021-07 整理，玩家整理）。',
+              src: 'BGG〈Rulebooks revision available〉（McLane 2021-07）',
+            },
+            {
+              q: '夜晚的神諭步驟，用老兵標記換神諭卡是 1 換 1 還是 2 換 1？',
+              a: '2 個老兵標記換 1 張神諭卡。早期英文稿的 1 換 1 是翻譯筆誤，法文版與修訂規則書都是 2 換 1（Jason 2022-01；社群勘誤 Eric LotR 2021-05 整理）。當時也有玩家（kackarschen 2021-05）在德文版討論中發現法文是 2 換 1。',
+              src: 'BGG〈Divine Intervention Night Phase〉（Jason 2022-01）；〈Compiled errata / FAQ?〉（Eric LotR 2021-05）；〈German Rules〉（kackarschen、Raph Moimoi 2021-05）',
+            },
+            {
+              q: '夜晚徵召（用老兵標記加單位）一定要放在沒有自己單位的空城區嗎？',
+              a: '不必。Raph Moimoi（2021-05）更正：和設計師談過之後放寬，老兵標記加的單位可放在你城市中、沒有被對手部隊控制的城區，包括已有你自己部隊的城區。這和規則書字面 free Districts 的現行用法一致（Groover Groovius 2021-05 指出現行字面本來就可以這樣讀）。修訂規則書也寫徵召的城區不再要求是空的。',
+              src: 'BGG〈Question about the loser’s retreat〉（Raph Moimoi、Groover Groovius 2021-05）；〈Need clarification after first play !〉（Raph Moimoi 2021-05）；〈Compiled errata / FAQ?〉（Eric LotR 2021-05）',
+            },
+            {
+              q: '規則書的「效果」與「單一效果」怎麼定義？',
+              a: '玩家 Jason（2022-01）引用修訂規則書：遊戲是一連串效果；效果是行動、戰鬥步驟、夜晚步驟、神諭卡、神力板塊的結算，或由另一個效果觸發的效果。觸發出來的「+X PP」不算獨立效果，只是修飾，數值加進觸發它的效果；稱為「單一效果」的是把多個效果合併成 1 次結算。夜晚各步驟另外被明確列為個別效果，每位玩家各自是一個效果（Raph Moimoi 2021-06）。',
+              src: 'BGG〈Divine Intervention Night Phase〉（Jason 2022-01）；〈Confusion on Power Tiles and Gold Action Token〉（Raph Moimoi 2021-06）',
+            },
+            {
+              q: '修訂版對夥伴放置的規則改了什麼？',
+              a: 'Jason（2022-01）引用修訂版：取得生物板塊時，可放進你城市中有你部隊的城區，否則留在板塊上；之後在打出行動標記前，可以在供應區與城區之間任意互換，也可以把供應區的夥伴放進城區部隊；在城區增加單位時，可同時放一個供應區的生物。原本「回合中任何時候供應區有生物就能放」那句被刪掉，所以舊討論中「戰鬥中途放生物」的說法已經過時。',
+              src: 'BGG〈Divine Intervention Night Phase〉（Jason 2022-01）；〈Need clarification after first play !〉（Raph Moimoi 2021-05）',
+            },
+            {
+              q: '最新的英文規則書去哪裡找？Matagot 官網是最新的嗎？',
+              a: '2021-10 Matagot 的 Arnaud 說官網架構老舊不易更新，所以用 BGG 檔案頁提供最新規則書；玩家提醒要下載檔案頁的 compressed 版（2021-07 更新）。原始英文翻譯有不少錯誤，修訂版才是當時應參考的版本（Rob of the North 2021-10）。',
+              src: 'BGG〈You lost but killed all units of your opponent〉（Arnaud MATAGOT、Rainbow Snake、Rob of the North 2021-10）',
             },
           ],
         },
@@ -422,6 +539,16 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
           ],
         },
         {
+          name: '神祇與神諭卡',
+          items: [
+            {
+              q: 'Tactical Support、Unhoped Assistance 可以替受傷的神祇補 LP 嗎？移除單位的神諭卡能扣神祇的 LP 嗎？',
+              a: '補 LP：玩家 Glyde（2026-05）說規則書沒有寫可以補血，所以不行，與上面神祇生命點數的說法一致。提問者（tee_hal22）追問：既然神祇當成部隊，移除單位的神諭卡能不能扣神祇 1 LP；給部隊力量、傷害、護盾的板塊是否也對神祇有效。串內沒有人回答。部隊板塊對神祇有效已有設計師回覆（見「神祇算不算部隊」），移除單位的神諭卡沒有答案【待核對】。',
+              src: 'BGG〈Can you play the DI cards (tactical support or unhoped assistance) to add health to a god who is wounded?〉（Glyde、tee_hal22 2026-05）',
+            },
+          ],
+        },
+        {
           name: '各神祇',
           items: [
             {
@@ -522,6 +649,41 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
           ],
         },
         {
+          name: '撤退的細節',
+          items: [
+            {
+              q: '撤退一定要去「完全沒有單位」的相鄰區域嗎？我自己的部隊在隔壁也不行嗎？',
+              a: '對，一定要完全沒有任何單位的空區域，自己的部隊也算，不能併入。Raph Moimoi（規則英譯者）2021-04 起多次回覆這是官方答案：原本的詞彙 free zone 容易被讀成只排除對手部隊，修訂規則書改用 empty zone 並在詞彙表定義。相鄰區域有人（任何人）就不能撤退，只能召回；周圍被別人佔、或被敗者自己的部隊佔住也一樣（McLane 2021-11）。撤退不是移動行動，所以不能用港口，也不能越過尼羅河（修訂規則書 3.5.6；McLane 2025-07）。',
+              src: 'BGG〈Question about the loser’s retreat〉（Raph Moimoi 2021-04、2021-05；Eric LotR 2021-04、2021-05）；〈Losers aftermath〉（McLane 2021-11）；〈borders / river (+ bonus)〉（McLane 2025-07）',
+            },
+            {
+              q: '撤退到哪裡由誰決定？可以撤進對手的另一個城區嗎？',
+              a: '由勝者選目的地，不是敗者。可選的是與戰鬥區相鄰、完全沒有單位的區域；如果選的是城區，必須是敗者自己城市的城區，所以不能把敗者送進對手城市的另一個城區；敗者在自己城區輸掉時，自己城市裡相鄰的空城區可以選。沒有合法目的地時只能召回。規則書這句寫成雙重否定（法文原文的習慣），意思如上。',
+              src: 'BGG〈Question about the loser’s retreat〉（Johannes、Phil K 2025-06，引用 Rise of the Gods 規則書 3.5.6）',
+            },
+            {
+              q: '手上的規則書寫「勝者在該區已沒有部隊時，敗者不能撤退、只能召回」，現在怎麼算？',
+              a: '以修訂規則書與 Rise of the Gods 規則書為準：敗者永遠二選一，撤退或召回，即使勝者在該區已沒有部隊；敗者永遠不能留在原區。早期草稿、舊版英文規則書與部分語言版（玩家說荷蘭文版）是舊寫法。Raph Moimoi（2021-06）說他與設計師討論後改成可以撤退，理由是勝者的部隊在最後一口氣擊退了對手，敗者可以撤退，但可能被攻擊或被搶走該區。2025-08 玩家 McLane 說開發者確認過這點，是玩家轉述【待核對】。BGG 社群勘誤頁不是官方，與新規則書衝突時以規則書為準（Johannes 2025-08）。',
+              src: 'BGG〈Question about the loser’s retreat〉（Raph Moimoi 2021-06）；〈You lost but killed all units of your opponent〉（Jason 2021-10）；〈If I lose, do I have to recall?〉（Johannes、steeltitan、McLane 2025-08）；〈Question about Old vs New Rulebook〉（Krabi T 2024-08）',
+            },
+            {
+              q: '輸家可以留在原區嗎？敗者與勝者誰先決定？',
+              a: '輸家不能留下：規則書順序是敗者先結算（撤退或召回），勝者才決定留下或召回，所以敗者不可能「知道勝者留不留」再決定留下。玩家 Mighito（2025-08）這樣說明，McLane 也同意；David Lyngbye 貼的是 2020 年 Kickstarter 上的初期草稿規則書，Joshua Sateia 說那份草稿確實允許，但在遊戲出貨前已改，應以修訂版為準。注意 McLane 另說自己沒見過任何版本允許敗者留下，兩人說法不同【待核對】。',
+              src: 'BGG〈Stay in the zone as a defender when you kill all enemy troops ?〉（David Lyngbye、Mighito、McLane、Joshua Sateia 2025-08、09）',
+            },
+          ],
+        },
+        {
+          name: '帶負號的傷害（5／−2 戰鬥卡）',
+          items: [
+            {
+              q: '戰鬥卡上帶「−」號的傷害（例如 −2 無法阻擋傷害）是打誰？單位不夠扣怎麼辦？',
+              a: '修訂規則書的寫法：部隊產生的傷害打在對手部隊；但帶「−」號的傷害打在自己的部隊，即使單位不夠也要結算（Jason 2022-01 引用）。原本 2021 年規則書沒有定義，社群勘誤也寫 −2 是打自己的部隊。傷亡結算順序，玩家 Johannes（2023-01）整理、McLane 回答「正確」：攻擊方的黑色（無法阻擋）傷害含自傷，接著防守方黑色傷害，再攻擊方紅色傷害，最後防守方紅色傷害；這點與 Amout 的條目相關。這是玩家整理，不是設計師回覆【待核對】。',
+              src: 'BGG〈Divine Intervention Night Phase〉（Jason 2022-01，引修訂規則書）；〈Compiled errata / FAQ?〉（Eric LotR 2021-05）；〈Some Rule clarifications (PoA, DM, PoR, ...)〉（Johannes、McLane 2023-01）',
+            },
+          ],
+        },
+        {
           name: 'Tactical Support 與 Outpost',
           items: [
             {
@@ -548,6 +710,86 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: '戰鬥 FP 一定要兵團有單位存活才拿得到嗎？',
               a: '玩家 Johannes（2024-02）說：通常只有攻擊方能拿戰鬥 FP，而且戰鬥結束時兵團至少要剩 1 個單位；有藍色 Defensive Victory 的防守方也一樣。這與該板塊文字「戰鬥區域仍有你的兵團」一致。Amout、Vulture、Cat 在防守方沒有存活單位時能不能拿 FP，沒有官方回覆【待核對】。',
               src: 'BGG〈Is the creature still giving its battle bonuses if all troops were killed?〉（Johannes 2024-02，玩家說明）；〈Clarifications about all Creatures that give extra FP〉（József Gál 2025-12）',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: '神諭卡（DI）時機與 Diversion（虛晃牌）',
+      topics: [
+        {
+          name: '白天神諭卡的時機',
+          items: [
+            {
+              q: '帶白天圖示的神諭卡什麼時候可以打？一回合可以打幾張？',
+              a: '在自己的回合中、行動之前或之後（規則書 3.3 原文有 before of after 的筆誤），不能在戰鬥中，也不能在移動行動進行到一半時打。數量沒有限制，只要付得起 PP；可以一部分在行動前、一部分在行動後。1.5 版允許在行動進行中打，B&S 不行（McLane 2022-01）。以上是玩家回答，並引用規則書原文。',
+              src: 'BGG〈How many DI Cards with Day Icon can be played in a turn?〉（McLane 2021-08）；〈Can you play DI cards after a battle?〉（Nevvermore 2021-08）；〈DI Card: Tactical Support Question〉（McLane、Edu Avalon 2022-01）；〈Questions after first play〉（Niklas Thomas 2023-03）',
+            },
+            {
+              q: '戰鬥結束後還能打白天神諭卡嗎？（例如贏下神殿後打 Military Ceremony 拿該神殿的 PP）',
+              a: '可以。戰鬥結束時你的回合還沒結束，到你結束回合前都可以打白天神諭卡（Jason 2021-08、2021-10）；McLane（2021-09）針對 Military Ceremony 回答可以，因為回合不會在戰鬥後立刻結束。同一個回合可能因此有兩場戰鬥（Mighito 2022-01）。玩家 Chris F（2022-01）問的「回合到底什麼時候結束」沒有官方文字回答【待核對】。',
+              src: 'BGG〈Can you play DI cards after a battle?〉（Jason 2021-08）；〈3 Questions : Military Ceremony / Priest of RA / Mercenaries〉（McLane 2021-09）；〈Divine intervention timing, and more.〉（Jason 2021-10）',
+            },
+            {
+              q: '移動進入敵區、戰鬥開始前，可以先打白天神諭卡（例如 Tactical Support 補兵）嗎？',
+              a: '不行。Raph Moimoi（2021-08）先說可以，重讀規則書後更正，並說他問過設計師：移動結束與觸發的戰鬥之間不能打神諭卡。理由是部隊進入有對手的區域時，移動行動立刻結束、戰鬥立刻觸發，中間沒有時間窗。要補兵再攻，只能在移動之前打，而且仍受部隊上限限制；移動途中（路過沒有敵人的沙漠區）也不能打，因為白天神諭卡不能在移動中打（McLane 2021-06 一度認為路過時可以，後來看法已變）。',
+              src: 'BGG〈Can you play DI cards after a battle?〉（Raph Moimoi 2021-08-07、08-08；Michael Becker、Robert Stewart 2021-08）；〈Temporarily exceeding troop limits〉（Jeff Finazzo 2021-08）；〈Divine intervention timing questions.〉（McLane 2021-06）',
+            },
+          ],
+        },
+        {
+          name: '移動神諭卡與傳送',
+          items: [
+            {
+              q: '打「額外移動」神諭卡後，可以在戰鬥結束後再移動、或移動途中進入城牆嗎？',
+              a: '不行。玩家 Johannes（2024-06）說明：這類卡的效果和生物印的 +1 移動一樣，只是延長「這一次移動行動」的射程，仍然是同一個移動行動；觸發戰鬥、走到最大距離、需要穿越城牆、或你選擇結束，都會結束這個移動行動。卡要在移動行動一開始打出。一個移動行動最多傳送 1 次，不論有多少生物、板塊或神諭卡改變傳送規則。原串沒寫卡名（疑似 Swiftness）【玩家說法，待核對】。',
+              src: 'BGG〈DI card granting additional move - proper use〉（Johannes 2024-06）',
+            },
+            {
+              q: '沒有移動行動可用時，可以單獨打移動神諭卡來移動、觸發戰鬥嗎？',
+              a: '不行。有移動圖示的神諭卡只能在移動行動進行時使用（修訂規則書 3.4.5；McLane 2021-07 整理；Jason 2023-03 同意）。同串另一位玩家回答「可以用來移動並觸發戰鬥」，應該是指在移動行動中使用【待核對】。',
+              src: 'BGG〈Rulebooks revision available〉（McLane 2021-07）；〈Questions after first play〉（Niklas Thomas、Jason 2023-03）',
+            },
+            {
+              q: '傳送可以夾在兩段陸地移動之間嗎？在移動進城區後再傳送呢？',
+              a: '可以。一個移動行動可以先走再傳送、先傳送再走，或夾在陸地移動之間，但只能傳送 1 次（Niklas Thomas 2023-03；Eric LotR 2021-05 整理的社群勘誤）。Jason（2023-03）說只要所在城區有金字塔，即使不是自己的城區也能拿來傳送；規則書寫的是控制該金字塔城區的玩家享有效果，兩者怎麼對應沒有人釐清【待核對】。',
+              src: 'BGG〈Questions after first play〉（Niklas Thomas、Jason 2023-03）；〈Compiled errata / FAQ?〉（Eric LotR 2021-05）',
+            },
+            {
+              q: 'Transfer 神諭卡可以讓同一支部隊傳送兩次嗎？',
+              a: '不行。Transfer 只讓這次傳送免費，並可以從任何區域出發；規則是每個移動行動最多 1 次傳送，效果只能降低傳送費用，不能增加次數（規則書 3.4.5；玩家 dcpepp 2025-03）。他另推論一個移動行動只涉及一支部隊，所以也不能用在另一支部隊上再傳送一次，這是玩家推論【待核對】。',
+              src: 'BGG〈Several new player questions (gold actions, companion swap, teleportation DI cards, extra Diversion cards)〉（Devon Boyle 2025-03）',
+            },
+            {
+              q: '已經控制一個對手的金字塔城區，同一個移動行動還能再進入另一個對手城區嗎？',
+              a: '不能。Raph Moimoi（2021-05）引用規則書：一個移動行動中只能進入 1 個對手城區，所以不能佔下一座金字塔、留 1 個單位，再繼續進入相鄰的另一座。任何城牆都一樣對待，不必另外區分內牆與外牆。控制對手的金字塔城區也不算你的城區，不能在那裡招募，只有它的主人可以（McLane 2021-11）。',
+              src: 'BGG〈German Rules〉（Raph Moimoi 2021-05）；〈Districts and movements〉（McLane 2021-11）',
+            },
+          ],
+        },
+        {
+          name: 'Diversion（虛晃牌）',
+          items: [
+            {
+              q: 'Diversion 是什麼？打出後要棄掉嗎？',
+              a: '它是沒有任何效果的虛張聲勢牌，只能在戰鬥中單獨或混在其他神諭卡中打出，打完收回手牌，不棄掉，也不能被任何效果棄掉（修訂規則書與玩家輔助文字，Raph Moimoi 2021-07 貼出）。每位玩家起始各有 1 張，不放進神諭牌堆；少於 5 人時剩下的留在盒中（玩家 Stephen Kuch、Alex 2021-05）。Rise of the Gods 另附每位玩家的新 Diversion；設計師 Guillaume Montiage（2025-07）說新神諭卡可以洗進牌堆，但新的 Diversion 與 Assemble（團隊模式）除外。',
+              src: 'BGG〈A rules question about movement and DI cards〉（Raph Moimoi 2021-07）；〈Diversion DI Cards - Auto-Return to hand?〉（Stephen Kuch 2021-05）；Rise of the Gods〈New DI cards〉（Guillaume Montiage 2025-07）',
+            },
+            {
+              q: '戰鬥神諭卡要藏在戰鬥卡下面，還是可以公開打？為什麼需要 Diversion？',
+              a: '依 Raph Moimoi（2021-07）貼出的修訂規則 3.5.1：每位玩家自己選擇把戰鬥神諭卡藏在手上的戰鬥卡下面，或說出打了幾張；可以謊報，也不必承認有沒有打；Diversion 可單獨或混在其他神諭卡中虛張聲勢。實務上藏牌的動作容易被看穿，所以才有 Diversion（McLane 2021-07；Joe Reil 2023-12）。把牌面朝下放在桌上公開張數也可以，不會壞掉遊戲，只是少了一層虛張。規則沒規定公開打牌時誰先、能不能交替加牌；Johannes（2024-07）建議一律同時蓋在戰鬥卡下，輪流公開打牌是玩家自訂變體，不是規則。',
+              src: 'BGG〈A rules question about movement and DI cards〉（Raph Moimoi、McLane 2021-07）；〈Anyone play combat DI cards open?…〉（Joe Reil 2023-12；Johannes、Patrick Kotlarski 2024-07）',
+            },
+            {
+              q: 'Diversion 算神諭卡嗎？能用 Divine Wound 棄掉、觸發 Energy Gain 或 Loot 嗎？',
+              a: '多數回答是都不行，當成不是神諭卡最安全。Divine Wound 不能棄它（McLane 2022-03；玩家輔助寫「不能被任何效果棄掉」）；Energy Gain 排除 Diversion（設計師 Guillaume 2025-06，見紫水晶）；也不能拿來當板塊的神諭卡費用（Jason 2025-03）。Loot 會不會因對手只打 Diversion 而觸發，玩家 Robert Stewart（2025-11）說他會當成不算，提問者 Henry Allen 說嚴格依文字似乎算，沒有官方回覆【待核對】。先抽後棄的板塊（Vision）也不必動到它：抽完手上至少有 4 張可棄（Robert Stewart 2022-08，玩家推論）。',
+              src: 'BGG〈Diversion DI and Divine Wound compatible?〉（McLane 2022-03）；〈Does Diversion trigger Loot?〉（Henry Allen、Robert Stewart 2025-11）；〈Diversion DI cards〉（Robert Stewart 2022-08）；〈Several new player questions (gold actions, companion swap, …)〉（Jason 2025-03）',
+            },
+            {
+              q: '對手的神諭卡張數是公開的嗎？Diversion 算不算進張數？',
+              a: '詞彙表寫：手牌數量沒有上限，每種卡的張數是公開資訊、內容保密（Raph Moimoi 2021-06 引用）。所以玩家 Eric LotR 指出，若對手手上只剩 1 張神諭卡，就能推知他只能打 Diversion。Diversion 算不算進神諭卡張數，串內沒有人回答；Robert Stewart 的建議是把 Diversion 當成不是神諭卡【待核對】。',
+              src: 'BGG〈Is the number of Divine Intervention cards you have in hand a secret? Or open info?〉（Eric LotR、Raph Moimoi 2021-06）',
             },
           ],
         },
@@ -843,6 +1085,16 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: 'Level 4 Onyx（Divine Might）所說的「effect」怎麼定義？',
               a: '以「單一效果」為單位：一次結算算 1 個效果，不是一個板塊或一個數字算 1 個；夜晚的三角洲神殿控制、朝拜、祈禱各算一個，條件都滿足最多 +6 PP。',
               src: 'BGG〈Level 4 Onyx: Divine Strength/Might, definition of term effect〉（Raph Moimoi 2021-07 回覆）',
+            },
+          ],
+        },
+        {
+          name: 'Divine Might 與白天神諭卡',
+          items: [
+            {
+              q: 'Divine Might 對白天給 PP 的神諭卡（Prayer、Military Ceremony）有效嗎？打多張要觸發幾次？',
+              a: 'McLane（2023-01）回答：有效。每張神諭卡本身是單一效果，所以 Prayer 的 2 PP 可再 +2，Military Ceremony 拿到的神殿 PP 也可再 +2；打多張各自是獨立效果，每張都觸發。這和本檔「Energy Gain 搭配 Divine Might 共 4 PP、Divine Might 一個白天只觸發一次」那一則的說法不同，兩者都不是設計師逐點確認的答案，要同桌先講好【待核對】。',
+              src: 'BGG〈Some Rule clarifications (PoA, DM, PoR, ...)〉（McLane 2023-01，玩家回答）',
             },
           ],
         },
