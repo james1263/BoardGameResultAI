@@ -103,6 +103,8 @@ export default function MyGatherings({
   onClose,
   onOpenGame,
   renderCover,
+  embedded = false,
+  exitGuardRef,
 }: {
   boardGames: BoardGame[]
   personal: PersonalApi
@@ -117,6 +119,10 @@ export default function MyGatherings({
   onClose: () => void
   onOpenGame: (game: BoardGame) => void
   renderCover: (game: BoardGame) => ReactNode
+  // 放進聚會視窗用：不畫抽屜外殼與標題列，標題與返回由外層負責
+  embedded?: boolean
+  // 外層用：問「現在離開會不會丟掉未存的心得」，回 true 代表已跳出確認、先別離開
+  exitGuardRef?: { current: (() => boolean) | null }
 }) {
   const list = useMyGatherings()
   const [selectedId, setSelectedId] = useState<string | null>(initialGatheringId ?? null)
@@ -200,6 +206,13 @@ export default function MyGatherings({
     else onBack()
   }
   useBackClose(leaveDetail, selectedId !== null)
+  useEffect(() => {
+    if (!exitGuardRef) return
+    exitGuardRef.current = () => selectedId !== null && !!guardRef.current?.()
+    return () => {
+      exitGuardRef.current = null
+    }
+  }, [exitGuardRef, selectedId])
 
   const gatheredOn = selected?.gatheredOn ?? ''
   const isFuture = gatheredOn !== '' && gatheredOn > today
@@ -228,27 +241,40 @@ export default function MyGatherings({
 
   return (
     <>
-      <div
-        className="mylist-backdrop"
-        onClick={() => {
-          if (selectedId && guardRef.current?.()) return
-          onClose()
-        }}
-      />
-      <aside className="mylist-drawer" role="dialog" aria-label="我的聚會">
-        <div className="mylist-header">
-          <h2>{selectedId ? '聚會詳情' : '我的聚會'}</h2>
-          <button
-            className="mylist-close"
-            type="button"
-            aria-label="關閉"
-            onClick={handleBack}
-          >
-            ×
-          </button>
-        </div>
+      {!embedded && (
+        <div
+          className="mylist-backdrop"
+          onClick={() => {
+            if (selectedId && guardRef.current?.()) return
+            onClose()
+          }}
+        />
+      )}
+      <aside
+        className={embedded ? 'mgd-embedded' : 'mylist-drawer'}
+        role={embedded ? undefined : 'dialog'}
+        aria-label="我的聚會"
+      >
+        {!embedded && (
+          <div className="mylist-header">
+            <h2>{selectedId ? '聚會詳情' : '我的聚會'}</h2>
+            <button
+              className="mylist-close"
+              type="button"
+              aria-label="關閉"
+              onClick={handleBack}
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         <div className="mylist-body">
+          {embedded && selectedId && (
+            <button type="button" className="mgd-back" onClick={leaveDetail}>
+              ‹ 回到歷史聚會清單
+            </button>
+          )}
           {/* ---------- 場次清單（依月份摺疊） ---------- */}
           {!selectedId && (
             <>

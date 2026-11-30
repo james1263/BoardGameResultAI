@@ -530,6 +530,18 @@ export default function MyList({
         isOpen && mode !== 'loyalty' && view !== 'home' && !backPaused,
     )
 
+    // 聚會視窗：歷史聚會在同一個視窗內換內容（不另開視窗），返回先回未來聚會
+    const [historyOpen, setHistoryOpen] = useState(false)
+    const historyGuardRef = useRef<(() => boolean) | null>(null)
+    function leaveHistory() {
+        if (historyGuardRef.current?.()) return
+        setHistoryOpen(false)
+    }
+    useBackClose(leaveHistory, isOpen && mode === 'loyalty' && historyOpen)
+    useEffect(() => {
+        if (!isOpen) setHistoryOpen(false)
+    }, [isOpen])
+
     // 返回鍵登記好之後，才打開補日期視窗（先後順序不能反，否則返回鍵會先關掉整個統計）
     useEffect(() => {
         if (backPaused) {
@@ -748,7 +760,13 @@ export default function MyList({
     if (isLoyalty) {
         // 跳出視窗（不再是側邊抽屜）：置中、點外面或 ✕ 關閉；返回鍵由 App 的 useBackClose 處理
         return createPortal(
-            <div className="gd-backdrop" onClick={onClose}>
+            <div
+                className="gd-backdrop"
+                onClick={() => {
+                    if (historyOpen && historyGuardRef.current?.()) return
+                    onClose()
+                }}
+            >
                 <div
                     className="gd-dialog"
                     role="dialog"
@@ -757,25 +775,79 @@ export default function MyList({
                     onClick={(event) => event.stopPropagation()}
                 >
                     <div className="gd-head">
-                        <h2>聚會</h2>
-                        <button
-                            className="gd-close"
-                            type="button"
-                            aria-label="關閉"
-                            onClick={onClose}
-                        >
-                            ×
-                        </button>
+                        {historyOpen && (
+                            <button
+                                className="gd-back"
+                                type="button"
+                                aria-label="回到未來聚會"
+                                onClick={leaveHistory}
+                            >
+                                ‹
+                            </button>
+                        )}
+                        <h2>{historyOpen ? '歷史聚會' : '聚會'}</h2>
+                        <span className="gd-actions">
+                            {!historyOpen && personal.isLoggedIn && (
+                                <button
+                                    className="gd-iconbtn"
+                                    type="button"
+                                    aria-label="歷史聚會"
+                                    onClick={() => setHistoryOpen(true)}
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        width="20"
+                                        height="20"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M3 12a9 9 0 1 0 3-6.7" />
+                                        <path d="M3 4v5h5" />
+                                        <path d="M12 7v5l3 2" />
+                                    </svg>
+                                </button>
+                            )}
+                            <button
+                                className="gd-close"
+                                type="button"
+                                aria-label="關閉"
+                                onClick={() => {
+                                    if (historyOpen && historyGuardRef.current?.()) return
+                                    onClose()
+                                }}
+                            >
+                                ×
+                            </button>
+                        </span>
                     </div>
                     <div className="gd-scroll">
-                        {personal.isLoggedIn && !isAdmin && (
+                        {historyOpen && (
+                            <MyGatherings
+                                embedded
+                                exitGuardRef={historyGuardRef}
+                                boardGames={lookupGames}
+                                personal={personal}
+                                playSessions={playSessions}
+                                ratings={ratings}
+                                isAdmin={isAdmin}
+                                onBack={() => setHistoryOpen(false)}
+                                onClose={onClose}
+                                onOpenGame={onOpenGame}
+                                renderCover={renderCover}
+                            />
+                        )}
+                        {!historyOpen && personal.isLoggedIn && !isAdmin && (
                             <TodayGatherings
                                 boardGames={boardGames}
                                 ratings={ratings}
                                 isAdmin={isAdmin}
                             />
                         )}
-                        <div className="gd-body">
+                        <div className="gd-body" hidden={historyOpen}>
                             {showUpcomingTab ? (
                                 <UpcomingGatherings
                                     embedded
