@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { supabase } from '../lib/supabase'
 import { askConfirm, askInput } from '../lib/askConfirm'
 import SectionHelp from './SectionHelp'
+import SearchToggle from './SearchToggle'
 
 type Member = {
     user_id: string
@@ -153,17 +154,15 @@ export default function MemberAdmin() {
                 已設定暱稱的玩家 {members.length} 位，其中 VIP {vipCount} 位。
             </p>
 
-            <div className="cls-searchbox">
-                <input
-                    type="search"
-                    className="cls-search-input"
-                    placeholder="搜尋暱稱或 LINE／FB 名字"
+            <div className="ui-toolrow ui-stog-host">
+                <SearchToggle
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={setSearch}
+                    placeholder="搜尋暱稱或 LINE／FB 名字"
                 />
                 <button
                     type="button"
-                    className={`search-filter-btn ${filter !== 'all' ? 'on' : ''}`}
+                    className={`ui-iconbtn${filter !== 'all' ? ' is-on has-dot' : ''}`}
                     aria-label={`篩選：${FILTER_LABEL[filter]}，點一下切換`}
                     onClick={() =>
                         setFilter(
@@ -172,8 +171,9 @@ export default function MemberAdmin() {
                         )
                     }
                 >
-                    <span aria-hidden="true">☰</span>
-                    <span>{FILTER_LABEL[filter]}</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
+                    </svg>
                 </button>
             </div>
 

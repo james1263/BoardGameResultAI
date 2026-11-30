@@ -23,6 +23,7 @@ import UploadModal from './UploadModal'
 import GlossaryAdmin from './GlossaryAdmin'
 import GlossaryMisses from './GlossaryMisses'
 import PendingBadge from './PendingBadge'
+import SearchToggle from './SearchToggle'
 import SubmissionsAdmin from './SubmissionsAdmin'
 import { reviewSubmission, useAdminSubmissions, type AdminSubmission } from '../lib/useRuleSubmissions'
 
@@ -717,14 +718,12 @@ function RulebookOverviewList({
           </div>
         )}
 
-        <div className="rbv-searchrow">
+        <div className="rbv-searchrow ui-stog-host">
           {leading}
-          <input
-            className="rbv-search ui-search"
-            type="search"
-            placeholder="搜尋遊戲名稱"
+          <SearchToggle
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={setQuery}
+            placeholder="搜尋遊戲名稱"
           />
           <button
             type="button"

@@ -15,6 +15,7 @@ import NewGatheringWizard from './components/NewGatheringWizard'
 import QrCodeButton from './components/QrCodeButton'
 import WantTip from './components/WantTip'
 import SectionHelp from './components/SectionHelp'
+import SearchToggle from './components/SearchToggle'
 import './styles/lga-manage.css'
 import './styles/lga-list.css'
 import './styles/lga-status-list.css'
@@ -1213,13 +1214,11 @@ export default function LoyaltyAdmin() {
                                 (wantMap ? '想玩人數只統計 VIP 玩家，僅供參考，想玩不等於會來。' : '')
                             }
                         />
-                        <div className="lga-new lga-search">
-                            <input
-                                type="text"
-                                className="ui-search"
-                                placeholder="搜尋遊戲名稱…"
+                        <div className="ui-toolrow ui-stog-host">
+                            <SearchToggle
                                 value={gameSearch}
-                                onChange={(event) => setGameSearch(event.target.value)}
+                                onChange={setGameSearch}
+                                placeholder="搜尋遊戲名稱…"
                             />
                         </div>
                         {gameMatches.length > 0 && (
@@ -1406,13 +1405,11 @@ export default function LoyaltyAdmin() {
                             help="點名字即可勾選出席，立即儲存。被你加入的人會自動成為 VIP，集點卡出現紅點，點開就能去評分。出席的人下方有「免評分」，開啟後這一天直接算 1 點。"
                         />
                         {players.length > 0 && (
-                            <div className="lga-new lga-search">
-                                <input
-                                    type="search"
-                                    className="ui-search"
-                                    placeholder="搜尋玩家（暱稱、LINE／FB 名字）…"
+                            <div className="ui-toolrow ui-stog-host">
+                                <SearchToggle
                                     value={playerSearch}
-                                    onChange={(event) => setPlayerSearch(event.target.value)}
+                                    onChange={setPlayerSearch}
+                                    placeholder="搜尋玩家（暱稱、LINE／FB 名字）…"
                                 />
                             </div>
                         )}
@@ -1664,24 +1661,23 @@ export default function LoyaltyAdmin() {
                         <p>還沒有任何人被列入聚會名單。</p>
                     ) : (
                         <>
-                            <div className="lgs-tools">
-                                <input
-                                    className="lgs-search ui-search"
-                                    type="search"
-                                    placeholder="搜尋暱稱或 LINE／FB 名字"
+                            <div className="lgs-tools ui-toolrow ui-stog-host">
+                                <SearchToggle
                                     value={statusSearch}
-                                    onChange={(event) => setStatusSearch(event.target.value)}
+                                    onChange={setStatusSearch}
+                                    placeholder="搜尋暱稱或 LINE／FB 名字"
                                 />
-                                <label className="lga-filter">
-                                    <input
-                                        type="checkbox"
-                                        checked={onlyWithPoints}
-                                        onChange={(event) =>
-                                            setOnlyWithPoints(event.target.checked)
-                                        }
-                                    />
-                                    只顯示有點數或有券的人
-                                </label>
+                                <button
+                                    type="button"
+                                    className={`ui-iconbtn${onlyWithPoints ? ' is-on has-dot' : ''}`}
+                                    aria-label="只顯示有點數或有券的人"
+                                    aria-pressed={onlyWithPoints}
+                                    onClick={() => setOnlyWithPoints((value) => !value)}
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
+                                    </svg>
+                                </button>
                             </div>
                             {rankedOverview.length === 0 ? (
                                 <p className="loy-admin-note">找不到符合的玩家。</p>

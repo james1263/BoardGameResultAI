@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { BoardGame } from '../data/boardGames.generated'
 import { supabase } from '../lib/supabase'
 import { askConfirm, showNotice } from '../lib/askConfirm'
+import InfoHint from './InfoHint'
 import { useRuleStats, type RuleStatPeriod } from '../lib/useRuleSearchStats'
 
 const PERIODS: { key: RuleStatPeriod; label: string }[] = [
@@ -61,6 +62,10 @@ export default function RuleStatsBoard({
             {item.label}
           </button>
         ))}
+      </div>
+
+      <div className="lb-hintrow">
+        <InfoHint text="只統計 VIP 一般成員找到結果的搜尋（管理者不計）；只記關鍵字與次數，不記帳號與完整問題。搜尋次數代表大家感興趣，不代表答案正確。" />
       </div>
 
       {stats.status === 'loading' && <p className="rsb-empty">載入中…</p>}
@@ -133,10 +138,6 @@ export default function RuleStatsBoard({
               ))}
             </ol>
           )}
-
-          <p className="rsb-foot">
-            只統計 VIP 一般成員找到結果的搜尋（管理者不計）；只記關鍵字與次數，不記帳號與完整問題。搜尋次數代表大家感興趣，不代表答案正確。
-          </p>
         </>
       )}
     </div>

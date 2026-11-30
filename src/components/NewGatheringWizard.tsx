@@ -25,6 +25,7 @@ import {
 import type { DiceConfig } from '../lib/toolWorkspace'
 import WantTip from './WantTip'
 import SectionHelp from './SectionHelp'
+import SearchToggle from './SearchToggle'
 import ScoreSheetTool from './ScoreSheetTool'
 import { DiceSetup } from './ToolWorkspace'
 import { HelpScope, type HelpApi } from './HelpNote'
@@ -568,13 +569,13 @@ export default function NewGatheringWizard({
                   help="沒有指定遊戲就不能建立聚會連結，也沒有評分得點。"
                 />
                 {attempted && stepErrors[2] && <p className="ngw-error">{stepErrors[2]}</p>}
-                <input
-                  type="search"
-                  className="ngw-search"
-                  placeholder="搜尋遊戲名稱後加入"
-                  value={gameSearch}
-                  onChange={(event) => setGameSearch(event.target.value)}
-                />
+                <div className="ui-toolrow ui-stog-host">
+                  <SearchToggle
+                    value={gameSearch}
+                    onChange={setGameSearch}
+                    placeholder="搜尋遊戲名稱後加入"
+                  />
+                </div>
                 {gameMatches.length > 0 && (
                   <ul className="ngw-results">
                     {gameMatches.map((game) => (
@@ -664,13 +665,13 @@ export default function NewGatheringWizard({
                   </p>
                 )}
                 {playersOpen && (
-                  <input
-                    type="search"
-                    className="ngw-search"
-                    placeholder="搜尋暱稱或 LINE／FB 名字"
-                    value={playerSearch}
-                    onChange={(event) => setPlayerSearch(event.target.value)}
-                  />
+                  <div className="ui-toolrow ui-stog-host">
+                    <SearchToggle
+                      value={playerSearch}
+                      onChange={setPlayerSearch}
+                      placeholder="搜尋暱稱或 LINE／FB 名字"
+                    />
+                  </div>
                 )}
                 {playersOpen && (
                 <ul className="ngw-players">

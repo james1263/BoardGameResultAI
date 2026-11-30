@@ -6,6 +6,8 @@ import { isUnplayedGame } from '../lib/playedStatus'
 import InfoHint from './InfoHint'
 import { FAVORITE_MEDALS, useFavoriteBoards } from './FavoriteGames'
 import '../styles/players-board-games.css'
+import SearchToggle from './SearchToggle'
+import SortButton from './SortButton'
 
 type Tab = 'played' | 'rated' | 'score' | 'combo' | 'fav'
 
@@ -223,25 +225,20 @@ export default function PlayersBoard({
       )}
 
       <div className="lbs">
-        <div className="lbs-bar">
-          <span className="lbs-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span>
-          <input
-            type="search"
-            className="lbs-input"
-            placeholder={isCount ? '搜尋玩家暱稱' : '搜尋玩家或遊戲名稱'}
-            aria-label="搜尋"
+        <div className="lbs-bar ui-stog-host">
+          <SearchToggle
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={setQuery}
+            placeholder={isCount ? '搜尋玩家暱稱' : '搜尋玩家或遊戲名稱'}
           />
-          {query && (
-            <button
-              type="button"
-              className="lbs-clear"
-              aria-label="清除搜尋"
-              onClick={() => setQuery('')}
-            >
-              ×
-            </button>
+          {!isCount && !isFav && (
+            <SortButton
+              fields={[{ key: 'score', label: '分數' }]}
+              field="score"
+              reversed={!highest}
+              directions={() => ['最高→最低', '最低→最高']}
+              onChange={(_, r) => setHighest(!r)}
+            />
           )}
         </div>
       </div>
@@ -256,24 +253,6 @@ export default function PlayersBoard({
           />
           隱藏管理者
         </label>
-        {!isCount && !isFav && (
-          <span className="lb-pages pb-toggle">
-            <button
-              type="button"
-              className={highest ? 'active' : ''}
-              onClick={() => setHighest(true)}
-            >
-              最高
-            </button>
-            <button
-              type="button"
-              className={!highest ? 'active' : ''}
-              onClick={() => setHighest(false)}
-            >
-              最低
-            </button>
-          </span>
-        )}
       </div>
 
       {isFav ? (
