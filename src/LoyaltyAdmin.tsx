@@ -114,7 +114,7 @@ function gatheringName(g: Gathering): string {
 
 export default function LoyaltyAdmin() {
     const [tab, setTab] = useState<AdminTab>('setup')
-    const [loading, setLoading] = useState(false)
+    const [, setLoading] = useState(false)
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState('')
     const [gatherings, setGatherings] = useState<Gathering[]>([])
@@ -466,7 +466,7 @@ export default function LoyaltyAdmin() {
     function renderRatingStatus(g: Gathering) {
         if (g.gatheredOn > todayLocal()) return null
         const rows = ratingRows[g.id]
-        if (rows === undefined) return <p className="loy-admin-note">評分狀況讀取中…</p>
+        if (rows === undefined) return null
         if (rows === 'error') {
             return <p className="loy-admin-message">評分狀況讀取失敗，請確認資料庫函式已建立。</p>
         }
@@ -1513,7 +1513,6 @@ export default function LoyaltyAdmin() {
 
     return (
         <div className="loy-admin lga-embedded">
-            {loading && <p className="loy-admin-note">讀取中…</p>}
             {message && <p className="loy-admin-message">{message}</p>}
 
             <div className="loy-tabs" role="tablist">

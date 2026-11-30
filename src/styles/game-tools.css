@@ -680,3 +680,13 @@
   color: #e8efe0;
 }
 :root[data-theme="dark"] .gt-root.gt-root .gt-roster-item:active { background: #34463a; }
+
+/* 長按不選字：小工具圖示、首頁圖示列、規則分頁標籤、「N 人想玩」 */
+.gt-launch-icon,
+.ht-btn,
+.gqa-tab,
+.want-tip > small {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
