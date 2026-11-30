@@ -10,6 +10,7 @@ import {
   type SubStatus,
 } from '../lib/useRuleSubmissions'
 import GameErrata from './GameErrata'
+import GameSheetPicker from './GameSheetPicker'
 import '../styles/errata.css'
 import '../styles/my-submissions-dark.css'
 import '../styles/my-submissions-left.css'
@@ -32,16 +33,14 @@ function GamePick({
   value: string
   onChange: (bggName: string) => void
 }) {
-  const [text, setText] = useState('')
   const picked = games.find((g) => g.bggName === value)
-  const candidates = useMemo(() => {
-    const t = text.trim().toLocaleLowerCase()
-    if (!t) return []
-    return games
-      .filter((g) => !g.referenceOnly)
-      .filter((g) => g.name.toLocaleLowerCase().includes(t) || g.bggName.toLocaleLowerCase().includes(t))
-      .slice(0, 6)
-  }, [games, text])
+  const options = useMemo(
+    () =>
+      games
+        .filter((g) => !g.referenceOnly)
+        .map((g) => ({ key: g.bggName, label: g.name, search: g.bggName })),
+    [games],
+  )
   return (
     <div>
       {picked ? (
@@ -52,32 +51,7 @@ function GamePick({
           </button>
         </p>
       ) : (
-        <>
-          <input
-            className="ra-search"
-            type="search"
-            placeholder="搜尋遊戲名稱"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          {candidates.length > 0 && (
-            <ul className="ra-game-list">
-              {candidates.map((g) => (
-                <li key={g.bggName}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onChange(g.bggName)
-                      setText('')
-                    }}
-                  >
-                    {g.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <GameSheetPicker games={options} onPick={onChange} />
       )}
     </div>
   )

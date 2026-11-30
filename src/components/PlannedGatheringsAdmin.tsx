@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { askConfirm } from '../lib/askConfirm'
+import GameSheetPicker from './GameSheetPicker'
 import { todayLocal } from '../lib/useGamePlaySessions'
 import {
   formatPlannedWhen,
@@ -42,7 +43,6 @@ export default function PlannedGatheringsAdmin({
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [form, setForm] = useState<Form>(emptyForm)
-  const [search, setSearch] = useState('')
   const [convertId, setConvertId] = useState<string | null>(null)
   const [convertTarget, setConvertTarget] = useState('')
   const [voters, setVoters] = useState<{ id: string; list: Voter[] } | null>(null)
@@ -169,18 +169,13 @@ export default function PlannedGatheringsAdmin({
     [allGames],
   )
 
-  const query = search.trim().toLocaleLowerCase()
-  const matches = query
-    ? allGames
-        .filter(
-          (game) =>
-            !game.referenceOnly &&
-            !form.games.includes(game.bggName) &&
-            (game.name.toLocaleLowerCase().includes(query) ||
-              game.bggName.toLocaleLowerCase().includes(query)),
-        )
-        .slice(0, 8)
-    : []
+  const pickOptions = useMemo(
+    () =>
+      allGames
+        .filter((game) => !game.referenceOnly && !form.games.includes(game.bggName))
+        .map((game) => ({ key: game.bggName, label: game.name, search: game.bggName })),
+    [allGames, form.games],
+  )
 
   const activeCount = rows.filter((row) => row.plannedOn >= today).length
 
@@ -209,7 +204,6 @@ export default function PlannedGatheringsAdmin({
     } else {
       setMessage(form.id ? '已儲存修改。' : '已新增預計聚會。')
       setForm(emptyForm())
-      setSearch('')
       await load()
     }
     setBusy(false)
@@ -224,7 +218,6 @@ export default function PlannedGatheringsAdmin({
       note: row.note,
       games: row.games,
     })
-    setSearch('')
     setMessage('')
   }
 
@@ -329,39 +322,16 @@ export default function PlannedGatheringsAdmin({
             value={form.note}
             onChange={(event) => setForm({ ...form, note: event.target.value })}
           />
-          <input
-            type="search"
-            placeholder="搜尋要加入的預計遊戲…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+          <GameSheetPicker
+            games={pickOptions}
+            keepOpen
+            placeholder="＋ 加入預計遊戲"
+            title="加入預計遊戲"
+            renderExtra={(key) => renderWant(key)}
+            onPick={(key) => setForm({ ...form, games: [...form.games, key] })}
           />
         </div>
 
-        {matches.length > 0 && (
-          <ul className="loy-picker-results">
-            {matches.map((game) => (
-              <li key={game.bggName}>
-                <span>
-                  {game.name}
-                  {renderWant(game.bggName)}
-                </span>
-                <button
-                  type="button"
-                  className="loy-mini-btn"
-                  onClick={() => {
-                    setForm({ ...form, games: [...form.games, game.bggName] })
-                    setSearch('')
-                  }}
-                >
-                  ＋ 加入
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {query && matches.length === 0 && (
-          <p className="loy-admin-note">找不到符合的遊戲。</p>
-        )}
         {form.games.length > 0 && (
           <ul className="loy-picked">
             {form.games.map((bggName) => (
@@ -403,7 +373,6 @@ export default function PlannedGatheringsAdmin({
               disabled={busy}
               onClick={() => {
                 setForm(emptyForm())
-                setSearch('')
               }}
             >
               取消編輯

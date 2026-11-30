@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { askConfirm, askInput } from '../lib/askConfirm'
 import SectionHelp from './SectionHelp'
 import SearchToggle from './SearchToggle'
+import '../styles/sort-sheet.css'
 
 type Member = {
     user_id: string
@@ -32,6 +34,7 @@ export default function MemberAdmin() {
     const [members, setMembers] = useState<Member[]>([])
     const [search, setSearch] = useState('')
     const [filter, setFilter] = useState<MemberFilter>('all')
+    const [filterOpen, setFilterOpen] = useState(false)
     const [loading, setLoading] = useState(false)
     const [message, setMessage] = useState('')
     const [busyId, setBusyId] = useState<string | null>(null)
@@ -163,19 +166,60 @@ export default function MemberAdmin() {
                 <button
                     type="button"
                     className={`ui-iconbtn${filter !== 'all' ? ' is-on has-dot' : ''}`}
-                    aria-label={`篩選：${FILTER_LABEL[filter]}，點一下切換`}
-                    onClick={() =>
-                        setFilter(
-                            (current) =>
-                                FILTER_ORDER[(FILTER_ORDER.indexOf(current) + 1) % FILTER_ORDER.length],
-                        )
-                    }
+                    aria-label="篩選"
+                    aria-haspopup="dialog"
+                    aria-expanded={filterOpen}
+                    onClick={() => setFilterOpen(true)}
                 >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
                     </svg>
                 </button>
             </div>
+
+
+            {filterOpen &&
+                createPortal(
+                    <div className="ui-sheet-backdrop" onClick={() => setFilterOpen(false)}>
+                        <div
+                            className="ui-sheet"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="篩選"
+                            onClick={(event) => event.stopPropagation()}
+                        >
+                            <div className="ui-sheet-head">
+                                <h3>篩選</h3>
+                                <button
+                                    type="button"
+                                    className="ui-sheet-x"
+                                    aria-label="關閉"
+                                    onClick={() => setFilterOpen(false)}
+                                >
+                                    ×
+                                </button>
+                            </div>
+                            <p className="ui-sheet-label">身分</p>
+                            <div className="ui-sheet-opts">
+                                {FILTER_ORDER.map((key) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        className={`ui-sheet-opt ${filter === key ? 'on' : ''}`}
+                                        aria-pressed={filter === key}
+                                        onClick={() => {
+                                            setFilter(key)
+                                            setFilterOpen(false)
+                                        }}
+                                    >
+                                        {FILTER_LABEL[key]}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>,
+                    document.body,
+                )}
 
             {message && <p className="pd-error">{message}</p>}
             {loading && <p className="ma-note">載入中…</p>}

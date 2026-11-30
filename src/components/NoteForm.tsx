@@ -11,6 +11,7 @@ import { askConfirm } from '../lib/askConfirm'
 import { confirmPublicPost } from '../lib/publicNoteNotice'
 import NotePointsFields from './NotePointsFields'
 import PublicNoteHint from './PublicNoteHint'
+import GameSheetPicker from './GameSheetPicker'
 import '../styles/note-form.css'
 import '../styles/note-form-b2.css'
 
@@ -29,10 +30,6 @@ export type MyGameNote = {
 
 // 單一欄位儲存的結果；失敗時 message 是空字串＝使用者自己取消
 type Outcome = { ok: true; info: string } | { ok: false; message: string }
-
-function normalize(text: string): string {
-  return text.toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '')
-}
 
 function explainAdd(message: string): string {
   if (message.includes('not played')) return '請先標記已玩或評分這款，才能留言。'
@@ -99,7 +96,6 @@ export default function NoteForm({
   const lockedGid = initialGatheringId
 
   const startGame = initialGame && !initialGame.removedAt ? initialGame : null
-  const [pickSearch, setPickSearch] = useState('')
   const [picked, setPicked] = useState<ListedGame | null>(startGame)
   const [kindState, setKindState] = useState<NoteKind>(canPublic ? initialKind : 'private')
   const [gid, setGid] = useState(startGame && lockedGid ? lockedGid : '')
@@ -173,17 +169,13 @@ export default function NoteForm({
   }, [picked, gid, allNotes.loading, noteMap])
 
   // 可以選的遊戲：所有遊戲（沒玩過的只能寫私人心得）
-  const matches = useMemo(() => {
-    const query = normalize(pickSearch)
-    if (!query) return []
-    return games
-      .filter(
-        (game) =>
-          !game.removedAt &&
-          (normalize(game.name).includes(query) || normalize(game.bggName).includes(query)),
-      )
-      .slice(0, 8)
-  }, [games, pickSearch])
+  const pickOptions = useMemo(
+    () =>
+      games
+        .filter((game) => !game.removedAt)
+        .map((game) => ({ key: game.bggName, label: game.name, search: game.bggName })),
+    [games],
+  )
 
   // 場次標籤：我出席過、聚會日已到、當天指定遊戲包含這款
   const gatheringOptions = useMemo(() => {
@@ -268,7 +260,6 @@ export default function NoteForm({
     const target =
       lockedGid && (gatheringGames.games.get(lockedGid) ?? []).includes(game.bggName) ? lockedGid : ''
     setPicked(game)
-    setPickSearch('')
     setGid(target)
     setSid('')
     loadFor(game, target)
@@ -591,29 +582,13 @@ export default function NoteForm({
         </p>
       ) : (
         !lockedGid && (
-          <>
-            <input
-              type="search"
-              className="nf-input ui-search"
-              placeholder="輸入遊戲名稱（中文或英文）"
-              value={pickSearch}
-              onChange={(event) => setPickSearch(event.target.value)}
-            />
-            {matches.length > 0 && (
-              <ul className="nf-list">
-                {matches.map((game) => (
-                  <li key={game.bggName}>
-                    <button type="button" onClick={() => pickGame(game)}>
-                      {game.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {pickSearch.trim() !== '' && matches.length === 0 && (
-              <p className="nf-hint">找不到符合的遊戲。</p>
-            )}
-          </>
+          <GameSheetPicker
+            games={pickOptions}
+            onPick={(key) => {
+              const game = games.find((item) => item.bggName === key)
+              if (game) pickGame(game)
+            }}
+          />
         )
       )}
 

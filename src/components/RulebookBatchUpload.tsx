@@ -24,6 +24,7 @@ import GlossaryAdmin from './GlossaryAdmin'
 import GlossaryMisses from './GlossaryMisses'
 import PendingBadge from './PendingBadge'
 import SearchToggle from './SearchToggle'
+import GameSheetPicker from './GameSheetPicker'
 import SubmissionsAdmin from './SubmissionsAdmin'
 import { reviewSubmission, useAdminSubmissions, type AdminSubmission } from '../lib/useRuleSubmissions'
 
@@ -309,7 +310,6 @@ function GamePicker({
   onChange: (bggName: string) => void
   disabled?: boolean
 }) {
-  const [query, setQuery] = useState('')
   const selected = games.find((g) => g.bgg_name === value)
 
   // 已選好：顯示名稱＋「更換」
@@ -323,7 +323,6 @@ function GamePicker({
           disabled={disabled}
           onClick={() => {
             onChange('')
-            setQuery('')
           }}
         >
           更換
@@ -332,54 +331,20 @@ function GamePicker({
     )
   }
 
-  const q = compact(query)
-  const matches = q
-    ? games
-      .filter(
-        (g) =>
-          compact(g.bgg_name).includes(q) || compact(g.name).includes(q),
-      )
-      .sort((x, y) => {
-        const xs =
-          compact(x.bgg_name).startsWith(q) || compact(x.name).startsWith(q)
-        const ys =
-          compact(y.bgg_name).startsWith(q) || compact(y.name).startsWith(q)
-        return Number(ys) - Number(xs)
-      })
-      .slice(0, 8)
-    : []
+  const options = games.map((g) => ({
+    key: g.bgg_name,
+    label: gameLabel(g),
+    search: `${g.name} ${g.bgg_name}`,
+  }))
 
   return (
-    <div className="rb-combo">
-      <input
-        type="search"
-        className="rb-search rb-missing"
-        placeholder="輸入遊戲名稱（英文或中文），會自動列出符合的遊戲"
-        value={query}
-        disabled={disabled}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      {q && matches.length > 0 && (
-        <ul className="rb-suggest">
-          {matches.map((game) => (
-            <li key={game.bgg_name}>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange(game.bgg_name)
-                  setQuery('')
-                }}
-              >
-                {gameLabel(game)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {q && matches.length === 0 && (
-        <p className="rb-hint">找不到符合的遊戲，換個關鍵字試試。</p>
-      )}
-    </div>
+    <GameSheetPicker
+      games={options}
+      placeholder="選擇遊戲（中文或英文都能搜尋）"
+      className="rb-missing"
+      disabled={disabled}
+      onPick={onChange}
+    />
   )
 }
 

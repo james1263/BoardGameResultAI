@@ -1,0 +1,71 @@
+/* 共用「選遊戲」欄位與面板（GameSheetPicker.tsx） */
+.gp-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gp-field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.gp-field .gp-ph {
+  opacity: 0.65;
+}
+.gp-field svg {
+  flex: none;
+  opacity: 0.7;
+}
+.gp-search {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin: 4px 0 8px;
+  padding: 0 12px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.gp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.gp-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+.gp-main {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gp-empty {
+  margin: 0;
+  padding: 12px 4px;
+  opacity: 0.7;
+}

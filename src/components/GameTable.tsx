@@ -139,6 +139,17 @@ function RowsEditor({
   const [tpls, setTpls] = useState<SheetTemplate[] | null>(null)
   const [tplMsg, setTplMsg] = useState('')
   const [saveMsg, setSaveMsg] = useState('')
+  // 開桌設定（知道遊戲）時，先在背景讀表單清單，這款遊戲有官方範本才顯示「載入官方範本」鈕
+  useEffect(() => {
+    if (!gameBgg) return
+    let off = false
+    void loadTemplates(isRes ? 'resource' : 'score').then((res) => {
+      if (!off && res) setTpls(res)
+    })
+    return () => {
+      off = true
+    }
+  }, [gameBgg, isRes])
   const [saving, setSaving] = useState(false)
 
   function patch(id: string, p: Partial<SheetRow>) {
@@ -179,7 +190,10 @@ function RowsEditor({
 
   async function openTemplates() {
     setShowTpl((v) => !v)
-    if (tpls !== null) return
+    if (tpls !== null) {
+      if (tpls.length === 0) setTplMsg('還沒有可以載入的表單。')
+      return
+    }
     const res = await loadTemplates(isRes ? 'resource' : 'score')
     if (res === null) {
       setTplMsg('讀不到表單清單。')
@@ -230,12 +244,15 @@ function RowsEditor({
   const shownTpls: SheetTemplate[] | null = tpls
     ? gameBgg
       ? (() => {
-          const s = splitByGame(tpls, gameBgg)
-          return [...s.game, ...s.rest]
-        })()
+        const s = splitByGame(tpls, gameBgg)
+        return [...s.game, ...s.rest]
+      })()
       : tpls
     : null
 
+  // 這款遊戲的官方範本（排序後第一份）；沒有就不顯示按鈕
+  const officialTpl: SheetTemplate | undefined =
+    gameBgg && tpls ? splitByGame(tpls, gameBgg).game.find((t) => t.isOfficial) : undefined
   function useTemplate(t: SheetTemplate) {
     if (t.id) void useTemplateOnce(t.id)
     onChange(
@@ -292,9 +309,9 @@ function RowsEditor({
                   onPreset={
                     isRes
                       ? (it) => {
-                          patch(r.id, { name: it.name, icon: it.icon })
-                          setPickFor(null)
-                        }
+                        patch(r.id, { name: it.name, icon: it.icon })
+                        setPickFor(null)
+                      }
                       : undefined
                   }
                   isUsed={(name) => rows.some((x) => x.id !== r.id && x.name.trim() === name)}
@@ -390,6 +407,11 @@ function RowsEditor({
             {showPreset ? '收起常用資源' : '＋ 常用資源'}
           </button>
         )}
+        {officialTpl && locked.size === 0 && (
+          <button type="button" className="gtb-btn" onClick={() => useTemplate(officialTpl)}>
+            載入這款遊戲的官方範本
+          </button>
+        )}
         {locked.size === 0 && (
           <button type="button" className="gtb-btn" onClick={() => void openTemplates()}>
             {showTpl ? '收起表單' : '載入表單'}
@@ -439,6 +461,9 @@ function RowsEditor({
 type Step = 'basic' | 'resource' | 'score'
 
 function Setup({
+  hasPreset,
+  onSavePreset,
+  onClearPreset,
   draft,
   update,
   members,
@@ -450,6 +475,9 @@ function Setup({
 }: {
   draft: Draft
   update: (fn: (d: Draft) => Draft) => void
+  hasPreset: boolean
+  onSavePreset: () => void
+  onClearPreset: () => void
   members: Member[]
   leftNames: string[]
   busy: boolean
@@ -457,6 +485,15 @@ function Setup({
   onBack: () => void
   onStart: () => void
 }) {
+  const [presetMsg, setPresetMsg] = useState('')
+  function savePreset() {
+    onSavePreset()
+    setPresetMsg('已存成預設，之後每桌都從這組設定開始。')
+  }
+  function clearPreset() {
+    onClearPreset()
+    setPresetMsg('已清除預設；這桌的資源、計分與骰子設定也一併清空。')
+  }
   const steps: Step[] = useMemo(() => {
     const s: Step[] = ['basic']
     // 來自預設工具、且已經有內容的項目，跳過設定步驟（按「修改」才會顯示）
@@ -608,6 +645,21 @@ function Setup({
           )}
 
           <p className="gtb-sub">
+            {(hasConfig(draft) || hasPreset) && (
+              <div className="gtb-preset">
+                {hasConfig(draft) && (
+                  <button type="button" className="gtb-link" onClick={savePreset}>
+                    把這次設定存成預設
+                  </button>
+                )}
+                {hasPreset && (
+                  <button type="button" className="gtb-link" onClick={clearPreset}>
+                    清除預設
+                  </button>
+                )}
+                {presetMsg && <span>{presetMsg}</span>}
+              </div>
+            )}
             玩家（{draft.players.length}／{MAX_PLAYERS}）：從聚會成員帶入的玩家會綁定帳號，本人就能自己改自己的數字
           </p>
           <ul className="gtb-list">
@@ -1438,9 +1490,9 @@ export default function GameTable({
       dice:
         groups.length > 0
           ? {
-              ...cur.dice,
-              [newId]: { groups, log: [], pick: Object.fromEntries(groups.map((g) => [g.id, g.count])) },
-            }
+            ...cur.dice,
+            [newId]: { groups, log: [], pick: Object.fromEntries(groups.map((g) => [g.id, g.count])) },
+          }
           : cur.dice,
     }))
     setView({ kind: 'table', id: newId })
@@ -1482,6 +1534,19 @@ export default function GameTable({
           message={startMsg}
           onBack={() => setView({ kind: 'list' })}
           onStart={() => void startDraft()}
+          hasPreset={local.preset != null}
+          onSavePreset={() =>
+            setLocal((cur) => (cur.draft ? { ...cur, preset: presetOf(cur.draft) } : cur))
+          }
+          onClearPreset={() =>
+            setLocal((cur) => ({
+              ...cur,
+              preset: null,
+              draft: cur.draft
+                ? { ...cur.draft, resRows: [], scoreRows: [], dice: [], preset: false }
+                : cur.draft,
+            }))
+          }
         />
       </div>
     )
@@ -1588,10 +1653,10 @@ export default function GameTable({
   const listed = isAdmin
     ? shown
     : shown.filter(
-        (t) =>
-          isMine(t) &&
-          (!t.bggName || !games.some((g) => g.b === t.bggName) || (counts[t.bggName] ?? 0) > 1),
-      )
+      (t) =>
+        isMine(t) &&
+        (!t.bggName || !games.some((g) => g.b === t.bggName) || (counts[t.bggName] ?? 0) > 1),
+    )
 
   function tablesOf(g: CoverGame) {
     return shown.filter((t) => t.bggName === g.b)
