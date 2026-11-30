@@ -1,15 +1,20 @@
 # QUICKSTART.md — 玩桌遊｜BoardGame 懶人包（給下一個 AI，瘦身拆檔版）
 
-> 最後更新：2026-11-30（第二十八次：合併重生，沿用拆檔架構）。程式基準（使用者 2026-11-30 貼的 `git log`，最上面 `(HEAD -> master, origin/master, origin/HEAD)`＝已 push）：`d5a5e4f`（HEAD，第三批第 8 項：建立聚會後詢問是否進入房間）、`5dd3218`（第一批第 1 項續＋第二批：搜尋框放大鏡、留言板圖示鈕、管理中心 SVG、骰子簡化、拿掉代入聚會參加者）、`f0cdb73`（第 1 項前三頁：快速複習／規則助手、統計中心、我的統計／我的評分）。**第三批第 9 項（新增聚會勾工具後在精靈裡先設定工具；`NewGatheringWizard.tsx`、`gameTable.ts`、`GameTable.tsx`、`ToolWorkspace.tsx`）已交付，使用者貼的完整 `npm.cmd run build` 輸出通過（513 modules、只有 chunk 大於 500 kB 警告；輸出沒標對應哪一批，AI 依時序判斷是這批〔未驗證〕），尚未 push**；手機實測皆〔未驗證〕。本次併入第 1 項續與第二批、第三批第 8、9 項（`畫面改版.md` 第 11、12 節、`架構與資料庫.md` 第 20 節、`連帶關係圖.md` 第 14、15 節）。`快速上手個個聊天室現況.txt` 是別聊天室改的，不要 add。
-> 更早：最後更新：2026-11-30（第二十七次：合併重生，沿用拆檔架構）。程式基準（使用者 2026-11-30 貼的 `git log`，最上面 `(HEAD -> master, origin/master, origin/HEAD)`＝已 push）：`9ed0cf9`（HEAD，只動 .md：生成後第一批畫面統一第三輪紀錄、快速上手各聊天室現況）、`2587ae3`（聚會詳情與新增聚會「N 人想玩」停留／長按顯示、說明收進「!」、篩選控制項統一高度與圓角）、`fd87efc`（玩錯紀錄改整列可點、右邊＋／－細線列表）。更早第一批畫面統一：`11dabef`（ui-kit、全螢幕、留白）與規則分頁批（hash 仍待回報）。build 以使用者貼的 `npm.cmd run build` 為準（第三輪兩次 push 前都通過，只有 chunk 大於 500 kB 警告）；手機實測皆〔未驗證〕。本次併入第一批畫面統一（`ui-kit.css`、`WantTip`／`SectionHelp`、規則分頁細線列表、篩選控制項統一）；`galleries.ts`、`mansionsOfMadness.ts` 的 modified 已不再出現（換行假改動疑慮解除）；`快速上手個個聊天室現況.txt` 顯示 modified 是別聊天室改的，不要 add。
-> 更早：最後更新：2026-11-29（第二十六次：合併重生，沿用拆檔架構）。程式基準（使用者 2026-11-29 貼的 `git log --oneline -8`，最上面 `(HEAD -> master, origin/master, origin/HEAD)`）：`4643173`（HEAD，瘋狂詭宅怪物圖鑑）、`2a89b06`（旭日快速複習更新、BGG 討論整理規則）、`61b9190`（BGG 討論篩選與旭日重新分類）、`224e2bb`（羅倫佐圖鑑）、`d38b16f`（卡頓緩解）、`71708e5`（載入變快）、`267719f`（骰子）、`d1c1df0`（整組加入／挑三款 ✕／彩色標籤）。`git status`：`galleries.ts`、`mansionsOfMadness.ts` modified（是否 commit 後又改、或換行假改動〔未驗證〕，見 `生成後.md` 3.1 ⑦）、`快速上手個個聊天室現況.txt` modified（別聊天室，不要 add）。羅倫佐與詭宅圖鑑使用者回報測試沒有問題；`61b9190` 之後各批沒有 build 輸出〔未驗證〕。
-> 更早：最後更新：2026-11-28（第二十五次：合併重生，沿用拆檔架構）。程式基準（使用者貼的 `git log`）：`6a40dd3`（HEAD，生成後.md 第二輪紀錄）、`d626e2a`（小工具改黑色提示）、`6572c03`（別聊天室：小工具統一工作區）、`9b82f43`（評分狀態搬屬性面板）、`5094aff`（清理舊元件）、`b4fa2ed`（還原 `App.tsx`）；別聊天室另有 `6b41c9c`（名詞長按階段①）、`3771515`（圖示選擇器合併）、`39f7555`（含名詞圖片壓縮檔，見第 4 節）。`git status` 剩未提交的 `src\data\quickReview\risingSun.ts`、`快速上手個個聊天室現況.txt`（別聊天室）與未追蹤的 `scan.txt`（可刪），都不要 add。
-> 更早：最後更新：2026-11-27（第二十四次：合併重生，沿用拆檔架構）。本次併入首頁 Notion 式改版第一～三批、名詞長按規劃、`errataTag` 改「AI 回覆」（`3185d8a`）；程式基準以使用者貼的 `git log --oneline -5` 為準〔未驗證〕（上次記錄：`883e317` 為 HEAD）。上一次：最後更新：2026-11-26（第二十三次：合併重生，沿用拆檔架構）。程式基準：`370a611`（HEAD，別聊天室資料）、`dadfd15`（AI 回覆改名與第二十三次重生 .md）、`32492c7`（規則分頁改版）；更早：`d02eff8`（privacy.html 補遊戲桌，HEAD、origin/master 同步〔2026-11-26 使用者貼的 log，上面 `2ff5b06`、`1024eb0` 是 .md、`338662d` 遊戲桌 4b-1 前端、`eccbfe2` 別聊天室「更新卡片」內容不明〔未驗證〕、`7af064d` 計分表 32 行縮小樣式與 .md）；其下 `05fe8e6`（4b-1 資料庫 SQL）、`4a23c2b`（GameTools 加計分表）、`d8d8a7a`（旭日持有）、`f4d7cd5`（第二十二次重生 .md）、`1ac4b72`（遊戲桌 4a）。**規則分頁改版五個檔已 push 為 `32492c7`（build 與實測〔未驗證〕，見 `畫面改版.md` 第 7 節）；`privacy.html`、`RulebookAssistant.tsx`、八份 .md 已隨 `dadfd15` push；`useGameErrata.ts`（`errataTag` 改「AI 回覆」）與五份 .md（ChatGPT 提案記錄）待 push**；開工先問 `git status`、`git log --oneline -5`。小工具、分享、集點保留、首頁改版、QR Code、歷史聚會誰沒評分、房間 id 化、今日聚會、計分表與資源計數器、遊戲桌 4a／4b-1、旭日持有的網站與手機實測多半未回報〔未驗證〕；`fecccc2`、`12d786e`、`6da9351`、`cbb5900`、`f081521` 沒有 build 紀錄。
+> 最後更新：2026-11-30（第二十九次：合併重生；更新次數滿 3 後拖到 10 次才做，已逾期）。程式基準（使用者貼的 `git log`，最上面 `(HEAD -> master, origin/master, origin/HEAD)`＝已 push）：`fa0d5d0`（只動 .md）、`a73d7d4`（搜尋改放大鏡第二批）、`0c028eb`（搜尋改放大鏡第一批、排序改圖示、規則助手統計說明收進「!」）；更早 `d60cce7`（搜尋符號統一）、`76c3a6a`（11-A～11-C）、`b96fc17`（11-D）、`dd2d199`（11-E 前半）、`d5a5e4f`（第 8 項）、`def714a`（第 9 項）、`87c42ef`（第 10 項＋名詞長按）、`59f6a50`。hash 待回報：11-E 後半、第 14 項、說明收進「!」一批（使用者說已 push）。build 以使用者貼的 `npm.cmd run build` 為準（最近一次 518 modules，只有 chunk 大於 500 kB 警告）；手機實測皆〔未驗證〕。`快速上手個個聊天室現況.txt` 是別聊天室改的，不要 add。`未來目標.md`、`卡表與資源資料蒐集清單.md` 同日補收：只拆檔、內容沒動（`卡表與資源資料蒐集清單.md` 不拆）。2026-11-30 各檔拆小，見第 0 節「檔案拆分對照」。
 > 標記：〔使用者決定〕、〔AI 建議〕（使用者未回「照建議」）、〔未驗證〕。
 > 精簡原則（使用者要求）：縮小文件時，「以前說要做但還沒做」的項目、使用者決定、〔未驗證〕標記一律不可刪；只能刪已完成的過程敘述、重複內容、舊 commit 流水帳。交接文件要短，重點與「剩下要改的程式」分開寫。
 
 ## 0. 檔案地圖與「做什麼要傳哪份」（AI 必讀）
-專案檔案（claude.ai 專案「Boardgame」）只放：本檔、`生成後.md`、`bggName清單.md`。其餘檔案在使用者電腦 `D:\BoardGameResultAI` 根目錄，需要時由使用者拖進聊天室。
+專案檔案（claude.ai 專案「Boardgame」）只放：本檔、`生成後.md`、`bggName清單.md`（共三份，改完重傳覆蓋）。其餘檔案在使用者電腦 `D:\BoardGameResultAI` 根目錄，需要時由使用者拖進聊天室；完整對照見 `claude.ai該上傳甚麼.md`。動手改程式、改 .md 或改資料庫前，請使用者另傳 `QUICKSTART_教訓與陷阱.md`（通用教訓、技術陷阱）。
+
+檔案拆分對照（2026-11-30 第二十九次重生；章節編號沒變、只是搬檔，下面各處「第 N 節」照這張表找檔）：
+- `QUICKSTART.md`（本檔）：第 0～5 節、第 6 節前九條、第 8 節。`QUICKSTART_教訓與陷阱.md`：第 6 節「通用教訓」1～86 項、第 7 節技術陷阱 1～32 項。
+- `架構與資料庫.md`：第 1～10 節。`架構_聚會房間與小工具.md`：第 11、12、13、16、17、20 節。`架構_前端畫面與圖鑑.md`：第 14、15、18、19、21 節。
+- `連帶關係圖.md`：第 1～8 節。`連帶關係圖_近期新增.md`：第 9～16 節。
+- `畫面改版.md`：第 1～9 節。`畫面改版_近期.md`：第 10～12 節。
+- `快速複習.md`：第 1～3 節、4.C、第 5 節與附記。`快速複習_各款狀態_1.md`：4.A、4.B.1～4.B.10。`快速複習_各款狀態_2.md`：4.B.11～4.B.21。
+- `未來目標.md`：第 1～11 節。`未來目標_已完成.md`：第 12 節。`未來目標_產品路線.md`：第 13 節。
+- 不拆：`規則助手.md`、`卡表與資源資料蒐集清單.md`、`畫面清單.md`、`BGG討論整理規則.md`、`生成後.md`、`bggName清單.md`。
 
 AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告訴他要傳哪幾份；使用者沒傳就先請他傳，不要憑印象改。
 
@@ -27,6 +32,9 @@ AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告�
 - 做遊戲桌（聚會房間 4a 收尾／4b 同步／第五批旭日「持有」）：傳 `架構與資料庫.md`（第 11、13 節）、`連帶關係圖.md`、`src\components\GameTable.tsx`、`src\lib\gameTable.ts`、`RoomTimer.tsx`、`TodayGatherings.tsx`、`src\styles\game-table.css`、`room-timer.css`、`scoreSheet.ts`，旭日「持有」另傳 `src\data\component\risingSunCards.ts`；4b 動工前請他貼 `gathering_attendees` 線上定義。
 - 改聚會設定頁、聚會連結、QR Code：傳 `LoyaltyAdmin.tsx`（在 `src\`）、`架構與資料庫.md`、`連帶關係圖.md`；`QrCodeButton.tsx` 在 `src\components\`。
 - 改規則分頁（官方 FAQ／BGG 討論／玩錯紀錄分頁、投稿鈕、「我的AI回覆」名稱）：傳 `畫面改版.md`（第 7 節）、`連帶關係圖.md`、`src\components\GameQa.tsx`、`GameModal.tsx`、`GameErrata.tsx`、`MySubmissions.tsx`、`src\GameDocuments.tsx`（在 `src\`）、`src\lib\useGameErrata.ts`；改規則助手裡的字樣另傳 `RulebookAssistant.tsx`。
+- 做全站畫面統一（搜尋放大鏡、排序圖示、篩選圖示、說明收進「!」）：傳 `畫面清單.md`（進度表，每改完一頁就更新）、`畫面改版.md` 第 11、12 節、`連帶關係圖.md` 第 15、16 節與要改的檔；搜尋一律用 `SearchToggle`、排序一律用 `SortButton`、說明用 `SectionHelp`／`NoteBang`，不要每頁寫一套。
+- 改聚會房間「今天的遊戲」封面、開桌預設工具、聚會視窗歷史聚會圖示、被加進桌的玩家流程（第三批第 11 項）：傳 `架構與資料庫.md` 第 13、20 節、`連帶關係圖.md` 第 16 節，並傳 `GameTable.tsx`、`TodayGatherings.tsx`、`gameTable.ts`、`room-covers.css`、`MyList.tsx`、`MyGatherings.tsx`、`gathering-dialog.css`。
+- 改臨時專屬工具／計分表範本（第 14 項）：傳 `架構與資料庫.md` 第 12 節、`連帶關係圖.md` 第 16 節、`scoreSheet.ts`、`ScoreSheetTool.tsx`、`GameTable.tsx`，並請他貼 `score_templates` 與三個新函式（`get_score_template_stats`、`mark_score_template_temp`、`use_score_template`）的線上定義。
 - 做 BGG 討論（非官方 FAQ，新款或更新）：傳 `BGG討論整理規則.md`（固定流程、撰寫規則、分類表）、該款現有 `src\data\faq\unofficial\<款>Unofficial.ts`、官方 FAQ 檔與快速複習檔（有的話）、本次要整理的 BGG 討論串文字；登記只在 `unofficialRegistry.ts` 一處。改 BGG 討論畫面（篩選、卡片）：傳 `畫面改版.md` 第 10 節、`GameFaq.tsx`、`GameQa.tsx`、`gqa-filter.css`（兩個聊天室都改過，先 `Select-String -Pattern "PAGE_SIZE|SPLIT_META"` 確認版本）。
 - 做圖鑑／名詞圖片（新增一款的圖鑑、長按看圖、就地修改）：傳 `架構與資料庫.md` 第 15、18 節、`卡表與資源資料蒐集清單.md` 第 9 節、`連帶關係圖.md` 第 12 節，並請他傳 `galleries.ts`、`TermGallery.tsx`、`TermText.tsx`、`termImage.ts`、`termRegistry.ts`、`term-image.css`、該款快速複習資料檔；圖片放私有 bucket `term-images/<遊戲資料夾>/`，zip 不進 repo。
 - 規劃新功能、問「還有什麼沒做」、募資、APP、產品路線：傳 `未來目標.md`。
@@ -39,6 +47,7 @@ AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告�
 - `規則助手.md`：規則助手 RAG、搜尋函式、同義詞、FAQ 搜尋、詞庫與未命中分析、測試題庫、本機 OCR。
 - `快速複習.md`：快速複習／FAQ 的流程、格式、各款狀態（4.A 已 push、4.B 第十五次補入）、規則書內容類教訓、候選清單。
 - `未來目標.md`：所有未完成目標總清單（只增不刪）。`連帶關係圖.md`：改 A 影響 B。`畫面改版.md`：畫面改版決定。`生成後.md`：修改紀錄與 push 計數。衝突時以 `生成後.md` 為準。
+- 使用者手動維護的進度小檔（放 `src\data\`，不用上傳，做對應工作時才傳；使用者怕忘記，AI 開工前要提醒他更新）：`BGG file更新規則.md`（2026-11-30 內容：進行中＝卓越的羅倫佐、瘋狂鬼宅；Done＝星河交匯）、`BGG更新照片.md`（進行中＝空；完成＝瘋狂鬼宅、卓越的羅倫佐）、`BGG討論.md`（進行中＝旭日；完成＝聖域）。這三份各自指哪項工作、BGG 哪個區塊，AI 沒看過程式與流程〔未驗證，請問使用者〕。卡表與資源的工作清單是 `src\data\component\卡表與資源資料蒐集清單.md`。
 
 ## 1. 這是什麼
 - 公開給朋友瀏覽的桌遊收藏網站（頂端「玩桌遊」；標題用「玩桌遊｜BoardGame」；`bggName`、GitHub 專案名、資料夾 `D:\BoardGameResultAI` 沒改名）。約 106～111 款。長期目標：VIP 能查規則書（RAG，只根據檢索片段、附頁碼）；也要做成 APP。
@@ -55,6 +64,7 @@ AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告�
 - 已存 SQL（`BoardGameSQL/`）另有：`gathering_rating_status.sql`、`gathering_rating_summary.sql`（歷史聚會誰沒評分，已 push）、`join_gathering_gid.sql`、`join_gathering_before_gid.sql`（房間 id 化，還原用，`c61c9cf`）、`new_until.sql`（一行：`alter table public.board_games add column if not exists new_until timestamptz;`；是否已含在 `c61c9cf` 〔未驗證〕）；**尚未存**：`room_timers.sql`（房間計時器三段 SQL）、`new_override.sql`（要補請使用者執行 `select column_name, data_type, column_default from information_schema.columns where table_schema='public' and table_name='board_games' and column_name in ('new_override','new_until');` 貼回；不補也可以，欄位已在線上）；`gathering_room_code_remove.sql` 不需要存（房號已整個移除）。
 - 使用者習慣：先在 `http://localhost:5173/` 測再 push；截圖不對先問是 localhost 還是網站；曾回報「沒改到」其實是檔案沒存或放錯資料夾，所以給修改要附 `Select-String` 驗證。測試多半先跳過，不要追問。
 - 多聊天室分工：快速複習＋FAQ 在不同聊天室同時做（看版EV、奧丁的盛宴、啤酒先鋒由別聊天室做；煉金術士有兩個版本；天堂與啤酒、散櫻亂舞 新幕、大五月花號別聊天室已在 `a9690e7` push 過版本），別聊天室做、本聊天室沒有紀錄的款見 `快速複習.md` 4.C；都會改 `index.ts`（有 FAQ 時還有 `faqSearch.ts`、`GameFaq.tsx`／`unofficialRegistry.ts`）：只加自己那一行，不整檔覆蓋。使用者貼來的 `生成後.md`、`未來目標.md` 可能被別聊天室改過：先 diff，在他的版本上增補。
+- 〔2026-11-30 第二十九次〕`bggName清單.md` 依使用者截圖補了 `Love Letter`、`Mascarade`、`Guess Club`、`Lost Legacy` 四款；尚未做快速複習，是否為「僅供參考」不明〔未驗證〕。
 
 ### 2.2 已完成功能（結論；細節見 `架構與資料庫.md`、`規則助手.md`、`快速複習.md`、`畫面改版.md`）
 - 帳號：只用 Google 登入；歡迎視窗、暱稱、VIP 升級、聚會連結報到自動升 VIP（連結帶 `&openExternalBrowser=1`；連結狀態 ended／invalid 時清掉舊報到碼）；內建瀏覽器顯示說明與一次性深色提示；管理者頁尾已不再有「匯入 CSV」「登出」（匯入走管理中心，登出走玩家選單）。
@@ -76,6 +86,7 @@ AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告�
 - 開桌前快速複習：使用者說全部做完（款數以 `index.ts` 的 `REVIEWS` 為準〔未驗證〕）；官方 FAQ 9 款（`GameFaq.tsx`、`faqSearch.ts` 各 9 筆，2026-11-21 核對）；非官方 FAQ（BGG 討論）15 款（2026-11-21 核對筆數）＋蓋亞計畫（`f081521`，登記是否正確〔未驗證〕）；詳見 `快速複習.md`。
 - 俱樂部（我的統計／評分／心得／聚會、留言板、我的投稿、集點卡、本命桌遊）、集點與免費券（同月出席日 ≥4 次，月底剩的 1 點保留到下個月）、聚會流程、統計中心（玩家榜三分頁：參與數｜評分｜本命桌遊）、管理中心（上傳檔案四分頁、資源用量）、垃圾桶清理、深色模式（預設深色、玩家選單可切換）。
 - 規則助手：搜尋優先單頁、繁簡同搜、詞庫、通用同義詞表、VIP 每日 50 次、玩錯紀錄、官方＋非官方 FAQ（純前端）、搜尋未命中分析（v10）。
+- 第三批與全站圖示化（2026-11-30，皆已 push，手機實測〔未驗證〕；細節見 `畫面改版.md` 第 12 節、`架構與資料庫.md` 第 20、21 節）：新增聚會精靈依勾選的工具動態加設定步驟並寫入開桌草稿（含骰子）；建立今天的聚會後問是否進入房間；房間沒勾計數器就沒有玩家資源分頁、管理者標題列「＋」可新增尚未加入的工具；房間「今天的遊戲」改封面格子（點封面進桌、長按再開一桌、預設工具只存這支手機）、開桌自動帶入聚會成員；一般出席者被加進桌後點封面二選一（去評分／使用工具）；聚會視窗右上角歷史聚會圖示（俱樂部「我的聚會」入口只留管理者）；被加進桌的人打開聚會視窗直接看到封面；臨時專屬工具（`score_templates` 加 `use_count`／`last_used_at`／`is_temp`，每人每款最多 3 份、全站每款最多顯示 5 份，儲存與分享流程整併）；全站搜尋改放大鏡展開（`SearchToggle`）、排序改圖示面板（`SortButton`）、篩選改漏斗圖示；說明文字收進「!」；名詞長按 0.5 秒看圖。
 
 ### 2.3 尚未確認／待實測（使用者說以後再測，不要追問；完整清單在 `未來目標.md` 第 1 節）
 - 待使用者回答（問一次即可）：
@@ -112,14 +123,8 @@ AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告�
 
 ## 4. 待辦摘要（完整含狀態標記見 `未來目標.md`；一次一批）
 - 立刻：
-  - 現在的下一步（2026-11-30，第二十八次重生後）：①把第二十八次重生的 8 份 .md（`QUICKSTART.md`、`生成後.md`、`架構與資料庫.md`、`規則助手.md`、`快速複習.md`、`未來目標.md`、`連帶關係圖.md`、`畫面改版.md`）覆蓋專案根目錄，`git status` 確認、逐檔 add、中文 commit；**第 9 項的 4 個程式檔（`NewGatheringWizard.tsx`、`gameTable.ts`、`GameTable.tsx`、`ToolWorkspace.tsx`）也還沒 push**，與 .md 分開 commit 較清楚；push 成功後回報 `git log --oneline -3`（第 9 項那次 push 次數 +1，只動 .md 的不計次）；claude.ai 專案副本只重傳 `QUICKSTART.md`、`生成後.md` → ②第 9 項手機實測（使用者說測試最後一起做；清單見 `生成後.md` 3.1 ⑥）：新增聚會勾「資源計數器」「計分表」「骰子」後的精靈步驟與版面、建立後進房間按「開桌」→草稿與骰子是否帶入 → ③第一批剩下：「聚會」視窗（原則上不用動）、管理中心成員分頁內部、第 7 項其他說明文字 → ④第三批 10、11、14（最大，牽動資料庫、小工具、我的聚會搬移，要拆好幾批；第 11、14 項動工前先列建議預設值等「照建議」）→ ⑤〔AI 建議，使用者尚未選〕穿插：補名詞長按（`TermText.tsx`＋`term-image.css`）、旭日 Seppuku／Hostage 與凱美特 BGG 討論（候選清單在 `快速上手個個聊天室現況.txt`）→ ⑥兩支手機一起實測 → ⑦手機卡頓收尾、名詞長按階段②、小工具與聚會整合階段②。〔使用者最想要的長期目標：AI 桌遊助手用自然語言推薦與查規則，見 `未來目標.md` 3.15，做法未決定〕
-  - 〔以下為 2026-11-30 第二十七次重生版，已由上一條取代，原文留存〕現在的下一步（2026-11-30，第二十七次重生後）：①把第二十七次重生的 8 份 .md（`QUICKSTART.md`、`生成後.md`、`架構與資料庫.md`、`規則助手.md`、`快速複習.md`、`未來目標.md`、`連帶關係圖.md`、`畫面改版.md`）覆蓋專案根目錄，`git status` 確認、逐檔 add、中文 commit、push（只動 .md，不計次）；claude.ai 專案副本只重傳 `QUICKSTART.md`、`生成後.md` → ②第一批剩下：第 1 項其他頁（快速複習、規則助手、統計中心、我的統計、留言板、我的心得、管理中心、我的評分、聚會）搜尋與篩選改圖示並用 `ui-kit.css`，開工前先請 AI 列各頁清單與要傳的檔案、使用者確認；第 7 項其他說明文字 → ③第二批：12 骰子簡化、13 主畫面小工具拿掉「代入聚會參加者」（要傳 `DiceTray.tsx`、`DiceEditor.tsx`、`dice-tray.css`、`gameTable.ts`、`PlayersSetup.tsx`）→ ④第三批 9、10、11、14（最大，牽動資料庫、小工具、我的聚會搬移，要拆好幾批；第 11、14 項動工前先列建議預設值等「照建議」；第 8 項已確認：建立聚會後問是否進入房間）→ ⑤〔AI 建議，使用者尚未選〕穿插：補名詞長按（`TermText.tsx`＋`term-image.css`）、旭日 Seppuku／Hostage 與凱美特 BGG 討論（候選清單在 `快速上手個個聊天室現況.txt`）→ ⑥兩支手機一起實測（使用者說測試最後一起做；清單見 `生成後.md` 3.1 ⑥ 與 `畫面改版.md` 第 11 節）→ ⑦手機卡頓收尾、名詞長按階段②、小工具與聚會整合階段②。〔使用者最想要的長期目標：AI 桌遊助手用自然語言推薦與查規則，見 `未來目標.md` 3.15，做法未決定〕
-  - 〔以下為 2026-11-29 舊版，已由上一條取代，原文留存〕
-  - 現在的下一步（2026-11-29，第二十六次重生後）：①把第二十六次重生的 .md 覆蓋專案根目錄（含 `規則助手.md`、`快速複習.md`、`卡表與資源資料蒐集清單.md`、`BGG討論整理規則.md`，`bggName清單.md` 沒變），`git status` 確認、commit、push（只動 .md，不計次）；claude.ai 專案副本只重傳 `QUICKSTART.md`、`生成後.md`（`bggName清單.md` 沒變）；→ ②釐清 `galleries.ts`、`mansionsOfMadness.ts` 的 modified（`git --no-pager diff --stat --ignore-space-at-eol 這兩檔`，沒輸出＝換行假改動；有輸出再看內容、逐檔 add、commit、push）→ ③〔AI 建議，使用者尚未選〕補名詞長按（只改 `TermText.tsx`＋`term-image.css`），或旭日 Seppuku／Hostage 的 BGG 討論批次，或凱美特 BGG 討論，由使用者選 → ④兩支手機一起實測（首頁 Notion 式＋評分狀態＋圖示提示、小工具工作區、4b-1、旭日持有、計分表、規則分頁、聚會視窗、新增聚會 6 步、骰子庫、BGG 討論篩選；使用者說測試最後一起做）→ ⑤手機卡頓收尾、名詞長按階段②、小工具與聚會整合階段②（見 `生成後.md` 3.1）。〔使用者最想要的長期目標：AI 桌遊助手用自然語言推薦與查規則，見 `未來目標.md` 3.15，做法未決定〕
-  - 〔以下為 2026-11-28 舊版，已由上一條取代，原文留存〕
-  - 現在的下一步（2026-11-28，第二十五次重生後）：①把第二十五次重生的 .md 覆蓋專案根目錄、`git status` 確認、commit、push（只動 .md，不計次）；claude.ai 專案副本只重傳 `QUICKSTART.md`、`生成後.md`（`bggName清單.md` 沒變）→ ②兩支手機一起實測（首頁 Notion 式＋評分狀態＋圖示提示、小工具統一工作區、4b-1、旭日持有、計分表、規則分頁；使用者說測試最後一起做）→ ③決定下一批〔AI 建議，使用者尚未選〕：小工具與聚會整合階段②（聚會視窗改跳出視窗、遊戲桌改用工作區的 `PlayView`）／名詞長按階段②（管理者就地修改）／Notion 運算子（AI 不建議）→ ④查 `git ls-files | Select-String zip`：`lorenzo-term-images.zip`、`lorenzo-dev-images.zip` 依使用者決定不進倉庫，但 `39f7555` 標題寫「名詞圖片壓縮檔」，已進就移出並加進 `.gitignore` → ⑤`StatusLegend.tsx` 是否還在〔未驗證〕，沒人 import 才刪。
-  - 〔以下為 2026-11-27 舊版，已由上一條取代，原文留存〕- 現在的下一步（2026-11-27，第二十四次重生後）：①回報 push 結果（`git log --oneline -5`、`git status`）→ ②首頁 Notion 式與兩支手機實測（4b-1、旭日持有、計分表、規則分頁；使用者說測試最後一起做）→ ③決定下一批：Notion 運算子規則列〔AI 建議，使用者未選〕或名詞長按階段①（詭宅怪物唯讀試點，先請 AI 盤點、盤點前不動程式）→ ④「AI 回覆」字樣收尾（只剩 `SubmissionsAdmin.tsx`、`RulebookPage.tsx` 可能有「AI 回饋」，掃描用 `Get-ChildItem src -Recurse -File | Where-Object { $_.Extension -in '.ts','.tsx' } | Select-String -Pattern "AI回饋|AI 回饋"`）→ ⑤小工具與聚會整合（ChatGPT 提案，見第 5 節）。
-  - 〔以下為 2026-11-26 舊版，已由上一條取代，原文留存〕現在的下一步（2026-11-26，使用者說測試最後一起做）：①覆蓋 `useGameErrata.ts`、build、push（連同五份 .md）→ ②兩支手機實測 4b-1、旭日持有、計分表、規則分頁 → ③名詞截圖（先選 a／b／c，使用者已定只給 VIP 看，A1）→ ④`errataTag` 改「AI 回覆」收尾（使用者已回「好」，要傳 `useGameErrata.ts`）；⑤小工具與聚會整合、手機首頁與篩選改版：使用者已回覆四項（見第 5 節），剩類型 AND／OR 的預設值與切換鈕位置待問；最怪的畫面使用者說等改好再用；之後讓 AI 讀相關檔做盤點，盤點前不動程式。第二十三次重生的 .md 要覆蓋專案根目錄並 commit、push（只動 .md，不計次）；claude.ai 專案副本只重傳 `QUICKSTART.md`、`生成後.md`（`bggName清單.md` 沒變）。「玩錯・AI 沒紀錄時隱藏」已被規則分頁改版取代，不用再追。
+  - 現在的下一步（2026-11-30，第二十九次重生後）：①把第二十九次重生的檔案（`QUICKSTART.md`、`生成後.md`、`bggName清單.md`，以及各主文件貼入「併入段落」後的版本）覆蓋專案根目錄，`git status` 確認、逐檔 add、中文 commit、push；claude.ai 專案副本只重傳 `QUICKSTART.md`、`生成後.md`、`bggName清單.md` → ②決定 `Love Letter`、`Mascarade`、`Guess Club`、`Lost Legacy` 要不要做快速複習、是否僅供參考 → ③第一批剩下（選填）：成員篩選底部面板、選遊戲欄位統一、第 11 項「官方範本鈕／存成預設／清除預設」 → ④穿插：旭日 Seppuku／Hostage、凱美特 BGG 討論 → ⑤兩支手機一起實測（清單見 `生成後.md` ⑥）→ ⑥名詞長按階段②、小工具與聚會整合階段②、手機卡頓收尾。〔使用者最想要的長期目標：AI 桌遊助手用自然語言推薦與查規則，見 `未來目標.md` 3.15，做法未決定〕
+  - 較早記錄中仍未做的小項（第二十九次重生從舊「下一步」留存，已不可刪）：①`git ls-files | Select-String zip` 確認 `lorenzo-term-images.zip`、`lorenzo-dev-images.zip` 沒進倉庫（依使用者決定不進，但 `39f7555` 標題寫「名詞圖片壓縮檔」，已進就移出並加進 `.gitignore`）；②`StatusLegend.tsx` 是否還在〔未驗證〕，沒人 import 才刪；③`galleries.ts`、`mansionsOfMadness.ts` 顯示 modified 時先 `git --no-pager diff --stat --ignore-space-at-eol 這兩檔`，沒輸出＝換行假改動；④穿插的 BGG 討論候選（旭日 Seppuku／Hostage、凱美特）候選清單在 `快速上手個個聊天室現況.txt`。
   - 首頁 Notion 式還沒做：運算子規則列（= ≠ > < ≥ ≤）、測完後刪死檔（清單見 `架構與資料庫.md` 第 14 節）；名詞長按四階段尚未動工（第 15 節）；A0／A1／ChatGPT 提案等未完設計原文已搬到 `架構與資料庫.md` 第 16 節與 `生成後.md` 3.1。
   - 以下「2026-11-25 使用者新提出」那條多數已做（首頁留言板入口兩批、小工具深色補齊、計分表第三批、4a 已交付），保留文字當未完成項對照：留言板排序列升冪改圖示、手機版隱藏標題〔未決定〕、「玩錯・AI」隱藏、名詞截圖、「持有」類型、第四批 4b。
   - 2026-11-25 使用者新提出：①首頁再精簡與留言板入口搬家（使用者決定：最新桌遊討論區塊移除、小工具左邊新增「留言板」入口＋新增討論數字、聚會視窗拿掉留言板分頁；其餘〔AI 建議〕待「照建議」；分兩批，見 `生成後.md` 3.1 第 12 項）；②圖示優先、文字精簡原則（全站通用）；③小工具／計分表補深色配色；④「玩錯・AI」分頁沒有紀錄時不顯示（有新增權限者要不要保留〔未決定〕）；⑤名詞截圖（〔未決定〕，與「規則書 PDF 不公開」衝突，要先選 a／b／c，見 `生成後.md` 3.1 A1）；⑥計分表／資源計數器第三批（取自資源計數器、＋ 工具）與第四批（房間同步版）。順序〔AI 建議，使用者尚未回「照建議」〕：計分表測試 → 首頁留言板入口第一批 → 小工具深色補齊 → 第二批 → 第三批。
@@ -236,124 +241,11 @@ AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告�
 - 他會貼 ChatGPT 的建議與示意圖（假資料），要對照既有決定、標 `[不影響功能]`／`[改變入口位置]`／`[需要新功能或新資料]`。不要把 CSS 交給別的工具壓縮。
 - 容器被限流時不憑記憶寫檔：先交不需看格式的東西（詞庫清單、衝突清單），恢復後用 `view` 看已上傳的資料檔確認格式再寫；使用者上傳的檔案有時只列路徑，先用 `bash` 看 `/mnt/user-data/uploads/`，不要說沒收到（但也可能上傳資料夾是空的、檔案只在對話裡：這時只產生缺的新段落請使用者接在現有檔後面，並說明哪些內容無法重建）。專案檔案副本可能是舊版，合併前要使用者重傳目前版本。
 - 一次回覆要給檔案就一定呼叫 `present_files`，回覆文字點名檔名；改檔後重新覆蓋同一路徑並再 present 一次。
-- 通用教訓：
-  1. 檢查換行格式用 Python 讀位元組；用 Python 改交付檔時讀寫都要 `newline=''` 保持 CRLF，交付前檢查 `\r\n` 數量；`git diff --stat` 某檔大量變動先用 `--ignore-space-at-eol` 判斷是不是換行字元，仍大量增刪就是別聊天室的實質修改，不要 `git add`、刪行比加行多的檔要看內容、不確定就問、不要自己 `git restore`。
-  2. 先覆蓋新檔才 commit 時，核對每個交付檔是否在該次 commit；commit 前查已 push 的檔案有沒有 import 未提交的新檔；使用者重貼的檔案可能是舊版，用 `Select-String` 驗證「新字串存在」並涵蓋「該刪掉的」，括號要和檔案一致（`［］`與`〔〕`不同）。
-  3. 「讀取時算」的資料先查實際函式定義；大檔一次只交一個小功能；一次回覆塞太多檔案容易中途用完額度，交付後請他貼 `git status`。
-  4. Bilibili 這類第三方站封鎖雲端機房 IP；SQL Editor 整批執行後段出錯時前段也可能回滾；SQL Editor 沒有登入身分，`is_admin()` 會失敗，管理者函式要拆「內部核心＋管理者包裝」才能測。
-  5. `Select-String -Path` 不能直接遞迴，要 `Get-ChildItem src -Recurse -Include *.tsx | Select-String ...`；終端機會把長行切斷，判斷以檔案內容為準。
-  6. 深色覆蓋寫死色碼前先看實際 DOM；全站有 `h2`、`label` 等深色字規則，新視窗用自己的固定配色、選擇器帶範圍前綴；`--gm-*` 變數只在 `.game-modal.gm-v2` 內有效，新元件要給 fallback；`position: sticky` 加向上 `box-shadow` 會蓋住上方文字。
-  7. 改「刪除路徑」類函式時回頭檢查呼叫端（如 `gameCleanup.ts`）；改「刪掉功能」的檔案後一定要 build；「換掉 N 行」要把緊接的舊行一併列出（TS2451 重複宣告）；給「找這行換成這行」前先數清楚有幾處。
-  8. 驗證指令跑出「還在」時先確認檔案已存檔；驗證寫入類功能要實際觸發一次；試跑新流程時先看輸出能不能被下一步吃進去（AI 輸出不含 `｜` 格式會匯入 0 筆，所以匯出結尾附【輸出要求】）。
-  9. 新資料表要同步 `privacy.html`、刪帳號函式與垃圾桶清理，SQL 欄位假設先查 `information_schema.columns`；文件裡的外部上限數字標〔未驗證〕，要用時再查官方頁並標日期。
-  10. 專案裡的 `.md` 副本可能是舊版，改 `生成後.md` 前先看副本的更新次數與日期，對不上以使用者貼的 `git log` 為準。
-  11. 同一詞重搜會吃前端 `cache`，測搜尋要先 F5；規則助手改動要區分搜尋端與顯示端。
-  12. 新檔案放錯資料夾會造成 TS2307 連鎖錯誤：交付新檔後請使用者 `Get-ChildItem` 確認路徑，build 一次出現大量 `implicitly has an 'any'` 通常只是 import 找不到，先修最前面的 TS2307；全站覆蓋式樣式要確認是 `App.tsx` 最後一個 import。
-  13. 各聊天室的設計可能互相矛盾：合併時先查哪一版已 push，兩邊都標出來請使用者決定；交付新管理功能時若沒看過 `AdminPanel.tsx`，先放頁尾獨立元件；`GameQa.tsx` 這類 AI 沒看過的檔案不要憑空改。
-  14. 規則書內容類教訓與合作交付教訓（來源標註、文件矛盾、檔名不等於內容、FAQ 出處、同款兩聊天室、詞庫清單、限流、回報數量用腳本數、`present_files` 沒收到、幫忙 push 等）全部在 `快速複習.md` 第 3 節。
-  15. 文件合併重生時要核對 `快速複習.md` 4.A 有沒有漏款（第十五次發現姬路城、沙丘、布拉格、阿亞爾只在 `生成後.md` 3.3 有紀錄，已補進 4.B.1）。
-  16. 合併重生逾期（更新次數超過 3）時，下次開工先做重生，不要再疊增補；重生前不要把更新次數歸零。第十六次重生一次清掉逐款待辦與流水帳（所有款都已 push），保留各款待回答清單。第十七次重生也是逾期（更新次數 4）才做；第十八次在更新次數剛滿 3 時就做，並先 push 完爬梯子那批再重生；第十九次又逾期（更新次數 5）才做；第二十次在更新次數剛滿 3 時就做，使用者先要求更新 `生成後.md`、再要求重生。
-  17. 使用者描述與截圖對不上時，先說出截圖看到的數字並請他再截圖確認，不要照敘述找原因；程式用字（「已過期」）可能和使用者說的（「已到期」）不同，先請他貼原文再搜；沒有實測資料時不要連續猜卡頓原因，請他用 Chrome Performance（CPU 6x slowdown、手機寬度）錄製並截最長的 Long task。
-  18. 改資料庫函式前先請使用者匯出線上定義並存成備份檔；驗證「要有資料才看得到」的規則用 `do $$ ... raise exception ... $$` 回滾測試、不留假資料；改完用前後快照比對所有人的數字；SQL 要貼到 Supabase SQL Editor，不是 PowerShell。
-  19. 搜尋指令別用 `-Include *.ts`（訊息格式會吃掉星號），改用 `Get-ChildItem src -Recurse -File | Where-Object { $_.Extension -in '.ts','.tsx' } | Select-String ...`；搜「join=」會誤中 `strokeLinejoin=`；刪按鈕時連只給它用的函式一起刪（TS6133），刪頁尾入口前確認別處有同功能入口；React hook 要放在元件提前 return 之前；「看過就消失」的規則存在瀏覽器（`seenNew`），改成強制顯示要明確繞過；給 `git add` 前先確認實際路徑（`LoyaltyAdmin.tsx` 在 `src\`）。
-  20. 2020 年以後的表情符號（如 🪜）舊系統會顯示方框，圖示優先用自畫 SVG 或 2016 年前就有的符號；新視窗樣式用 `.gt-root.gt-root` 疊兩個 class 提高權重，避免被深色模式覆蓋；兩個視窗接力開啟時先關前一個、稍等（約 0.35 秒）再開下一個，避免同時改瀏覽紀錄。
-  21. 榜單兩個數字不一致時，先數各自的來源（已玩標記、`game_ratings`、`ranking_engine` 整數條件），不要假設都來自評分表；管理者的分數從 CSV 的 Ranking engine 換算（排名 ≤50 給 9 分、≤65 給 8 分），不在 `game_ratings`；Ranking engine 有小數（如 50.5）會被榜單排除。
-  22. 手指長按後直接滑動的手勢，按鈕要設 `touch-action: none`，否則瀏覽器會搶去當捲動；長按與短按、右鍵要分開判斷（長按前移動超過約 10px 視為捲動、不算長按）。同一檔連做兩批時，後一批交付整檔並包含前一批，使用者只要覆蓋一次，但 build 與實測要分開記錄，不要因為整檔覆蓋就當成都驗證過；匯出名稱或路徑是猜的新 import（如 `GameTools.tsx` 的 `supabase`）要提醒 build 若出現 TS2305／TS2307 就是它。
-  23. 整批拿掉已 push 的功能：請使用者先 `git restore` 丟掉未提交半成品，再 `git revert --no-commit <commit>` 還原進暫存區，build 通過後一次 commit／push；資料庫端等網站部署完才 drop（順序＝觸發器 → 函式 → 表 → 欄位），先前端、後資料庫，drop 後用查詢確認 0 列；給 `git add` 的路徑要先對照實際檔案位置（`join-by-code.css` 在 `src\styles\`，曾寫錯）。大功能在 push 前先確認去留（這次房號 push 後又移除）。
-  24. 新增 npm 套件的批次，commit 要同時 add `package.json` 與 `package-lock.json`，TypeScript 專案可能還要裝 `@types/...`，容器沒網路只能給指令；使用者抱怨某操作要捲到最下面時，優先把區塊搬到上方並重編號，不在兩處放重複按鈕；搬大段 JSX 用 Python 整檔處理並檢查 CRLF 與括號邊界，交付整檔時要把使用者先前手動加的改動一併包進去，避免覆蓋；使用者看到方案後常重新想整體方向，別的 AI 的規格寫「已確認」也要找使用者原話；新容器 `bash` 不吃 `cp /路徑/{a,b}` 大括號展開。
-25. 給「找這一行、換成這幾行」時，若新內容的最後一行就是原本那一行（新段落貼在它前面），要明講「原本那行不要留」，並給驗證指令 `Select-String -Pattern "函式名"` 確認只剩 1 行；這次 `deleteGathering` 被留了兩行造成 TS1005 `'}' expected`，診斷法＝用 `Select-String` 數各函式宣告出現幾次。
-26. PowerShell `Get-Content` 顯示中文變成 `??` 常只是終端機編碼；用 `Get-Content 檔 -Encoding UTF8` 確認，build 通過、網頁中文正常就沒事。
-27. 管理者函式拆「內部核心（revoke 前端）＋管理者包裝」才能在 SQL Editor 測；plpgsql 回傳欄位用 `out_` 前綴避免和表欄位同名；批次摘要函式用 `cross join lateral` 呼叫逐場核心函式；新資料庫函式存檔可用 PowerShell here-string（`@' ... '@ | Set-Content -Encoding UTF8`），建立後用 `Get-ChildItem` 看 Length 不是 0。
-28. 同一天可能有 2～3 場聚會、玩家可能參加多場：集點以日期為單位（`loyalty_day_status` 用 `group by gathered_on`），房間功能一律改用聚會 id。
-29. 盤點階段先用「只讀」查詢（欄位、政策、函式定義、全專案搜尋）再列風險與預設值，一次只請使用者貼一段。
-30. 改資料庫函式的回傳型別：先貼出線上定義與 `select proacl from pg_proc where proname = '函式名';` 記下原權限，備份舊版成 `xxx_before_xxx.sql`，`drop function if exists` 再 `create`，並重新 `revoke`／`grant`；順序＝先改資料庫、再部署前端；改完用同一句 `proacl` 查詢驗證。函式參數型別不確定時用 `select oid::regprocedure from pg_proc where proname in (...);` 查實際簽名，不要憑印象（`is_admin_user` 是 `(uuid)`）。
-31. 入口位置要照使用者已決定的做，不要自己統一放一處（這次 AI 把卡片放在俱樂部給所有人看，被問「為什麼非管理者的入口不是在聚會裡面」才改回）；做完先對照決定再交付。
-32. 新元件若需要的現有 hook 是 AI 沒看過的檔（如 `useMyGatherings.ts`），改在元件內直接呼叫已知定義的 RPC，不要猜 hook 欄位；新視窗要同時給淺色與深色配色。
-33. 兩個視窗接力（房間視窗按評分 → 評分視窗）：先關前一個、`setTimeout` 約 350 ms 再開下一個，並在元件卸載時清掉計時器。
-34. 使用者說要離開、請 AI 幫忙 push：AI 不能執行，直接給一整段可貼進 PowerShell 的 `git add（指定檔）→ commit（中文）→ push → git log --oneline -3`，並提醒不要 add `生成後.md`。
-35. Supabase SQL Editor 一次只顯示「最後一段查詢」的結果：驗證用的多段查詢要拆開一段一段跑，或每次只給一段。
-36. 玩家 id 不在 `get_gathering_detail` 的回傳裡：要在房間裡用 user id 做功能（順序、剩餘時間）必須新增唯讀函式（`get_room_players`），名稱隱藏規則照既有函式逐字照抄，先請使用者貼線上定義再寫，不要憑印象。
-37. 使用者問「某選項是什麼意思」時，先用具體情境講清楚再請他選；他回「照建議」前不要預設他懂 A／C 的差別。
-38. 容器被限流時不要憑記憶重寫 .md：先給「找這段、換成這段」的更新，恢復後用腳本在使用者上傳的目前版本上增補（保留 CRLF）；專案副本與使用者上傳的 `生成後.md` 可能版本不同，先比對。
-39. 容器有 `tsc`（沒有 React／Supabase 型別），交付前可複製到暫存資料夾用 `--noEmit` 檢查語法與未使用變數，過濾掉 TS2307、TS7006、TS7026 這類缺型別的雜訊；仍要使用者跑 `npm.cmd run build`。使用者上傳的 `GameTools.tsx` 是 LF（`QUICKSTART.md` 寫 CRLF 的檔案不一定如此，先用 Python 數 `\r\n`），git 的 LF→CRLF 警告可忽略。
-40. 新增依賴「是不是 VIP」的前端功能，沒有現成 hook 時，用 `supabase.rpc('is_vip')` 與 `rpc('is_admin')` 兩個一起問（任一為 true）。確認視窗找不到 `askConfirm` 的路徑時，用「按第二次確定、3 秒後還原」的兩段式按鈕。手機自訂數字鍵盤的原因：iPhone 數字鍵盤沒有 Enter／下一個鍵（AI 所知）。
-41. 使用者提到新想法時，若可能和既有決定衝突（例如規則書 PDF 不公開 vs 公開頁面放規則書截圖），先講衝突與選項再動工。
-42. 不要把 `git add`、`commit`、`push` 串成一段指令：`git add` 的路徑有一個不存在，整串會失敗，commit 與 push 都沒發生（這次 `room_timers.sql` 沒有副檔名造成）；先 add、看 `git status`，再 commit、push，最後用 `git log --oneline -3` 確認 `(HEAD -> master, origin/master)`。使用者貼的 status 檔案消失，不代表被丟掉，也可能已 commit，先看 `git log`。
-43. 使用者存 SQL 檔時可能沒有副檔名（`room_timers`）：給 `Rename-Item` 之後請他貼 `Get-ChildItem` 確認，再 add。
-44. 改 `admin_delete_member` 這類函式：先請使用者貼 `pg_get_functiondef` 與 `proacl`、備份成 `xxx_before_xxx.sql`；型別不變用 `create or replace`，不需重新 `revoke`／`grant`；刪帳號清除計時器這類「多人共用資料」，整列刪除比從陣列拿掉一個人安全（拿掉會讓 `current_index` 位移）。
-45. SQL 分段執行、函式簽名變了：先 `drop function if exists 舊簽名` 再建新的；同一段重跑會因新函式已存在報 42723（不是壞掉），所以新函式一律寫 `create or replace`；驗證用 `pg_get_function_identity_arguments(oid)` 看參數、`position('v_tool' in pg_get_functiondef(oid)) > 0` 確認函式內容、`proacl` 確認沒有 anon。
-46. 電腦版（如 Windows 10）不認 2020 年以後（Emoji 13+）的符號會顯示方框，連 Emoji 12 也可能壞；內建圖示一律用 Emoji 11 以前，看使用者截圖數方框位置對照清單就能找出是哪幾個；使用者自己貼的新圖示無法防，只在旁邊註明。
-47. 使用者貼來的資源／規則整理（尤其別的 AI 或搜尋摘要）若只是「常見例子」，要做成不綁遊戲的通用版，遊戲專屬的等使用者傳規則書；AI 第一次把它做成依遊戲分組，被使用者糾正，之後先問清是「遊戲專屬」還是「通用」。
-48. 使用者上傳的 `*_1.tsx` 是複本：覆蓋時用原檔名、不 add；整檔交付前先用 `view` 讀完整檔（含被截斷的中段），不要靠前一版的記憶；整檔交付要把使用者先前手動改過的地方（如 `g.label`）一併包進去。
-49. 提前 return 之後，後面同條件的判斷會觸發 TS2367（`status === 'loading'` 已 return 了還有一行「讀取中」）；交付含「提前 return」的修改要自查後面有沒有同條件判斷。使用者說某勾選或畫面「看不懂」時，改成「選填、有資料才出現」；跳過過渡畫面要連「返回」走向一起處理，否則返回會回到空頁（`onExit` prop）。
-50. 容器被限流時，使用者要求更新 .md 做不到：先給「找這段、換成這段」的增補文字，恢復後用腳本在使用者上傳的目前版本上增補（保留 CRLF；`規則助手.md` 是 LF）；上傳的 .md 與專案副本可能版本不同，先比對；重生時被搬走的內容用腳本原樣複製，不要憑印象改寫。
-51. 每次 commit 前先看 `git status`，確認該批檔案都在 staged（計分表第二批的 `score-sheet.css` 曾漏 add）；做「移除某功能」時先 `Select-String` 查引用再 `git rm`，build 看 TS6133；型別宣告裡沒人解構的選填屬性不會報錯，可保留。開「直接開某個子畫面」的入口要設齊跳轉狀態，返回規則加在 `MyList` 的 `leaveView`。
-52. 使用者提新流程時先查現有程式再回答（這次讀 `RoomTimer.tsx` 才說清楚計時器顯示與按鈕）；使用者分不清兩個按鈕（暫停 vs 結束回合）時，改善方向包含畫面上的簡短說明；小 UI 想法（外觀兩選項）若只動一個檔，可順便做，但先講清楚邊界情況。
-53. 文件裡「尚未 commit／push」的狀態會過時：使用者回「下一步」時先請他貼 `git status` 與 `git log --oneline -5` 再下結論（4a 其實已 push 為 `1ac4b72`，文件還寫未 commit）。
-54. 沒拿到型別檔就不要動工；本機存檔（`localStorage`）結構新增欄位時 `loadStore` 要用 `?? 預設值` 補舊資料；中型檔（`GameTable.tsx`、`gameTable.ts`、`GameTools.tsx`）可直接交完整檔（以使用者上傳的目前版本為底），大檔仍用唯一錨點。小工具「＋」選單清單寫死在 `GameTools.tsx`，加浮動工具要改那份清單與浮動模式畫面。
-55. 交付新 CSS 檔要講清楚誰 import 它；`Select-String` 預期行數前後不一致時以實際輸出為準。聊天室可能在額度用完時中斷、最後一則回覆沒送出：接手先請使用者貼 `git status` 並確認哪些檔已放進專案。
-56. 貼驗證結果時欄位可能被截掉（`proacl` 曾被截）；寫入函式的 SQL 要立刻存進 `BoardGameSQL\`；Realtime 更新事件沒改的長欄位（jsonb）可能不再傳，前端收到更新要「合併」不要整列取代。
-57. 使用者要求「沒紀錄就隱藏某分頁」時先讀程式確認現況（`GameQa.tsx` 的 `showErrata` 本來就只限 VIP／管理者，照原決定改了不會有變化）；先講清楚並給選項，使用者才重新提出完整設計。使用者說「分頁」時可能同時指入口卡片、彈窗內分頁、投稿鈕位置，先複述一次再動工。改名類修改（「AI 回饋」→「我的AI回覆」）要全專案掃字串（`privacy.html`、規則助手、我的投稿、管理端）。刪帳號相關的 `privacy.html` 說明要先查外鍵（`pg_constraint`），`on delete set null` 不能寫成「一併刪除」。
-58. 多個聊天室改同一個檔（尤其 `App.tsx`）：AI 不可用自己上次輸出的檔當底；使用者說「用現在最新版」時仍要請他重傳電腦上現在那份；覆蓋前先 `git log --oneline -5 -- 檔名`。2026-11-28 `e6f1092` 就是用舊底版 `App.tsx` 蓋掉別聊天室 `0a60444` 的 Notion 式工具列；修法＝只還原單檔：`git --no-pager show <好的commit>:src/App.tsx | Select-String 關鍵字` 驗證，再 `git checkout <好的commit> -- src/App.tsx`、build、看畫面、commit、push（`b4fa2ed`）。`生成後.md` 也可能有兩條版本鏈，使用者貼來的版本優先。
-59. 檢查型別時先確認 `tsc` 真的跑完：新版 `tsc` 不接受 `--moduleResolution node`（TS5108 只印一行就結束，再被 `grep` 過濾會像「零錯誤」）；改用 `--module esnext --moduleResolution bundler`；沒有 React 型別時 `key`、TS2307、CSS import 是雜訊，只看 TS6133、語法錯誤與未定義名稱。build 紅燈先看 `git status`：別聊天室未 commit 的檔案（`TermText.tsx`、`termImage.ts`、`termRegistry.ts`）會造成找不到模組，不是本聊天室改的；commit 一律逐一列檔案路徑，不用 `git add .`。
-60. 刪死檔前先用 `Select-String` 看「每一行是什麼」（只看行號分不出命中哪個名字）；`listColumns.ts` 看似死檔其實 `App.tsx` 在用；PowerShell 輸出被分頁器或寬度截斷時，用 `| Out-File 檔名.txt -Encoding UTF8` 再 `Get-Content`，用完刪掉暫存檔、不要 add。
-61. 瀏覽器原生 `title` 提示是白底，自製提示是黑底，同時存在會不一致；做自製提示時順手檢查同一按鈕有沒有 `title`。把篩選從篩選面板搬到屬性面板時，要同步 `filterCount`（圖示徽章）的扣除項與 `FilterDrawer` 的 props。
-62. 使用者問「下一批」：先請他貼上一批的 build 與 `git log` 結果；`git status` 顯示 `生成後.md` modified 時多半是別聊天室改過，先請他上傳電腦上那份再增補；容器被限流時不憑記憶改檔，先給只讀指令請他貼結果。
+- 通用教訓 1～86 項與第 7 節技術陷阱 1～32 項已搬到 `QUICKSTART_教訓與陷阱.md`（動手改程式、改 .md、改資料庫前請使用者傳它）。
 
-63. 兩個聊天室改過同一個整檔（`GameFaq.tsx`）：先請使用者跑 `Select-String -Pattern "只有某一版才有的字"` 確認電腦上現在是哪一版，以已 push 或使用者說的那版為準，另一版作廢並在文件裡明說；不要憑印象覆蓋。
-64. `git status` 顯示某檔 modified、但 commit 訊息說已含它：先跑 `git --no-pager diff --stat --ignore-space-at-eol 檔名`，沒輸出＝換行假改動；使用者貼的 `git log` 最上面有 `(HEAD -> master, origin/master)` 就是已 push，不要再叫他 push。
-65. 重生時使用者上傳的 .md 在 `/mnt/user-data/uploads/`，專案副本在 `/mnt/project/`，兩邊版本可能不同：用 Python 以 `encoding='utf-8'` 讀（`head -c` 會切斷中文造成輸出失敗），用腳本在現有檔案上增補並對每個錨點加斷言，不整檔重寫。
-66. 使用者說「測試都沒有問題」只能解除他提到的項目（這次是羅倫佐與詭宅圖鑑）的〔未驗證〕，其他批次仍標〔未驗證〕；沒貼 build 輸出就不要寫「build 通過」。
-67. 新畫面一律引用 `ui-kit.css` 與共用元件（`WantTip`、`SectionHelp`、`FilterSheet`），不要每檔自己寫一套；新視窗先對照 `架構與資料庫.md` 第 19 節的層級表；改共用 CSS（`filter-sheet.css`、`home-toolbar.css`）會同時影響首頁與 BGG 討論篩選面板。要把舊面板關掉時用 `{false && ...}` 暫關、確認沒問題後再刪，並在文件寫明殘留。
-68. 使用者貼終端機結果時輸出可能沒貼過來（只貼了指令）：請他再跑一次並存成檔案（`Out-File 檔名 -Encoding UTF8`）再貼；懷疑卡頓但無法錄影時先量資料大小：`Get-ChildItem src\data\faq -Recurse -File | Sort-Object Length -Descending | Select-Object -First 8 Name, Length | Out-File faq-size.txt -Encoding UTF8`，用完刪掉暫存檔、不要 add；CSS `content-visibility: auto` 加 `contain-intrinsic-size` 是零風險的第一步。
-69. 輸入框要能「清空再重打」：欄位內部用字串草稿，輸入中允許空白、離開欄位才補回合法值，不要每次輸入都立刻夾回最小值（骰子顆數、骰面數量曾因此無法刪掉 21 前的 1）。
-70. Supabase Storage 圖片上傳驗證：用 `select count(*) from storage.objects where bucket_id='term-images' and name like '遊戲資料夾/%'` 數檔案並確認最外層（不含 `/`）為 0；常見錯誤＝檔案放最外層、多一層資料夾、少幾張。圖鑑沒圖的項目也要列進圖鑑（縮圖寫「無圖」），拿掉快速複習重複區塊時不能讓內容消失；效果文字自譯一律標「自譯待核對」。
-71. 第 1 項「全站圖示風格統一」與第 7 項「說明收進 !」是長期原則：每改一頁就用 `ui-kit.css`，一次一頁；使用者說「分批」後先列共用樣式規格、使用者確認再傳檔改程式。
-72. 容器可能被限流（`Container rate limit reached`）：限流時不憑記憶改檔，先交「打算怎麼改」的清單，恢復後再用 `bash` 讀檔；容器的 `sh` 不吃 `cp /路徑/{a,b}` 大括號展開，改用 `for` 迴圈；用 Python 在 CRLF 檔上改時，取代用的新舊字串都要把 `\n` 換成 `\r\n`，附加到 LF 檔（`ui-kit.css`）的內容不要帶 CRLF（會混用）。
-73. 全站搜尋框放大鏡走 CSS（`ui-search`）比逐檔插 SVG 安全：只加 class、不動外層結構；不確定舊 CSS 會不會蓋過時，用 `:root input.ui-search.ui-search` 提高強度並標〔未驗證〕。
-74. 型別檢查：複製要改的檔到暫存資料夾，用 `tsc --noEmit --jsx preserve --strict --noUnusedLocals --module esnext --moduleResolution bundler`，缺型別的雜訊（TS2307、TS7006…）濾掉，只看 TS6133 與語法錯誤；這不能取代使用者跑 `npm.cmd run build`。
-75. 使用者上傳的檔案若只列路徑、內容沒進對話，先用 `bash` 以 Python 讀（輸出非 UTF-8 時用 Python 解碼、不要 `head -c` 切中文），搜尋 emoji、`title=`、`aria-label` 找要改的控制項；交付時用 Python 在原檔上做唯一錨點取代並保留 CRLF，每個錨點加斷言。使用者貼來的 build 輸出常不標是哪一批：記錄時寫明「AI 依時序判斷」並標〔未驗證〕。
-
-## 7. 技術提醒與陷阱（去重）
-1. plpgsql 函式建立成功不代表能執行；欄位名稱先查 `information_schema.columns`；`player_profiles` 主鍵是 `id`；搜尋失敗排查＝F12 Console／Network Response。
-2. `search_rulebook_chunks` 已改過十次（現行 v10：`(p_bgg_name, p_query, p_alt default null)`），改前先匯出線上定義；回傳型別或參數變了先 `drop function if exists` 再 `create`，並重新 `revoke`／`grant`。
-3. 新增以 `bgg_name` 為鍵的表要同步垃圾桶清理（`cleanupGameData`）、通則（RLS、`revoke`、anon 無權限）、刪帳號 `admin_delete_member`、`privacy.html`。
-4. 新增待審類型要同步 `admin_pending_count()`、`PENDING_CHANGED_EVENT`、`privacy.html`；統計函式要排除 `reference_only`。
-5. `gathering_games` 對已移除列 insert 會撞主鍵；改 `loyalty_day_status` 不要加 `removed_at is null`。
-6. 管理者判斷用 `is_admin()`；新函式用 `is_admin() or is_vip()`。
-7. 兩個各自呼叫 `useBackClose` 的視窗同時開關疑似多退歷史；流程設計成一次只開一層；`FullScreenPage` 要讓父層一直掛著用 `open` 控制；同一抽屜切 `view` 時要先關再開（`backPaused`）。
-8. 提示氣泡 `createPortal` 到 `document.body`；頂端列不可加 `backdrop-filter`／`transform`／`filter`。
-9. `useSession` 只有 `SIGNED_OUT` 才接受 `null`；TS6133 是 build 錯誤。
-10. `NotePointsFields` 展開狀態只在掛載時決定，切換資料來源用 `key`。
-11. 新增篩選條件要同步 `activeFilterCount`、`clearFilters`、`filteredGames`、`missingDataCount`、`filterStorage.ts`、`App.tsx`；刪 CSS class 前掃 `.tsx`／`.ts` 並搜 `${` 動態拼接。
-12. 樣式：`vip.css` 最後載入（`App.css` 內）；選擇器對準實際 DOM；`ra-large.css` 用 `body` 前綴；手機抽屜停在 `--nav-h` 上方；`dark-theme*.css` 以 `:root[data-theme="dark"]` 開頭並在 `App.tsx` 最後依序 import，`fonts.css` 要是最後一個；`askConfirm` 的 `ac-box`／`ac-input`／`ac-cancel` class 是深色規則的錨點。
-13. 手動加入玩家確認流程前端：`TodayRatingFlow.tsx` 完成畫面呼叫 `confirm_my_attendance`、事件 `boardgame-attendance-confirmed`；`useTodayTask.ts`、`LoyaltyCard.tsx`、`MyList.tsx` 的 `ClubPointsCard` 配合。
-14. 前端 `upsert` 會先跑 BEFORE INSERT 觸發器；評分完整會自動標已玩，不可用「次數 0」判斷孤兒已玩；新觸發器不得因評分或紀錄變動減少已玩次數。
-15. 點數資料來源＝`loyalty_qualified_days`；新增刪除路徑前確認 `bk_loyalty_keep_*` 有涵蓋。
-16. `GameCard` 是 `memo`：新增影響顯示的 props 要同步比較函式。
-17. 「從子畫面跳寫作畫面、返回回原視窗」：記回程旗標（`recordReturn`、`fromBoard`、`fromGatherings`），`leaveView` 最前面判斷。
-18. Edge Function 原始碼放 `supabase/functions/`，不要放 `src\`（Deno 檔會讓 build 失敗）。
-19. 刪死檔前先 `Select-String` 掃引用；使用者描述「某流程怪怪的」先分清入口與旗標，同流程多入口抽成共用元件。
-20. 雲端 AI／募資：使用者回覆前不寫程式。
-21. 規則助手／OCR／FAQ／快速複習相關陷阱：見 `規則助手.md`、`快速複習.md`。
-22. 新視窗掛到 `document.body`（`createPortal`）時層級要高過 `.modal-backdrop`（1220）：QR Code 視窗用 1230；視窗內白底黑碼要固定色（深色模式也得能掃），選擇器帶 `.qrd-backdrop` 前綴。
-23. 房間視窗與計時器：`RoomDialog` 掛 `document.body`、層級 1230（與 QR 視窗同層，不會同時開）；`room_timers` 存玩家 id（`order_user_ids`、`remaining`），刪帳號 `admin_delete_member` 要清（待做）；Realtime 只在開房間視窗時連線，鎖屏或切走後回到網頁要重讀狀態；計時以伺服器 `now()` 為準、手機用本地時鐘顯示。
-
-24. 計分表與資源計數器：`score_templates`（`owner_id` 外鍵 cascade，刪帳號不用改 `admin_delete_member`）、三個函式只有 authenticated 可執行；`save_score_template` 現為 7 參數（改簽名先 `drop` 舊的）；已儲存範本的數字存 `boardgame-sheet-run|範本id`；圖示一律 Emoji 11 以前；手機用自訂數字鍵盤。細節見 `架構與資料庫.md` 第 12 節與 `連帶關係圖.md` 第 9 節。
-25. 遊戲桌 4a：桌子資料只存瀏覽器（結構照「一場聚會多桌」），`GameTable` 掛在 `RoomDialog`（`document.body`、層級 1230）內、只有管理者看得到；4b 要新增桌表、玩家格表（存玩家 id）、Realtime，`admin_delete_member` 以外鍵 cascade 為準、`privacy.html` 補一句，計時器順序改玩家格要改資料庫；離場放聚會層級（欄位未定），動 `gathering_attendees` 前先貼線上定義。「＋ 工具」浮動視窗層級 2000／選單 2100，在小工具視窗之上。
-26. 遊戲桌 4b-1：桌子資料在 `game_tables`、`game_table_players`、`game_table_values`（Realtime、前端只讀、寫入走 7 個 `game_table_*` 函式）；`useRoomTables`（`gameTableSync.ts`）合併更新；`game_table_players.user_id` 是 `on delete set null`；`localStorage` 鍵 `boardgame-room-local|<聚會id>`（骰子、離場、設定草稿）；離場欄位、計時器順序、自動關桌未做。細節見 `架構與資料庫.md` 第 13 節與 `連帶關係圖.md` 第 9 節。
- 
-27. 小工具統一工作區：連動以資源「名稱」對應，改名稱會變「資源已不存在」；`GameTable.tsx` 仍用自己的 `linkedResource`，不是 `PlayView`；`GameTools.tsx` 的 `ToolsButton` 不可加 `title`；每加一個小工具要同步 `toolWorkspace.ts` 的 `WS_INFO`、九格與 `kindOfView`。細節見 `架構與資料庫.md` 第 17 節。
-28. 首頁圖示列：每顆按鈕要有 `aria-label`（名字提示靠它）、不可放 `title`；屬性面板的篩選（評分狀態）要同步 `HomeToolbar` props 與 `App.tsx` 的 `filterCount`；`display-control.css` 因 `FilterTags` 在用不可整檔刪；`listColumns.ts` 有人用不可刪。
-29. 圖鑑：圖片放私有 bucket `term-images/<遊戲資料夾>/`（檔案直接放資料夾、檔名＝名詞編號、不要多一層或放最外層；上傳後用 `storage.objects` 的 `count(*)` 核對）；新增一款要同步資料檔、`*Terms.ts`、`galleries.ts` 登記（`bggName` 完全一致）與快速複習資料檔拿掉重複區塊；讀取政策 `term images vip read` 的 SQL 尚未存檔；`.zip` 不進 repo。
-30. `quickReview/index.ts` 是動態 import 對照表：新增一款快速複習要在對照表加一行；`React.lazy` 的元件各包 `Suspense`、不要包整個畫面；`const` 宣告順序注意 TDZ。
-31. 第一批畫面統一：`ErrataBody.tsx` 的 `title`、`footer` 是選填（管理中心也用它，沒傳＝舊行為）；`WantTip` 長按 0.45 秒可能與手機系統選字放大鏡打架〔未驗證〕，要設 `user-select: none`、`-webkit-touch-callout: none` 時先確認不影響複製；`GameQa.tsx` 殘留 `{false && ...}` 舊面板與 `.gqa-fpanel`、`.gqa-chips` CSS 待刪。
 ## 8. 文件維護規則
 - 每次 push（使用者回報成功）→ push 次數 +1；滿 2 → 更新 `生成後.md`（更新次數 +1）；更新次數滿 3 → 合併重生本檔與拆出的三份主文件並重置 `生成後.md`。重新產生那次與只動 `.md` 的 push 不計次；一次 push 帶兩個 commit 只算 1 次。`未來目標.md`、`連帶關係圖.md` 獨立維護，重新產生前先逐節對照 `未來目標.md`。
-- 最近一次重新產生：2026-11-30（第二十八次，合併重生；更新次數滿 3 後由使用者要求「更新檔案」）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目（⓪f 剩第 1 項「聚會」視窗與成員分頁內部、第 7 項其他說明文字、第三批 10、11、14；⓪ ⓪b ⓪c ⓪d ⓪e ⑤ ⑥ ④ A B C），3.2 教訓併入本檔第 6 節 72～75 項，3.3 只留索引；第 1 項續與第二批併入 `畫面改版.md` 第 11 節、`架構與資料庫.md` 第 20 節、`連帶關係圖.md` 第 15 節；第三批第 8、9 項併入 `畫面改版.md` 第 12 節、`架構與資料庫.md` 第 20 節（`連帶關係圖.md` 第 14 節原已有）；`未來目標.md` 更新 2.1 進度與第 12 節；`規則助手.md`、`快速複習.md` 只加附記；`bggName清單.md`、`卡表與資源資料蒐集清單.md`、`BGG討論整理規則.md` 沒收到、沒有動。AI 沒讀過各程式檔，只依 `生成後.md` 與使用者貼的 build 輸出整理，標〔未驗證〕；`生成後.md` 以使用者上傳的版本為準，與電腦上那份有出入時請先 diff。
-- 更早：最近一次重新產生：2026-11-30（第二十七次，合併重生；更新次數滿 3 後由使用者要求）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目（⓪f 剩第 1 項其他頁、第二批、第三批，⓪ ⓪b ⓪c ⓪d ⓪e ⑤ ⑥ ④ A B C），3.2 教訓併入本檔第 6 節 67～71 項與第 7 節 31 項，3.3 只留索引；第一批畫面統一併入 `畫面改版.md` 第 11 節、`架構與資料庫.md` 第 19 節、`連帶關係圖.md` 第 13 節；`未來目標.md` 更新 2.1 手機截圖回饋進度與第 12 節；`規則助手.md`、`快速複習.md` 只加附記（含凱美特／旭日 BGG 討論候選指向 `快速上手個個聊天室現況.txt`）；`bggName清單.md`、`卡表與資源資料蒐集清單.md`、`BGG討論整理規則.md` 沒收到、沒有動。AI 沒讀過各程式檔，只依 git 紀錄與 `生成後.md` 整理，標〔未驗證〕。
-- 更早：最近一次重新產生：2026-11-29（第二十六次，合併重生；更新次數滿 3 後由使用者要求）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目與延續項，3.3 只留索引；圖鑑與名詞圖片併入 `架構與資料庫.md` 第 18 節（第 15 節補一條指向）；聚會視窗、新增聚會 6 步、骰子庫、載入變快、卡頓緩解、BGG 討論篩選併入 `畫面改版.md` 第 10 節；連帶併入 `連帶關係圖.md` 第 12 節；`未來目標.md` 更新 2.1 與第 12 節；`規則助手.md`、`快速複習.md`、`卡表與資源資料蒐集清單.md`、`BGG討論整理規則.md` 只更新附記與進度；`bggName清單.md` 使用者說沒有變，沒有動。AI 沒看到 `galleries.ts` 與 `mansionsOfMadness.ts` 的 diff、也沒讀過各程式檔，只依 git 紀錄與使用者貼的補記整理，標〔未驗證〕。
-- 更早：最近一次重新產生：2026-11-28（第二十五次，合併重生；更新次數滿 3 後由使用者要求）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目；本聊天室首頁第二輪（刪舊元件、評分狀態搬屬性面板、圖示提示、殘留 CSS）併入 `畫面改版.md` 第 9.0 節、`架構與資料庫.md` 第 14 節、`連帶關係圖.md` 第 11 節；別聊天室小工具統一工作區併入 `架構與資料庫.md` 第 17 節與 `連帶關係圖.md` 第 11 節；名詞長按階段①現況併入 `架構與資料庫.md` 第 15 節；`生成後.md` 舊教訓併入本檔第 6 節 58～62 項、陷阱 27～28；`規則助手.md`、`快速複習.md` 只加附記；`卡表與資源資料蒐集清單.md`、`bggName清單.md` 沒有動。AI 沒讀過別聊天室名詞長按階段①的程式與詭宅怪物資料，只依 git 紀錄與使用者貼的補記整理，標〔未驗證〕。
-- 更早：最近一次重新產生：2026-11-27（第二十四次，合併重生；更新次數 4 時才做，逾期一次）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目（⑤②③④ A B C）與下一步；首頁 Notion 式第一～三批併入 `畫面改版.md` 第 9 節與 `架構與資料庫.md` 第 14 節；名詞長按設計併入 `架構與資料庫.md` 第 15 節、`規則助手.md` 第 11 節、`未來目標.md` 2.1；A0／A1 原文搬到 `架構與資料庫.md` 第 16 節；`連帶關係圖.md` 補第 10 節並把 AND／OR 預告改為已做；`快速複習.md` 只加附記。「卡表與資源資料蒐集清單.md」「bggName清單.md」這次沒收到，未動。
-- 更早：最近一次重新產生：2026-11-26（第二十三次，合併重生；更新次數滿 3 後多做了一次增補才重生）：`生成後.md` 兩個計數歸零；遊戲桌 4b-1、旭日持有、GameTools 計分表、privacy 已補併入 `架構與資料庫.md` 第 13 節；`連帶關係圖.md` 補 4b-1 與規則分頁改版、`localStorage` 鍵 `boardgame-room-local|<聚會id>`；`畫面改版.md` 新增第 7 節規則分頁改版；`規則助手.md` 新增第 10 節名稱變動；`快速複習.md` 附記；`生成後.md` 舊教訓 1～9 併入本檔第 6 節 53～57 項、陷阱 26 併入第 7 節；`未來目標.md` 更新狀態；`bggName清單.md` 沒有新內容，原樣保留。上一次是第二十二次（2026-11-25 深夜）。
+- 最近一次重新產生：2026-11-30（第二十九次，合併重生；更新次數 10，已逾期）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目；`bggName清單.md` 補四款；各主文件的增補以「可貼入的段落」交付（容器沒有那些檔，不能用腳本改），使用者貼入後才算完整；`未來目標.md`、`卡表與資源資料蒐集清單.md` 沒收到、沒有動；AI 沒讀過各程式檔，只依 `生成後.md` 與使用者貼的 build 輸出整理，標〔未驗證〕。
+- 2026-11-30 同日補做（使用者上傳整套 .md 後）：把「第二十九次重生_併入段落.md」併進各檔，並把大檔拆小（見第 0 節「檔案拆分對照」）；claude.ai 專案仍只放三份。
+- 更早的歷次重新產生紀錄（第二十四～二十八次）已搬到 `QUICKSTART_教訓與陷阱.md` 最後的「第 8 節（續）」。
 - 合併時縮小規則：已完成且穩定的功能只留「現在怎麼運作」兩三行；絕對不可刪還沒做的項目、使用者決定、未決定的設計、〔未驗證〕標記；同一件事只寫一處。

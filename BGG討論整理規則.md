@@ -23,6 +23,7 @@
 - 〔2026-11-29 補〕上述內容與畫面篩選已 push（`61b9190`、`2a89b06`）；本檔已進 repo，電腦上的位置〔未驗證〕（建議放專案根目錄並上傳 claude.ai 專案）；`GameFaq.tsx` 電腦上是別聊天室卡片收合版（`SPLIT_META`）。
 - 待處理：2026-11-28 使用者在聊天室貼了「Seppuku／Hostage」關鍵字搜尋頁（Take Hostages After Suppuku、"killed figures" and seppuku、Seppuku effect on hostages and ronin、Jikininki、Seppuku and Hire Ronin、Turtle Strongholds and seppuku、Optional Sepukku，以及 Hostage 關鍵字第 1～9 頁），尚未整理進檔案；下一批做這個〔未驗證：是否已被別的聊天室處理，開工先問〕。
 - 討論串標題清單：第 1～6 頁約 600 串已貼，缺第 7 頁（601～611）；挑選清單第 4 組以後還沒貼。
+- 〔2026-11-30 補〕使用者在 `src\data\BGG討論.md` 手動記錄進度：進行中＝旭日、完成＝聖域（聖域 `kemetUnofficial.ts` 已更新）；做新一批前請使用者貼這個小檔，與本節衝突時以使用者說的為準〔未驗證〕。
 
 ## 3. 檔案與登記
 - 資料檔：`src\data\faq\unofficial\遊戲檔名.ts`（例：`risingSunUnofficial.ts`），開頭 `import type { GameFaqData } from '../types'`，匯出常數名例：`RISING_SUN_UNOFFICIAL_FAQ`。

@@ -1,7 +1,8 @@
-## bggName 清單（資料庫實際名稱，使用者 2026-11-19 提供，2026-11-21 以資料庫貼上的名單核對更新；快速複習檔、詞庫第一欄一律照這份，不要再問）
+## bggName 清單（資料庫實際名稱，使用者 2026-11-19 提供，2026-11-21 以資料庫貼上的名單核對更新，2026-11-30 依使用者貼的截圖再補 4 款；快速複習檔、詞庫第一欄一律照這份，不要再問）
 
 > 注意撇號、冒號、引號要與下列完全一致（例：`Darwin's Journey` 直撇號、`The Quacks of Quedlinburg` 等）。
-> 快速複習：2026-11-21 使用者說都做完了，款數以 `index.ts` 的 `REVIEWS` 為準；偉大的羅倫佐＝`Lorenzo il Magnifico: Big Box`（不是 `Lorenzo il Magnifico`）。
+> 快速複習：2026-11-21 使用者說都做完了，款數以 `index.ts` 的 `REVIEWS`（現為動態 import 對照表）為準；偉大的羅倫佐＝`Lorenzo il Magnifico: Big Box`（不是 `Lorenzo il Magnifico`）。
+> 2026-11-30 新增（截圖最後四筆）：`Love Letter`、`Mascarade`、`Guess Club`、`Lost Legacy`；尚未做快速複習，也不確定是否為「僅供參考」〔未驗證〕。
 
 ```
 Mansions of Madness: Second Edition
@@ -117,6 +118,10 @@ Telestrations
 Living Forest
 Eternal Sevens
 Modern Art
+Love Letter
+Mascarade
+Guess Club
+Lost Legacy
 ```
 
 > 轉錄自使用者貼的截圖；少數字（如 `Don't Get Got!`、`Bable`、`Heart of Crown`）請對照截圖確認拼法，若不同以資料庫為準。
