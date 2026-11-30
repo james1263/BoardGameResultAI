@@ -8,6 +8,7 @@
 //   ⑤部落格 synn-solis（只取中文用詞）
 // 各張神力板塊的個別效果沒有收（玩家輔助有全部，需要時查實物或玩家輔助）。
 // 2026-11-29：依非官方 FAQ 第三次更新，補金色／銀色標記時序、Divine Might、Priest of Ra、Amout 與三條待確認（皆論壇回覆，標【待核對】）。
+// 2026-11-30：依非官方 FAQ 第四次更新，補 Khnum’s Sphinx、夜晚交易放棄生物、Priest of Amon／Hand of God、招募類板塊、Defensive Victory、Cat、Spy 與兩條待確認（皆論壇說法，標【待核對】）。
 // 兩者有衝突時：規則書＞玩家輔助＞玩家整理；衝突寫在「來源不一致與待確認」。
 
 import type { ReviewSection } from './risingSun'
@@ -766,6 +767,34 @@ export const KEMET_REVIEW: { bggName: string; draftNote: string; sections: Revie
           text: 'Amout：防守方獲勝也能多得 1 FP；對手有 Deep Desert Snake 時不生效；要「用自己的傷害」移除 2 個單位，無法阻擋傷害先結算。',
           src: 'BGG〈Does Amout work in defense?〉、〈Amout vs Deep Desert Snake〉（Guillaume Montiage 2023-05 等）【論壇回覆，待核對】',
         },
+        {
+          text: 'Khnum’s Sphinx（黑 2 級）：對手「進入」有它的區域要多付 1 PP；多數玩家認為用 Transfer 讓傳送免費後仍要付這 1 PP；Deep Desert Snake 擋不掉（它只在戰鬥中生效）。自己用招募放進該區要不要付，沒有定論，玩家輔助只寫對手的 Move 動作，建議同桌先講好。',
+          src: 'BGG〈Khnum Sphynx & DI "Transfer"〉、〈Recruiting Into District Containing Khnum’s Sphinx〉（玩家討論，無官方回覆）；詳見非官方 FAQ「Khnum’s Sphinx」【論壇說法，待核對】',
+        },
+        {
+          text: '夜晚交易（聖所、三角洲神殿）把最後一個單位交易掉、讓生物沒有單位綁定：Matagot 的 Arnaud（2022-06）更正後的答案是可以，生物回供應區、兵團可歸零；移動行動則不行（不能為了容納移動而移除單位或生物）。',
+          src: 'BGG〈Removing Units from a Troop with a Creature〉（Arnaud MATAGOT 2022-06）【論壇回覆，待核對】',
+        },
+        {
+          text: 'Priest of Amon 的 +7 PP 是額外的，祈禱步驟共 9 PP；Hand of God 每個夜晚免費把 1 座金字塔升 1 層，但不附帶 Build 行動。',
+          src: 'BGG〈PRIEST OF AMON Power tile〉（Raph Moimoi 2021-04）；〈Does hand of God give you a build action on top of the free 1 lvl build?〉（玩家回答）【論壇說法，待核對】',
+        },
+        {
+          text: '招募類板塊：Recruiting Scribe 前 3 個免費，不必先付費招募 1 個；Local Recruitment 可把新招募的單位放進城外兵團（生物不行），並與 Recruiting Scribe、Reinforcement 疊加，夜晚用老兵標記加單位不算招募行動；Reinforcement Prayer 是祈禱行動、不算招募行動，只能放城區、最多 2 個，不能疊加 Recruiting Scribe 或 Local Recruitment。',
+          src: 'BGG〈Local Recruitment〉（Arnaud MATAGOT 2022）；〈Local recruitment + night phase Conscription〉（Raph Moimoi 2021-08）；〈Recruitment Prayer〉（玩家回答）【論壇說法，待核對】',
+        },
+        {
+          text: 'Defensive Victory（藍）：要贏、而且戰鬥區域仍有你的兵團，才得 1 戰鬥 FP。在別人回合得到 FP 後，若你回合開頭已達勝利條件，玩家共識是直接獲勝，沒有再給別人回應的機會。',
+          src: 'BGG〈Winning with Defensive Visctory〉、〈Defensive Victory - Question〉（玩家討論）【論壇說法，待核對】',
+        },
+        {
+          text: 'Cat（琥珀 4 級）：你贏、而且自己沒有任何單位被移除，才多得 1 FP；玩家認為打出 5／−2 戰鬥卡自傷也算被移除，所以拿不到。Amout 與 Jackal 對 5／−2 有明文排除，Cat 沒有，官方尚未回覆。',
+          src: 'BGG〈Cat and 5/-2〉、〈Clarifications about all Creatures that give extra FP〉（玩家討論）【玩家說法，待核對】',
+        },
+        {
+          text: 'Spy（藍 3 級）：有 Spy 的人在選牌前，對手要先公開要打的戰鬥卡；對手的神諭卡藏在戰鬥卡下面，不必公開。',
+          src: 'BGG〈Question on Spy Tile (Level 3 Blue)〉（玩家回答，2021）【玩家說法，待核對】',
+        },
       ],
     },
     {
@@ -815,6 +844,14 @@ export const KEMET_REVIEW: { bggName: string; draftNote: string; sections: Revie
         {
           text: 'Twin Ceremony 可取得的顏色：玩家輔助寫可選本回合已取得過的顏色；Raph Moimoi 改寫為「已取得過的同色板塊」。能否改拿另一色沒有明確答覆【待核對】。',
           src: '玩家輔助 第 5 頁；BGG〈Confusion on Power Tiles and Gold Action Token〉',
+        },
+        {
+          text: '移動中的夥伴：規則書第 9 頁寫可以帶走經過區域中屬於自己的單位與夥伴，BGG 玩家引用的修訂規則書也寫可拿起經過區域的單位與生物；但設計師回覆（討論串 3535096）說行動進行到一半不能再加夥伴。兩者怎麼並存沒有人釐清；內文兩邊都寫，以規則書為主【待核對，無官方定論】。',
+          src: 'Rise of the Gods 規則書 第 9 頁；BGG 討論串 3535096；〈Creature Movement "Loopholes" in the Rules〉',
+        },
+        {
+          text: '死者之書的犧牲單位要不要付 1 PP：通則是每個多付 1 PP，但 Reinforcement Prayer 的玩家輔助文字寫免費，BGG 玩家說法互相矛盾。內文採規則書通則【待核對】。',
+          src: '死者之書 規則書 第 5 頁；BGG〈Do you pay PP to get sacraficed units from the Expansion Board?〉',
         },
       ],
     },

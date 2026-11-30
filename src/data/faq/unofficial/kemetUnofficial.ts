@@ -6,6 +6,7 @@
 // 已用自己的話摘要；網址取自頁面上實際出現的連結，沒有網址的討論串只寫標題。
 // 本次修正舊條目：Hypnotic Cobra 對 Seth（依設計師回覆改寫）、Loot（設計師已確認要贏）、Heka-Ib（同一個移動行動內不行）、Urban Combat（設計師確認所有城市）、Vulture（補爭議）。
 // 2026-11 更新：對照 Kemet 玩家輔助 v50（KBS-Aid_EN_rev50_2024-06-02，英文，12 頁）。v50 已把 Sobek's Wrath 印成 +4；Loot、Urban Combat、Ouadjet、Horus 的 v50 文字與先前討論不同，已在各條註明並標【待核對】；更新板塊 21 張分組與 v50 一致；Organized Movement、Divine Extra、Restful Night 在 v50 也沒有。2026-11-26 第二次更新：依使用者貼來的 BGG 討論串內容，補入第一優先 9 組（取得規則、Perfect Architecture、Loot、Wrryt Storm／Shetyw Barrier、設計師 Bariot 澄清、新舊規則書、Bastet、Ouadjet 與眾神）；網頁截圖有被截斷的引文，已標明【待核對】，沒有補抓整串。BGG 的「Designer」標記只有 Jacques Bariot、Guillaume Montiage 是聖域設計師，其他帶該標記的帳號（例如另一款遊戲的設計師）不當設計師回覆。
+// 2026-11-30 第四次更新：依貼入的 Kemet B&S／Rise of the Gods 關鍵字討論串，補 26 則（Khnum’s Sphinx 兩則、夥伴放置與留下、Defensive Victory、Spy、Recruiting Scribe、Local Recruitment 補充、Hand of God、Priest of Amon、Cat、Sobek’s Wrath、死者之書費用等）；舊條目沒改，與舊條目說法不同處已在新條目內標【待核對】。
 // 登記：只在 unofficialRegistry.ts 登記一次，key 是 'Kemet: Blood and Sand'（已登記，不用再動）。
 // 沒收：整理串中標示「To be added」的空白分類。
 
@@ -43,6 +44,7 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
     { label: 'Kemet B&S 第二優先（BGG）：Confusion on Power Tiles and Gold Action Token／Gold and silver action token／Questions about Gold and silver action token／Immediate use of gold/silver token?' },
     { label: 'Kemet B&S 第二優先（BGG）：Divine Might clarification／Level 4 Onyx Divine Strength/Might／This gain of PP is a single effect' },
     { label: 'Kemet B&S 第二優先（BGG）：Priest of Ra 系列、Amout 系列、Sacred Bull／Sand Worm 系列' },
+    { label: 'Kemet B&S 第四次更新（BGG）：Recruiting Into District Containing Khnum’s Sphinx／Khnum Sphynx & DI Transfer／Removing Units from a Troop with a Creature／Creature Movement Loopholes／Cat and 5/-2／Hand of God／Spy Tile／Defensive Victory／Reinforcement Prayer／Local Recruitment 等' },
     { label: 'BGG 社群勘誤頁 kemet_bs_errata（玩家維護，非官方）', url: 'https://boardgamegeek.com/wiki/page/kemet_bs_errata' },
   ],
   groups: [
@@ -89,6 +91,16 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
             },
           ],
         },
+        {
+          name: '行動之間的時機',
+          items: [
+            {
+              q: '有銀色或金色標記時，第一個行動結算完、第二個行動開始前，可以打出白天神諭卡或調整夥伴嗎？',
+              a: '白天神諭卡：玩家 McLane（2023-01）回答可以，因為規則只寫行動之前或之後，沒有禁止兩個行動之間；這是玩家答覆，沒有設計師確認【待核對】。調整夥伴：規則書只寫「打出行動標記之前」，而金色與銀色標記要和本色標記同時打出，所以玩家 CANAS1AN（2024-07）認為兩個行動之間不能換夥伴；Johannes 則認為每個行動之前都算一個時間點，可以換。兩派沒有設計師裁定，建議同桌先講好【待核對】。',
+              src: 'BGG〈Some Rule clarifications (PoA, DM, PoR, ...)〉（McLane 2023-01 回覆）；〈Can local recruitment recruit divine beast outside city?〉（CANAS1AN、Johannes 2024-07，玩家討論）',
+            },
+          ],
+        },
       ],
     },
     {
@@ -106,6 +118,11 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: '用 Sacred Bull 交換生物，可以疊加多個生物的移動加成嗎？',
               a: '不能。一次移動只會取得「起始這次移動的那隻生物」的移動加成（Robert 2025-07）。',
               src: 'BGG〈Sacred Bull creature swap exploit〉（Robert Stewart 2025-07 回覆）【待核對】',
+            },
+            {
+              q: 'Sacred Bull 已在版圖上時，之後的 Recruit 行動可以再觸發免費移動嗎？',
+              a: '不行。設計師 Jacques Bariot（2020-06）說明：它的能力只在買板塊時、或透過 Recruit 行動把它放進場時觸發；已在版圖上就不能再觸發，所以也不能靠 Local Recruitment 重複觸發。生物不能在沒有單位的情況下進場。這與上面 Guillaume 2025 年「放置後可立即免費移動」的說明不衝突。',
+              src: 'BGG〈Sacred Bull - rules question〉（BARIOT Jacques 2020-06-16 回覆）',
             },
           ],
         },
@@ -289,6 +306,46 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
             },
           ],
         },
+        {
+          name: '夜晚交易與召回時放棄生物',
+          items: [
+            {
+              q: '在 Sanctuary of All Gods 或 Delta Temple 的夜晚交易中，把最後一個單位交易掉、讓生物沒有單位綁定，可以嗎？',
+              a: '可以。Matagot 的 Arnaud 2022-06-26 先回答「不可能」，在提問者說明問題後於 2022-06-28 更正：可以放棄生物，生物回到你的供應區，兵團可以歸零。玩家（McLane、Pablo Escobar）的理由是：規則只說生物必須綁在兵團上、沒人綁就回供應區；「不能為了容納移動而移除單位或生物」這句只管移動行動，不管夜晚交易。Arnaud 的更正是論壇回覆，不是正式勘誤【待核對】。',
+              src: 'BGG〈Removing Units from a Troop with a Creature〉（Arnaud MATAGOT 2022-06；玩家 McLane、Pablo Escobar 2022-06）',
+            },
+            {
+              q: '兵團帶著生物，戰鬥後可以選召回嗎？',
+              a: '玩家 Pablo Escobar（2022-06）用這點支持上一則：如果不能主動放棄生物，帶著生物的兵團就永遠不能選召回，但規則允許召回，召回時生物就回到供應區。原提問者 Rodger Samuel 接受這個推論。這是玩家推論，不是設計師回覆【待核對】。',
+              src: 'BGG〈Removing Units from a Troop with a Creature〉（Pablo Escobar、Rodger Samuel 2022-06）',
+            },
+          ],
+        },
+        {
+          name: '移動途中拿取與留下夥伴（新版規則書）',
+          items: [
+            {
+              q: '移動時，可以順路拿起或放下經過區域裡的單位與生物嗎？',
+              a: '玩家 Vydar（2025-06）引用 Matagot 公布的修訂規則書：移動時可以拿起你擁有、位於移動兵團經過區域裡的單位與生物；移動期間可以暫時超過兵團上限與生物上限，但行動結束時每個區域都要符合。玩家 rmsgrey 也說修訂版把生物明確納入。這和上面「行動中途加夥伴」那則設計師回覆的說法不同，兩者怎麼並存沒有人釐清【待核對】。',
+              src: 'BGG〈Creature Movement "Loopholes" in the Rules〉（Vydar、rmsgrey 2025-06）；〈Leaving companions behind?〉（Johannes 2025-08）',
+            },
+            {
+              q: '提供移動加成的生物（例如 Scarab）可以不跟著兵團移動、留在原地嗎？加成還算數嗎？',
+              a: '玩家（McLane、Nevvermore 2025-06）認為合法：修訂規則書寫明，加地面移動的生物即使沒有跟著那部分兵團移動，加成仍然有效，因為地面移動格數在移動行動開始時就算好了。中途換進來的其他生物，其地面移動加成不會加進去；但 Griffin Sphinx 的免費傳送不是開始時計算，McLane 更正後的說法是換進來後可以用。生物仍必須綁在至少有 1 個單位的兵團上。以上都是玩家說法，沒有設計師回覆【待核對】。',
+              src: 'BGG〈Creature Movement "Loopholes" in the Rules〉（McLane、Nevvermore、Vydar 2025-06，玩家討論）',
+            },
+          ],
+        },
+        {
+          name: '放置夥伴的時機',
+          items: [
+            {
+              q: '哪些效果讓我把供應區的生物放進兵團？',
+              a: 'Raph Moimoi（2021-05）說明：任何讓你在自己城區加入單位的效果，加入單位時都可以同時從供應區放一個生物進去。他確認有效的例子有：取得生物板塊後放進城區兵團、Recruit 行動、Tactical Support 神諭卡、Reinforcement Prayer、Uncanny Reinforcement（死者之書）、Tactical Reinforcement（戰鬥後沒有召回時）。打出行動標記之前可以任意互換生物，數量不限。Sandworm 另有自己的規則。這是 2021 年對修訂規則書的說明，沒有和現行規則書逐字對照【待核對】。',
+              src: 'BGG〈Recall and Redeploy creature without exchanging?〉（Raph Moimoi 2021-05 回覆）',
+            },
+          ],
+        },
       ],
     },
     {
@@ -414,6 +471,16 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
             },
           ],
         },
+        {
+          name: 'Sobek 的特殊戰鬥卡',
+          items: [
+            {
+              q: '取得 Sobek 的神力時，Sobek’s Wrath 是放進手牌還是棄牌堆？',
+              a: '放進手牌。設計師 Guillaume Montiage（2025-06）回覆：取得時先撿回你棄掉的戰鬥卡，祕密選 1 張移出遊戲，換成 Sobek’s Wrath，被移出的牌保密；運作類似紅色的 Wrryt Storm。',
+              src: 'BGG〈Does Sobeks god power put Sobeks Wrath card into hand or discard pile when acquired?〉（Guillaume Montiage 2025-06-04 回覆，URL https://boardgamegeek.com/thread/3522210）',
+            },
+          ],
+        },
       ],
     },
     {
@@ -469,6 +536,21 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
             },
           ],
         },
+        {
+          name: '戰鬥結算先後與獎勵',
+          items: [
+            {
+              q: '兵團被全滅，生物的戰鬥加成還算數嗎？',
+              a: '算。戰鬥步驟會全部結算完，即使某方已經沒有兵團；勝負在「結算」步驟用總力量決定，傷亡在這之後才發生，生物是傷亡之後兵團沒了才回城區。被殺光的單位同樣替那方的力量加分。',
+              src: 'BGG〈Is the creature still giving its battle bonuses if all troops were killed?〉（Eric Anderson 2023-01、Harald Torvatn 2023-01、Johannes 2024-02，玩家討論）',
+            },
+            {
+              q: '戰鬥 FP 一定要兵團有單位存活才拿得到嗎？',
+              a: '玩家 Johannes（2024-02）說：通常只有攻擊方能拿戰鬥 FP，而且戰鬥結束時兵團至少要剩 1 個單位；有藍色 Defensive Victory 的防守方也一樣。這與該板塊文字「戰鬥區域仍有你的兵團」一致。Amout、Vulture、Cat 在防守方沒有存活單位時能不能拿 FP，沒有官方回覆【待核對】。',
+              src: 'BGG〈Is the creature still giving its battle bonuses if all troops were killed?〉（Johannes 2024-02，玩家說明）；〈Clarifications about all Creatures that give extra FP〉（József Gál 2025-12）',
+            },
+          ],
+        },
       ],
     },
     {
@@ -502,6 +584,16 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               a: '不行。這張板塊是在「祈禱」行動時觸發，只能免費在你的城區加共至多 2 個單位（v50：in your Districts，之後可能觸發戰鬥，比照招募），板塊上沒有給你招募行動，也沒有寫可以付費增加更多。',
               src: 'BGG 整理串中玩家 Jason 的回覆（玩家整理）',
             },
+            {
+              q: 'Reinforcement Prayer 算 Recruit 行動嗎？可以和 Recruiting Scribe 或 Local Recruitment 疊加嗎？',
+              a: '不算。它在你的祈禱行動時觸發，只有祈禱行動的效果，所以以 Recruit 行動為條件的板塊（例如 Recruiting Scribe）不會加進來（Jason 2020-06）。Local Recruitment 只作用在你的 Recruit 行動，因此也不能把這 2 個單位放進城外的兵團（Harald Torvatn 2022-04）；放置位置只限你的城區。這些是玩家回答，沒有設計師回覆【待核對】。',
+              src: 'BGG〈Recruitment Prayer〉（Jason 2020-06）；〈Reinforcement Prayer + Local Recruitment〉（Harald Torvatn 2022-04）',
+            },
+            {
+              q: '板塊或神諭卡讓我「加入」或「放置」單位時，要付 PP 嗎？',
+              a: '玩家 Jason（2022-01）說要看玩家輔助上那張牌有沒有寫「for free」：Reinforcement Prayer、Tactical Support、Recruiting Scribe、Reinforcement、Sandworm、Local Recruitment、Dark Servants、Uncanny Reinforcements 都寫明免費；Tactical Reinforcement 則寫明有費用。',
+              src: 'BGG〈"Place" units (Tactical Support, Reinforcement Prayer, etc)〉（Jason 2022-01，玩家回答）',
+            },
           ],
         },
         {
@@ -526,6 +618,41 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: '取得 Wrryt Storm 或 Shetyw Barrier 之後，那張特殊戰鬥卡怎麼用？',
               a: '板塊效果只在「取得時」發生一次：收回手上戰鬥卡，再從遊戲中移除 1 張換成特殊戰鬥卡。之後它和一般戰鬥卡一樣：打出就進棄牌堆，要等手上戰鬥卡都打完收回，或你取得另一張同樣會收回戰鬥卡的板塊時才回到手上。玩家回答，沒有設計師回覆；玩家另說兩張特殊卡的卡面圖和板塊圖不同【待核對】。',
               src: 'BGG〈Wrryt Storm & Shetyw Barrier〉（玩家討論，2022）',
+            },
+          ],
+        },
+        {
+          name: 'Defensive Victory（藍）',
+          items: [
+            {
+              q: '有 Defensive Victory，防守贏的時候還是拿得到老兵標記嗎？',
+              a: '玩家 rmsgrey（2022-01）回答拿得到：這張板塊與老兵標記那條規則沒有互動，它只是額外給 1 戰鬥 FP，條件是你贏、而且戰鬥區域仍有你的兵團。他在 2025-02 補充說這個答案被出版商代表 Arnaud 按讚，但那只是玩家轉述，沒有文字裁定。回覆括號裡關於「沒拿到 FP 就沒有第二個老兵標記」的語意不清【待核對】。',
+              src: 'BGG〈Defensive Victory - Question〉（Robert Stewart 2022-01、2025-02，玩家回答）',
+            },
+            {
+              q: 'Defensive Victory 讓我在別人回合得到 FP，剛好下回合開頭就達到勝利條件，直接贏嗎？',
+              a: '玩家 Harald Torvatn（2022-07）說直接贏：勝利條件只看你回合開頭的分數，不要求別人有機會回應；規則書「前一回合結束時已有 9 分」的註解忽略了這張板塊，但條文明確。玩家 rmsgrey 也說，攻擊對方的人應該預先看出風險；他並指出自己的回合外也可能因對手放棄你的 4 級金字塔城區而拿到 FP。分數被別人降低、導致你在回合開頭領先，也算贏。沒有設計師回覆【待核對】。',
+              src: 'BGG〈Winning with Defensive Visctory〉（Harald Torvatn、Robert Stewart 2022-07）；〈End Game Condition Question〉（Robert Stewart 2021-09）',
+            },
+          ],
+        },
+        {
+          name: 'Spy（藍 3 級）',
+          items: [
+            {
+              q: '對手有 Spy 時，戰鬥卡與神諭卡誰先公開？藏在戰鬥卡下面的神諭卡要公開嗎？',
+              a: '玩家 Mighito（2021-06）說明：有 Spy 的人要求對手在自己選牌前公開要打的戰鬥卡；對手把那張戰鬥卡收回手牌，把神諭卡藏在下面，所以神諭卡不必公開，只是受自己公開的戰鬥卡限制。玩家 Jason 補充可用 Diversion 神諭卡虛張聲勢。McLane（2021-05）轉述舊版 Prescience 的舊裁定是同時公開，那是舊版。這些都是玩家說法，沒有設計師回覆【待核對】。',
+              src: 'BGG〈Question on Spy Tile (Level 3 Blue)〉（Mighito、Jason 2021-06）；〈Spy and Omniscience〉（McLane 2021-05）',
+            },
+          ],
+        },
+        {
+          name: 'Recruiting Scribe（藍 1 級）',
+          items: [
+            {
+              q: '要先自己付費招募 1 個，才能拿到 Recruiting Scribe 的 3 個免費嗎？',
+              a: '不用。Raph Moimoi（2021-06）說這類板塊給的是免費單位，只有板塊寫要付才付，並說會在下一版規則修正措辭。Arnaud（2022-11）認可的算法：前 3 個免費，再多招募的付 PP；藍色 Reinforcement 則招募永遠不花 PP；與黑色 Local Recruitment 合用時前 4 個免費。',
+              src: 'BGG〈Do you have to buy at least 1 unit to get up to 3 free with Recruiting Scribe power tile?〉（Raph Moimoi 2021-06，URL https://boardgamegeek.com/thread/2677774）；〈Blue recruit tile〉（Arnaud MATAGOT 2022-11 回覆）',
             },
           ],
         },
@@ -577,6 +704,11 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               a: '不是。Build 多級算一次效果，只減 1 PP。',
               src: 'BGG〈Recruit with Priest of Ra〉（玩家討論）【待核對】',
             },
+            {
+              q: 'Priest of Ra 用在一次招募多個單位時，是每個單位各減 1 嗎？',
+              a: '不是，招募多個單位算一個效果，只減 1 PP（例如 5 個單位的 5 PP 變成 4 PP，不是 0）。這是玩家 McLane（2023-01）的回答，不是設計師說法【待核對】。',
+              src: 'BGG〈Some Rule clarifications (PoA, DM, PoR, ...)〉（McLane 2023-01 回覆）',
+            },
           ],
         },
         {
@@ -586,6 +718,26 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: 'The Mummy 在供應區、不在版圖上時，夜晚階段還能多抽 1 張神諭卡嗎？',
               a: '能。只要你買了這張板塊就有這個加成。',
               src: 'BGG 整理串（玩家整理）；玩家輔助 第 4 頁',
+            },
+          ],
+        },
+        {
+          name: 'Hand of God（白）',
+          items: [
+            {
+              q: 'Hand of God 除了免費把金字塔升 1 級，還額外給一個 Build 行動嗎？',
+              a: '不給。它只讓你在夜晚覺醒步驟免費把你的 1 座金字塔加 1 級，不附帶 Build 行動（Johannes 2025-06）。法文原文用的是「pour」，不是「和」（Ulrich Hergl 2025-10）。每個夜晚一次，可以把 3 級升到 4 級（McLane、Harald Torvatn 2022-07）。以上是玩家說法，沒有設計師回覆【待核對】。',
+              src: 'BGG〈Does hand of God give you a build action on top of the free 1 lvl build?〉（Johannes、Ulrich Hergl 2025）；〈Hand of god - level 4 pyramid - 3 points for "free"〉（McLane、Harald Torvatn 2022-07）',
+            },
+          ],
+        },
+        {
+          name: 'Priest of Amon（白 4 級）',
+          items: [
+            {
+              q: 'Priest of Amon 的 +7 PP 包含夜晚原本的 2 PP，還是額外再加？',
+              a: '額外再加：祈禱步驟原本的 2 PP 加上 Priest of Amon 的 +7，共 9 PP（Raph Moimoi 2021-04 回答「照字面使用」；Arnaud 2020-11 也認同）。早期玩家輔助曾寫「盡量拿到最高 PP」，後來改成現行的 +7 文字。',
+              src: 'BGG〈PRIEST OF AMON Power tile〉（Raph Moimoi 2021-04，URL https://boardgamegeek.com/thread/2540201）；〈Priest of Amon question 1,5 vs 2,0〉（Arnaud MATAGOT 2020-11）',
             },
           ],
         },
@@ -611,6 +763,21 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: '能用 Local Recruitment 把生物綁在剛招募的單位上，再把這個單位送去城區外的部隊嗎？',
               a: '不行。這張板塊只能把招募的單位直接放到城區外的部隊，不能把夥伴一起放進去。',
               src: 'BGG 整理串（玩家整理）；BGG〈Compagnons placement et retrait〉（設計師回覆，指出此板塊目的是強化已在場的部隊）',
+            },
+            {
+              q: 'Local Recruitment 招募的單位可以放進城外的兵團嗎？是只有那 1 個額外單位，還是全部？',
+              a: '全部都可以。Arnaud（Matagot 2022-08）確認：Recruit 行動時新招募的單位可以放進任何現有兵團，不論在不在城區，只要符合兵團上限。第一個單位免費；它與 Recruiting Scribe、Reinforcement 會疊加，同時改變你的這次 Recruit 行動（Arnaud 2022-11、2023-04）：與 Recruiting Scribe 合用前 4 個免費，與 Reinforcement 合用可免費放任意個單位。',
+              src: 'BGG〈Local Recruitment〉（Arnaud MATAGOT 2022-08）；〈Local Recruitment with Reinforcement〉（Arnaud MATAGOT 2023-04）；〈Blue recruit tile〉（Arnaud 2022-11）',
+            },
+            {
+              q: '夜晚階段用老兵標記加單位（Conscription），適用 Local Recruitment 嗎？',
+              a: '不適用。Raph Moimoi（2021-08）說夜晚用老兵標記加單位的那一步不是 Recruit 行動，板塊效果不適用。',
+              src: 'BGG〈Local recruitment + night phase Conscription〉（Raph Moimoi 2021-08 回覆）',
+            },
+            {
+              q: 'Local Recruitment 可以把生物放進城外的兵團嗎？',
+              a: '不行。設計師 Jacques Bariot（2024-07）回覆：只能放進你的一個城區。這張板塊只修改單位的放置規則，生物仍照一般規則。',
+              src: 'BGG〈Can local recruitment recruit divine beast outside city?〉（BARIOT Jacques 2024-07 回覆；Johannes 補充）',
             },
           ],
         },
@@ -676,6 +843,21 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: 'Level 4 Onyx（Divine Might）所說的「effect」怎麼定義？',
               a: '以「單一效果」為單位：一次結算算 1 個效果，不是一個板塊或一個數字算 1 個；夜晚的三角洲神殿控制、朝拜、祈禱各算一個，條件都滿足最多 +6 PP。',
               src: 'BGG〈Level 4 Onyx: Divine Strength/Might, definition of term effect〉（Raph Moimoi 2021-07 回覆）',
+            },
+          ],
+        },
+        {
+          name: 'Khnum’s Sphinx（黑 2 級）',
+          items: [
+            {
+              q: '傳送進有 Khnum’s Sphinx 的區域，用 Transfer 讓傳送免費，還要付 1 PP 嗎？',
+              a: '多數回覆說還是要付 1 PP：Transfer 只讓傳送本身免費，Khnum’s Sphinx 的額外 1 PP 是「進入」那個區域的獨立代價（McLane、edugon、Joel Wilder 2021-11；Deep Desert Snake 也擋不掉）。玩家 icecyrax（2022-01）引用規則優先順序「神諭卡＞神力板塊＞擴充＞基本規則」，主張 Transfer 勝過 Sphinx、傳送免費。原提問的同桌也是投票決定要付 1 PP。沒有設計師回覆【待核對】。',
+              src: 'BGG〈Khnum Sphynx & DI "Transfer"〉（worador、McLane、edugon、Joel Wilder 2021-11；icecyrax 2022-01）',
+            },
+            {
+              q: '在有 Khnum’s Sphinx 的區域用 Recruit 招募進去（例如對手佔著我的城區），要付額外 1 PP 嗎？',
+              a: '沒有結論，分兩派。要付：Gary James、McLane、Edu Avalon、glen quagmire 等人，理由是「進入」泛指任何讓單位出現在該區的方式，多一個例外會讓規則難記。不用付：Stewart Thain（macbeth77）依字面讀，板塊寫「進入」，招募用的是「放置」，而且玩家輔助該板塊寫的是對手的 Move 動作（Move 為大寫），Rise of the Gods 版玩家輔助的副標也寫 Move action adverse（Stewart 2025-08）。Johannes 提醒聖域規則措辭不一致，不宜靠字面差異判斷。沒有設計師或 Matagot 回覆，建議同桌先講好【待核對】。',
+              src: 'BGG〈Recruiting Into District Containing Khnum’s Sphinx〉（Kurtis Rose 發問，2025-08，玩家討論，無官方回覆）',
             },
           ],
         },
@@ -854,6 +1036,16 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
             },
           ],
         },
+        {
+          name: 'Cat（琥珀 4 級）',
+          items: [
+            {
+              q: '我贏了，但打出 5／−2 戰鬥卡自傷，還拿得到 Cat 的額外 1 FP 嗎？',
+              a: '玩家 Devon Boyle（2025-12）與 Victor van Santen 的答案是不能：Cat 的條件是你贏、而且你沒有任何單位被移除，條文沒限定傷害來源，自傷也算被移除。發問者 József Gál 提出另一種讀法，把 5／−2 的自傷排除，如同 Amout、Jackal 已有明文排除，但 Cat 沒有這樣的明文。目前沒有設計師回覆；József 也說 Vulture 的算法仍待官方釐清【待核對】。',
+              src: 'BGG〈Cat and 5/-2〉（Devon Boyle 2025-12、Victor van Santen 2025-12、József Gál 2025-12，玩家討論）',
+            },
+          ],
+        },
       ],
     },
     {
@@ -956,6 +1148,16 @@ export const KEMET_UNOFFICIAL_FAQ: GameFaqData = {
               q: '藍寶石 2 級板塊寫 Shetyw Barrier，但戰鬥卡一覽的特殊戰鬥卡叫 Shetyw Defense，是同一張嗎？',
               a: '應該是同一張：v50 玩家輔助的板塊文字寫「換成特殊戰鬥卡 Shetyw Barrier」，戰鬥卡一覽裡對應的卡（+3 力量、+3 護盾）叫 Shetyw Defense，是玩家輔助用字不一致，不是兩張不同的卡【推論，待核對】。',
               src: '玩家輔助 v50 第 3、10 頁（本專案整理者比對）',
+            },
+          ],
+        },
+        {
+          name: '死者之書：犧牲區的單位要付 PP 嗎',
+          items: [
+            {
+              q: '從死者之書的犧牲區拿單位放回場上，要多付 1 PP 嗎？Reinforcement Prayer、Return from Beyond 呢？',
+              a: '玩家說法不一。死者之書的通則是從犧牲區拿單位要額外付 1 PP（Nick Szegedi 2021-06 引用死者之書第 5 頁）。Mighito（2021-06）認為 Reinforcement Prayer 沒指明來源、視為用供應區單位，所以每個犧牲單位付 1 PP，Return from Beyond 與召喚神靈不用付。McLane（2021-09）則對 Thoth、Apophis、Uncanny Reinforcement 這些寫明免費的效果說不用付；Jason（2022-01）也說 Reinforcement Prayer 的玩家輔助文字寫的是免費。Reinforcement Prayer 一項的說法互相矛盾，沒有設計師回覆【待核對】。',
+              src: 'BGG〈Do you pay PP to get sacraficed units from the Expansion Board?〉（Nick Szegedi、Mighito 2021-06）；〈Thoth, Apophis and Uncanny Reinforcement〉（McLane 2021-09）；〈"Place" units (Tactical Support, Reinforcement Prayer, etc)〉（Jason 2022-01）',
             },
           ],
         },
