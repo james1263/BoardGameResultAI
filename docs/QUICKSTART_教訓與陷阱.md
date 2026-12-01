@@ -97,6 +97,23 @@
 88. （2026-11-30 晚，名詞長按階段②③）①新檔交付要在回覆裡寫完整路徑，並請使用者 `Get-ChildItem src -Recurse -Filter 檔名` 確認只有一份（`termRegistry.ts` 曾放進 `src\lib\`，舊版留在 `src\data\component\`，造成 8 個 TS 錯誤；判斷用 `git status` 顯示 untracked 與檔案大小、日期）。②要在 AI 沒看過的大檔（`RulebookBatchUpload.tsx`）插入新元件時，若插入點在 `條件 && ( … )` 裡，兩個並排元素要用 `<>…</>` 包起來，否則 TS2657；交付說明一開始就寫成包好的樣子。③在已被改過的 HTML／JSX 補文字前先讀插入點前後（上一批 `privacy.html` 插入造成 `<li>` 巢狀錯誤，這批順手修好）。④容器沒有 `tsc` 時沒辦法預先型別檢查，交付說明要明講請使用者 build；容器 `cp /路徑/{a,b}` 大括號展開仍然不能用。⑤資料庫新增函式前，請使用者貼的 SQL 一律寫明貼到 Supabase SQL Editor；驗證查詢設計成「存在時一定有一列」，並用 `position('名稱' in pg_get_functiondef(...)) > 0` 確認既有函式（如 `admin_pending_count`）真的改到。
 89. 〔使用者決定 2026-11-30〕合併重生不要要求上傳全部 .md（20 份太耗額度，單一分支開發也沒有多聊天室合併問題）：先請使用者傳 `生成後.md`，依 `QUICKSTART.md` 第 8 節「合併要動哪些檔」對照表與 `生成後.md` 3.3 句尾〔影響：…〕列清單，只請他傳那幾份；腳本只改上傳的檔，沒傳的檔明說「這次沒動」。更新 `生成後.md` 時每條紀錄句尾都要寫〔影響：檔名〕。
 90. 把 .md 搬進資料夾：先掃程式有沒有讀 .md 路徑（`git -c core.quotepath=false grep -n "\.md" -- . ":!*.md" ":!package-lock.json"`）；`git ls-files` 預設把中文檔名顯示成八進位跳脫，要看中文加 `-c core.quotepath=false`；用 `Get-ChildItem -File -Filter *.md` 逐檔 `git mv -k 檔名 docs/檔名`（`-k` 略過未追蹤檔，重複檔與暫存檔會留在原地）；搬完 `git status` 應顯示 renamed（R）而不是 deleted＋untracked；搬完文件內所有「放根目錄」的路徑要同步改。
+91. `MyList.tsx` 這種長檔改動分多處時，要一次改完所有處（import、狀態、使用處）；只加狀態沒用到會 TS6133、只換元件沒換 import 會留下沒用到的 import。
+92. PowerShell 搜尋要寫 `Get-ChildItem src -Recurse | Select-String ...`，`Select-String -Path src -Recurse` 不合法。
+93. 全站排序與篩選圖示一律用 `ToolIcons.tsx`，不要各畫各的（第一批各畫各的才會用錯）。
+94. 拿掉元件裡某個屬性的用法（例如 `ClubBoard` 的 `onBack`）時，要同時把它從解構拿掉、型別改選填，否則 build 報 TS6133。
+95. 容器 bash 不支援大括號展開（`cp {a,b}.tsx` 會失敗），用迴圈；容器限流時讀不到上傳檔，不憑印象改，先請使用者重傳。
+96. 使用者說「✕ 是返回上一頁」：✕ 要接各視窗「回上一層」的函式（`leaveView` 等），不是一律 `onClose`；做 ✕ 前先看該視窗返回鍵怎麼處理。
+97. PowerShell 找 CSS 置中別用 `Where-Object { $_.Line -match "head|title|h2" }` 過濾（宣告那一行不含選擇器）；用 `Select-String -Pattern "text-align:\s*center" -Context 3,0`。
+98. 不要用新增蓋寫 CSS 的方式修樣式（`title-left.css` 就是反例）：舊規則留著會讓瀏覽器讀更多樣式、檔案變大、之後更難找來源；先 `Select-String` 找到原規則直接改，找不到來源才請使用者傳檔，不要猜著疊加。
+99. 使用者的版面決定會因實測翻案（✕ 全拿掉 → 電腦版要保留）：一次拿掉全站元件前，先問電腦版與手機版是否都要。
+100. PowerShell 腳本改檔一律用 `[IO.File]::ReadAllText/WriteAllText` 加 UTF-8（無 BOM），不要用 `Get-Content | Set-Content`（會把中文、`É`、`–` 變亂碼，`index.ts` 就這樣壞掉，靠 `git checkout -- 檔` 還原）。
+101. 刪檔（如 `title-left.css`）前先用 `Get-ChildItem src -Recurse | Select-String` 找所有 import；push 前要有 build 通過的輸出，不能只靠「build 有過」（`a7eb3ab` 刪了檔卻留 import，已 push 的版本 build 失敗，`88aab57` 才修）。
+102. 不要叫使用者把長腳本貼進終端機（會被截斷、合併，還會沿用上一段留下的變數，`$p` 還是舊檔路徑）；改交 `.ps1` 檔，存成 UTF-8 含 BOM（Windows PowerShell 才讀得懂中文）；腳本開頭檢查目標檔乾淨、每處修改先確認符合筆數、不對就中止；用完 `Remove-Item` 刪掉、不 add。
+103. 快速複習資料夾與 `faq\unofficial\` 資料夾裡的同名檔不是同一個檔（`shackletonBase`／`shackletonUnofficial`），改名後 import 要分資料夾核對。
+104. 終端機把中文顯示成問號，肉眼不能用來判斷檔案有沒有亂碼；用 build 加 `git --no-pager grep -n -P "\x{FFFD}" -- src`（沒輸出才算沒有），不要 grep `?`。
+105. 同一排兩個元素都有 `margin-left: auto` 會平分剩餘空白（全螢幕鈕被推到標題中間）；靠右排列只讓第一個右側元素有 auto。
+106. 確認登入前先畫上次暱稱的提示按鈕，不要用 `disabled`：全站 `button:disabled` 之類的樣式會把它變暗，確認後換成正常按鈕才變亮，看起來像閃爍（`PlayerPanel.tsx`，原因為〔AI 推測，沒看到那條 CSS〕，改後使用者 F5 實測沒問題）；改用 `aria-disabled="true"`、`tabIndex={-1}`、`onClick` 擋掉，外觀跟正式按鈕一樣。
+107. 導覽列數字防閃爍（俱樂部）：數字是 `App.tsx` 算好再用 prop 傳給 `TopBar.tsx`，所以提示值（`localStorage` 鍵 `boardgame-club-hint`，存 `{userId,count,points}`）放在 `App.tsx` 包一層（`clubCountShown`、`clubPointsShown`），不用改 `TopBar.tsx`；資料沒回來才用提示，確認登出就清掉，`userId` 對不上不顯示；VIP 點數只在 `vip.isVip && !isAdmin` 時才用提示。使用者沒給檔、AI 不猜著改：先請他貼元件與 hook，查過 `useSessionReady()` 的實際型別（`boolean`）才交付。
 ## 7. 技術提醒與陷阱（去重）
 1. plpgsql 函式建立成功不代表能執行；欄位名稱先查 `information_schema.columns`；`player_profiles` 主鍵是 `id`；搜尋失敗排查＝F12 Console／Network Response。
 2. `search_rulebook_chunks` 已改過十次（現行 v10：`(p_bgg_name, p_query, p_alt default null)`），改前先匯出線上定義；回傳型別或參數變了先 `drop function if exists` 再 `create`，並重新 `revoke`／`grant`。
@@ -134,6 +151,7 @@
 32. 全站圖示化：搜尋框用 `SearchToggle`（`ui-stog-*` 在 `ui-kit.css`）、排序用 `SortButton`（`sort-sheet.css`，層級 2200）、說明用 `SectionHelp`；`sort-sheet.css` 末段用 `!important` 蓋掉我的統計 `.cls-sticky`／`.cls-searchbox`／`.ms-head`／`.lb-pages` 的外框與陰影，原 `.cls-*` CSS 沒看過〔未驗證〕；規則助手主搜尋框永遠顯示是唯一例外。
 
 ## 8.（續）歷次重新產生紀錄（拆自 `QUICKSTART.md` 第 8 節）
+- 更早：前一次重新產生：2026-11-30（第三十次，合併重生；更新次數 3 時準時做）：只動 10 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構_前端畫面與圖鑑.md`、`架構_聚會房間與小工具.md`、`連帶關係圖_近期新增.md`、`快速複習.md`、`畫面清單.md`，另 `BGG討論整理規則.md`、`商業模式.md` 只改檔頭路徑）；`生成後.md` 兩個計數歸零；〔使用者決定〕以後合併只傳相關檔（見下一條）；所有 .md 搬進 `docs\`。`bggName清單.md`、`claude.ai該上傳甚麼.md` 這次沒傳、沒改。
 - 更早：最近一次重新產生：2026-11-30（第二十九次，合併重生；更新次數 10，已逾期）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目；`bggName清單.md` 補四款；各主文件的增補以「可貼入的段落」交付（容器沒有那些檔，不能用腳本改），使用者貼入後才算完整；`未來目標.md`、`卡表與資源資料蒐集清單.md` 沒收到、沒有動；AI 沒讀過各程式檔，只依 `生成後.md` 與使用者貼的 build 輸出整理，標〔未驗證〕。
 - 更早：2026-11-30 同日補做（使用者上傳整套 .md 後）：把「第二十九次重生_併入段落.md」併進各檔，並把大檔拆小（見第 0 節「檔案拆分對照」）；claude.ai 專案仍只放三份。
 - 更早：最近一次重新產生：2026-11-30（第二十八次，合併重生；更新次數滿 3 後由使用者要求「更新檔案」）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目（⓪f 剩第 1 項「聚會」視窗與成員分頁內部、第 7 項其他說明文字、第三批 10、11、14；⓪ ⓪b ⓪c ⓪d ⓪e ⑤ ⑥ ④ A B C），3.2 教訓併入本檔第 6 節 72～75 項，3.3 只留索引；第 1 項續與第二批併入 `畫面改版.md` 第 11 節、`架構與資料庫.md` 第 20 節、`連帶關係圖.md` 第 15 節；第三批第 8、9 項併入 `畫面改版.md` 第 12 節、`架構與資料庫.md` 第 20 節（`連帶關係圖.md` 第 14 節原已有）；`未來目標.md` 更新 2.1 進度與第 12 節；`規則助手.md`、`快速複習.md` 只加附記；`bggName清單.md`、`卡表與資源資料蒐集清單.md`、`BGG討論整理規則.md` 沒收到、沒有動。AI 沒讀過各程式檔，只依 `生成後.md` 與使用者貼的 build 輸出整理，標〔未驗證〕；`生成後.md` 以使用者上傳的版本為準，與電腦上那份有出入時請先 diff。

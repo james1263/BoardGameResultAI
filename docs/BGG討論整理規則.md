@@ -27,6 +27,7 @@
 
 ## 3. 檔案與登記
 - 資料檔：`src\data\faq\unofficial\遊戲檔名.ts`（例：`risingSunUnofficial.ts`），開頭 `import type { GameFaqData } from '../types'`，匯出常數名例：`RISING_SUN_UNOFFICIAL_FAQ`。
+- 檔名一律以 `Unofficial` 結尾（2026-12-01，`b4d5648`）：新增請用 `遊戲檔名Unofficial.ts`；舊檔改名的四個是 `darwinsJourneyUnofficial`、`paxPamirUnofficial`、`shackletonUnofficial`、`tzolkinUnofficial`（改名後要核對 `unofficialRegistry.ts` 的 import；`quickReview\` 的 `shackletonBase` 是另一個檔，沒改名）。
 - 登記：只在 `src\data\faq\unofficialRegistry.ts` 登記一處，key 是該款的 `bggName`（照 `bggName清單.md`，撇號、冒號、引號完全一致）。官方 FAQ 要登記兩處（`GameFaq.tsx`、`faqSearch.ts`），非官方只一處，不要混。
 - 多聊天室同時改 `unofficialRegistry.ts`：只加自己那一行，不整檔覆蓋。
 - 換行：檔案用 CRLF；用 Python 改檔時讀寫都要 `newline=''`，交付前檢查 `\r\n` 數量。
