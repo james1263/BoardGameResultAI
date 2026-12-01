@@ -1,8 +1,12 @@
-/* 遊戲詳細視窗 v2（只作用在 .game-modal.gm-v2）：圖鑑風頂部、資訊格、入口卡片、底部彈窗、深色模式
-   還原：刪掉這個檔、GameInfoSheet.tsx，並拿掉 GameModal.tsx 的 import 與 gm-v2 class */
+/* 遊戲詳細視窗 v2（只作用在 .game-modal.gm-v2）：視窗大小、圖鑑風頂部、資訊格、入口卡片、底部彈窗
+   （2026-12-01 大掃除：game-modal-rules.css、gm-tabs-polish.css 蓋掉這裡的值都已直接改回原規則）
+   想調整視窗大小：改下面的 --gm-width、--gm-height、--gm-cover（手機封面在下方 @media） */
 
-/* ---------- 變數（淺色） ---------- */
+/* ---------- 變數與視窗大小（淺色） ---------- */
 .modal-backdrop .game-modal.gm-v2 {
+  --gm-width: 760px;
+  --gm-height: 900px;
+  --gm-cover: 136px;
   --gm-bg: #fffefa;
   --gm-fixed: #f6f8f2;
   --gm-card: #fbf7ec;
@@ -11,11 +15,25 @@
   --gm-soft: #6b7a70;
   --gm-accent: #456b50;
   --gm-caramel: #b78a5a;
+  width: min(calc(100vw - 16px), var(--gm-width));
+  max-width: none;
+  /* 固定高度：每個分頁大小一致，切換分頁不會跳動 */
+  height: min(92dvh, var(--gm-height));
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
   color: var(--gm-ink);
   background: var(--gm-bg);
 }
 
+@media (max-width: 520px) {
+  .modal-backdrop .game-modal.gm-v2 {
+    --gm-cover: 116px;
+  }
+}
+
 .modal-backdrop .game-modal.gm-v2 .modal-fixed {
+  flex: none;
   background: var(--gm-fixed);
   padding-top: 8px;
 }
@@ -63,34 +81,37 @@
   color: var(--gm-ink);
 }
 
-/* ---------- 資訊格（2×2，跟著內容捲動） ---------- */
 .gm-v2 .gm-info {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 8px 0 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0 4px;
 }
 
 .gm-v2 .gm-info-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 1px;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 5px 4px;
   border: 1px solid var(--gm-line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--gm-card);
+  text-align: center;
 }
 
 .gm-v2 .gm-info-cell span {
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-size: 10.5px;
+  letter-spacing: 0;
+  white-space: nowrap;
   color: var(--gm-soft);
 }
 
 .gm-v2 .gm-info-cell b {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--gm-ink);
   overflow-wrap: anywhere;
 }
@@ -123,7 +144,7 @@
   cursor: pointer;
 }
 
-/* ---------- 入口卡片（2×2；奇數張最後一張撐滿整列） ---------- */
+/* ---------- 入口卡片（2×2；奇數張最後一張撐滿整列；尺寸為放大版） ---------- */
 .gm-v2 .gm-entries {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -133,10 +154,10 @@
 .gm-v2 .gm-entry {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  min-height: 56px;
-  padding: 8px 10px;
+  min-height: 68px;
+  padding: 12px 14px;
   border: 1px solid var(--gm-line);
   border-radius: 12px;
   background: var(--gm-card);
@@ -154,7 +175,7 @@
 
 .gm-v2 .gm-entry-icon {
   flex: none;
-  font-size: 20px;
+  font-size: 24px;
 }
 
 .gm-v2 .gm-entry-text {
@@ -166,13 +187,13 @@
 }
 
 .gm-v2 .gm-entry-text b {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.3;
   color: var(--gm-ink);
 }
 
 .gm-v2 .gm-entry-text small {
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.3;
   color: var(--gm-soft);
 }
@@ -274,37 +295,6 @@
   margin: 0;
 }
 
-/* ================= 深色模式（跟著系統） =================
-   vip.css 把全站強制成淺色；這裡只讓遊戲詳細視窗跟著系統變深。
-   評分／討論／紀錄分頁的內容元件顏色多半寫死，所以下面逐一覆寫。 */
-
-/* ---------- 第 1 批（第 9 項）：資訊格改一排 4 欄緊湊小格 ---------- */
-.gm-v2 .gm-info {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin: 6px 0 4px;
-}
-
-.gm-v2 .gm-info-cell {
-  align-items: center;
-  gap: 1px;
-  padding: 5px 4px;
-  border-radius: 10px;
-  text-align: center;
-}
-
-.gm-v2 .gm-info-cell span {
-  font-size: 10.5px;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-.gm-v2 .gm-info-cell b {
-  font-size: 13px;
-  line-height: 1.3;
-}
-/* 第 3 批：深色模式區塊已移除，全站統一淺色 */
-
 /* ---------- 頂部改版：封面當背景（模糊＋暗角），白字，四項資訊放右下角小字 ---------- */
 .modal-backdrop .game-modal.gm-v2 .modal-head.gm-hero {
   position: relative;
@@ -312,10 +302,10 @@
   overflow: hidden;
   display: flex;
   align-items: stretch;
-  gap: 14px;
-  min-height: 150px;
+  gap: 16px;
+  min-height: calc(var(--gm-cover) + 28px);
   margin: 4px 0 10px;
-  padding: 14px;
+  padding: 16px;
   border-radius: 16px;
   background: #34463c;
 }
@@ -336,6 +326,13 @@
   inset: 0;
   z-index: -1;
   background: linear-gradient(180deg, rgba(18, 28, 22, 0.35) 0%, rgba(18, 28, 22, 0.78) 100%);
+}
+
+.modal-backdrop .game-modal.gm-v2 .gm-hero .modal-cover,
+.modal-backdrop .game-modal.gm-v2 .gm-hero .modal-game-icon {
+  width: var(--gm-cover);
+  height: var(--gm-cover);
+  object-fit: cover;
 }
 
 .modal-backdrop .game-modal.gm-v2 .gm-hero .modal-cover {
@@ -364,9 +361,18 @@
   border-bottom-color: rgba(255, 255, 255, 0.6);
 }
 
+.modal-backdrop .game-modal.gm-v2 .gm-hero .modal-head-info h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+
 .modal-backdrop .game-modal.gm-v2 .gm-hero .modal-score,
 .modal-backdrop .game-modal.gm-v2 .gm-hero .modal-score-star {
   color: #fff;
+}
+
+.modal-backdrop .game-modal.gm-v2 .gm-hero .modal-score {
+  font-size: 34px;
 }
 
 .modal-backdrop .game-modal.gm-v2 .gm-hero .modal-score-label,
@@ -377,9 +383,9 @@
 /* 四項資訊：2×2 小字，在名稱與分數下方（右下角） */
 .modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, auto));
+  grid-template-columns: max-content max-content; /* 第一欄跟著「難度 3.50・中重」的寬度，不疊到時間 */
   justify-content: start;
-  gap: 4px 12px;
+  gap: 4px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -390,13 +396,19 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.85);
   white-space: nowrap;
 }
 
+.modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts li:nth-child(n + 3) {
+  grid-column: 1 / -1; /* 最佳人數、推薦人數各占一整列，人數多時不被切掉 */
+}
+
 .modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts b {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 700;
   color: #fff;
 }
@@ -410,10 +422,24 @@
 
 .modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts svg {
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 
 .modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts .fact-emoji {
   font-size: 11px;
+}
+
+@media (max-width: 520px) {
+  .modal-backdrop .game-modal.gm-v2 .gm-hero .modal-head-info h2 {
+    font-size: 21px;
+  }
+
+  .modal-backdrop .game-modal.gm-v2 .gm-hero .modal-score {
+    font-size: 30px;
+  }
+
+  .modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts li {
+    font-size: 12px;
+  }
 }

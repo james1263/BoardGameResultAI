@@ -1,81 +1,11 @@
-/* 遊戲詳情彈窗：放大卡片、規則分頁、FAQ／玩錯紀錄合併頁
+/* 遊戲詳情彈窗：內容區、分頁列、FAQ／玩錯紀錄合併頁
    要放在 game-modal-v2.css 之後載入（GameModal.tsx 已排好順序）。
-   顏色全部沿用 game-modal-v2.css 的 --gm-* 變數，所以深色模式會自動跟著變。
-   想調整大小，只改下面三個變數：寬度、高度、封面。 */
-
-.modal-backdrop .game-modal.gm-v2 {
-  --gm-width: 760px;
-  --gm-height: 900px;
-  --gm-cover: 136px;
-  width: min(calc(100vw - 16px), var(--gm-width));
-  max-width: none;
-  /* 固定高度：每個分頁大小一致，切換分頁不會跳動 */
-  height: min(92dvh, var(--gm-height));
-  max-height: 92dvh;
-  display: flex;
-  flex-direction: column;
-}
-
-@media (max-width: 520px) {
-  .modal-backdrop .game-modal.gm-v2 {
-    --gm-cover: 116px;
-  }
-}
-
-.modal-backdrop .game-modal.gm-v2 .modal-fixed {
-  flex: none;
-}
+   顏色沿用 game-modal-v2.css 的 --gm-* 變數；視窗大小、頂部、入口卡片的尺寸都在 game-modal-v2.css。 */
 
 .modal-backdrop .game-modal.gm-v2 .modal-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-}
-
-/* ---------- 頂部放大 ---------- */
-.modal-backdrop .game-modal.gm-v2 .modal-head.gm-hero {
-  min-height: calc(var(--gm-cover) + 28px);
-  padding: 16px;
-  gap: 16px;
-}
-
-.modal-backdrop .game-modal.gm-v2 .gm-hero .modal-cover,
-.modal-backdrop .game-modal.gm-v2 .gm-hero .modal-game-icon {
-  width: var(--gm-cover);
-  height: var(--gm-cover);
-  object-fit: cover;
-}
-
-.modal-backdrop .game-modal.gm-v2 .gm-hero .modal-head-info h2 {
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.modal-backdrop .game-modal.gm-v2 .gm-hero .modal-score {
-  font-size: 34px;
-}
-
-.modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts li {
-  font-size: 13px;
-}
-
-.modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts svg {
-  width: 14px;
-  height: 14px;
-}
-
-@media (max-width: 520px) {
-  .modal-backdrop .game-modal.gm-v2 .gm-hero .modal-head-info h2 {
-    font-size: 21px;
-  }
-
-  .modal-backdrop .game-modal.gm-v2 .gm-hero .modal-score {
-    font-size: 30px;
-  }
-
-  .modal-backdrop .game-modal.gm-v2 .gm-hero .gm-facts li {
-    font-size: 12px;
-  }
 }
 
 /* ---------- 分頁列：5 個分頁平均分配，空間不夠時可左右滑 ---------- */
@@ -99,25 +29,6 @@
   font-size: 14px;
   line-height: 1.3;
   white-space: nowrap;
-}
-
-/* ---------- 入口卡片放大 ---------- */
-.gm-v2 .gm-entry {
-  min-height: 68px;
-  padding: 12px 14px;
-  gap: 10px;
-}
-
-.gm-v2 .gm-entry-icon {
-  font-size: 24px;
-}
-
-.gm-v2 .gm-entry-text b {
-  font-size: 15px;
-}
-
-.gm-v2 .gm-entry-text small {
-  font-size: 12.5px;
 }
 
 /* ---------- FAQ／玩錯紀錄 合併頁 ---------- */
