@@ -1,3 +1,4 @@
+import { FilterIcon } from './ToolIcons'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { askConfirm, askInput } from '../lib/askConfirm'
@@ -698,7 +699,7 @@ function RulebookOverviewList({
             aria-expanded={filtOpen}
             onClick={() => setFiltOpen((v) => !v)}
           >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" /></svg>{activeN > 0 && <small>{activeN}</small>}
+            <FilterIcon size={18} />{activeN > 0 && <small>{activeN}</small>}
           </button>
           {filtered && (
             <button
@@ -1438,7 +1439,7 @@ export default function RulebookBatchUpload({
               aria-expanded={pdfFiltOpen}
               onClick={() => setPdfFiltOpen((v) => !v)}
             >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" /></svg>{pdfFiltN > 0 && <small>{pdfFiltN}</small>}
+              <FilterIcon size={18} />{pdfFiltN > 0 && <small>{pdfFiltN}</small>}
             </button>
           )}
         </div>

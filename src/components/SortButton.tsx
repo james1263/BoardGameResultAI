@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { SortIcon } from './ToolIcons'
 import '../styles/sort-sheet.css'
 
 export type SortFieldOption = { key: string; label: string }
@@ -36,19 +37,7 @@ export default function SortButton({
                 aria-expanded={open}
                 onClick={() => setOpen(true)}
             >
-                <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                >
-                    <path d="M4 7h16M7 12h10M10 17h4" />
-                </svg>
+                <SortIcon />
             </button>
             {open &&
                 createPortal(

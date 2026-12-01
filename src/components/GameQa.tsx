@@ -1,3 +1,4 @@
+import { FilterIcon } from './ToolIcons'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import GameErrata from './GameErrata'
@@ -312,15 +313,7 @@ export default function GameQa({
                 disabled={!canFilter}
                 onClick={() => setFilterOpen((open) => !open)}
               >
-                <svg className="gqa-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path
-                    d="M4 5h16l-6 7.5V19l-4 2v-8.5z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <FilterIcon className="gqa-ico" />
               </button>
               <div className="gqa-tabs" role="tablist" aria-label="資料類型">
                 {tabs.map((t) => (

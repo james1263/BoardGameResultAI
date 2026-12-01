@@ -4,7 +4,9 @@ import MemberAdmin from './MemberAdmin'
 import LoyaltyAdmin from '../LoyaltyAdmin'
 import RulebookBatchUpload from './RulebookBatchUpload'
 import { OPEN_CSV_IMPORT_EVENT } from '../lib/adminEvents'
+import { useBackClose } from '../lib/useBackClose'
 import PendingBadge from './PendingBadge'
+import WindowHead from './WindowHead'
 import SectionHelp from './SectionHelp'
 import '../styles/rb-admin-v2.css'
 import '../styles/upload-center.css'
@@ -74,6 +76,10 @@ export default function AdminCenter({
   pendingCount?: number
 }) {
   const [tab, setTab] = useState<Tab>('members')
+  // 目前分頁的搜尋／篩選圖示放在標題列這個位置（成員分頁用）
+  const [headSlot, setHeadSlot] = useState<HTMLSpanElement | null>(null)
+  // 沒有 ✕ 了：手機返回鍵與點背景關閉
+  useBackClose(onClose, isOpen)
 
   function openCsvImport() {
     onClose()
@@ -105,17 +111,13 @@ export default function AdminCenter({
         createPortal(
           <div className="ma-backdrop" onClick={onClose}>
             <div className="ac-modal" onClick={(event) => event.stopPropagation()}>
-              <div className="ac-head">
-                <h2>管理中心</h2>
-                <span className="vip-tag">管理者</span>
-                <button
-                  type="button"
-                  className="ma-close"
-                  aria-label="關閉"
-                  onClick={onClose}
-                >
-                  ✕
-                </button>
+              <div className="ac-head ac-whead">
+                <WindowHead
+                  key={tab}
+                  title="管理中心"
+                  help={<span className="vip-tag">管理者</span>}
+                  slotRef={tab === 'members' ? setHeadSlot : undefined}
+                />
               </div>
 
               <div className="ac-tabs" role="tablist">
@@ -140,7 +142,7 @@ export default function AdminCenter({
               </div>
 
               <div className="ac-body">
-                {tab === 'members' && <MemberAdmin />}
+                {tab === 'members' && <MemberAdmin toolSlot={headSlot} />}
                 {tab === 'gatherings' && <LoyaltyAdmin />}
                 {tab === 'rulebooks' && <RulebookBatchUpload pendingErrata={pendingCount} />}
                 {tab === 'data' && (

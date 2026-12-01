@@ -3,6 +3,7 @@ import type { BoardGame } from '../data/boardGames.generated'
 import { supabase } from '../lib/supabase'
 import NoteListItem from './NoteListItem'
 import SearchToggle from './SearchToggle'
+import WindowHead from './WindowHead'
 import NoteLikersButton from './NoteLikersButton'
 import { likeErrorText, toggleNoteLike } from '../lib/noteLikes'
 import { formatNoteTag } from '../lib/noteTag'
@@ -36,7 +37,6 @@ export default function ClubBoard({
   boardGames,
   isAdmin,
   isVip,
-  onBack,
   onClose,
   onOpenGame,
   initialSearch = '',
@@ -46,7 +46,8 @@ export default function ClubBoard({
   boardGames: ListedGame[]
   isAdmin: boolean
   isVip: boolean
-  onBack: () => void
+  // 標題列沒有 ✕ 了，只靠點背景與返回鍵；保留屬性讓呼叫端不用改
+  onBack?: () => void
   onClose: () => void
   onOpenGame: (game: BoardGame, tab?: 'discussion') => void
   // 從遊戲視窗「前往留言板」進來時，預先填入遊戲名稱
@@ -179,13 +180,15 @@ export default function ClubBoard({
             <p className="mylist-empty">只有 VIP 可以看到大家的留言。</p>
           ) : (
             <>
-              <div className="cls-searchbox ui-stog-host">
-                <SearchToggle
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="搜尋遊戲、留言內容或暱稱"
-                />
-              </div>
+              {embedded && (
+                <div className="cls-searchbox ui-stog-host">
+                  <SearchToggle
+                    value={search}
+                    onChange={setSearch}
+                    placeholder="搜尋遊戲、留言內容或暱稱"
+                  />
+                </div>
+              )}
               {search.trim() && (
                 <p className="cls-count">
                   找到 {shown.length} / {rows.length} 則
@@ -274,16 +277,11 @@ export default function ClubBoard({
     <>
       <div className="mylist-backdrop" onClick={onClose} />
       <aside className="mylist-drawer" role="dialog" aria-label="留言板">
-        <div className="mylist-header">
-          <h2>留言板</h2>
-          <button
-            className="mylist-close"
-            type="button"
-            aria-label="關閉"
-            onClick={onBack}
-          >
-            ×
-          </button>
+        <div className="mylist-header mh-whead">
+          <WindowHead
+            title="留言板"
+            search={enabled ? { value: search, onChange: setSearch, placeholder: '搜尋遊戲、留言內容或暱稱' } : undefined}
+          />
         </div>
 
         <div className="mylist-body">

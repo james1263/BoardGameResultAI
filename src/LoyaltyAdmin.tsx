@@ -1,3 +1,4 @@
+import { FilterIcon } from './components/ToolIcons'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { supabase } from './lib/supabase'
 import { askConfirm, askInput, showNotice } from './lib/askConfirm'
@@ -1674,9 +1675,7 @@ export default function LoyaltyAdmin() {
                                     aria-pressed={onlyWithPoints}
                                     onClick={() => setOnlyWithPoints((value) => !value)}
                                 >
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                                        <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
-                                    </svg>
+                                    <FilterIcon />
                                 </button>
                             </div>
                             {rankedOverview.length === 0 ? (

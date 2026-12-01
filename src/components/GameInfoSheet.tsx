@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 // 遊戲詳細視窗的底部彈窗（Bottom Sheet）：蓋在 .game-modal 裡面，一次只開一個
-// 關閉方式：✕、點上方暗處；返回鍵與 Esc 由 GameModal 處理（useBackClose）
+// 關閉方式：點上方暗處、返回鍵與 Esc（由 GameModal 處理，useBackClose）；標題列沒有 ✕（2026-12-01 使用者決定）
 // 內容往下捲超過一段距離，右下角會出現「回到最上面」按鈕（所有彈窗共用）
 export default function GameInfoSheet({
   title,
@@ -63,7 +63,6 @@ export default function GameInfoSheet({
           ) : (
             <h3>{title}</h3>
           )}
-          {headerExtra && <div className="gm-sheet-extra">{headerExtra}</div>}
           {onToggleFull && (
             <button
               type="button"
@@ -101,9 +100,7 @@ export default function GameInfoSheet({
               </svg>
             </button>
           )}
-          <button type="button" className="gm-sheet-close" aria-label="關閉" onClick={onClose}>
-            ×
-          </button>
+          {headerExtra && <div className="gm-sheet-extra">{headerExtra}</div>}
         </div>
         <div className="gm-sheet-body" ref={bodyRef}>
           {children}

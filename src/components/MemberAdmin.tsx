@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { askConfirm, askInput } from '../lib/askConfirm'
 import SectionHelp from './SectionHelp'
 import SearchToggle from './SearchToggle'
+import { FilterIcon } from './ToolIcons'
 import '../styles/sort-sheet.css'
 
 type Member = {
@@ -30,7 +31,8 @@ const FILTER_LABEL: Record<MemberFilter, string> = {
     normal: '一般',
 }
 
-export default function MemberAdmin() {
+// toolSlot：管理中心標題列上的位置。有傳（就算還是 null）＝搜尋與篩選圖示放進標題列；沒傳＝照舊放在清單上方
+export default function MemberAdmin({ toolSlot }: { toolSlot?: HTMLElement | null } = {}) {
     const [members, setMembers] = useState<Member[]>([])
     const [search, setSearch] = useState('')
     const [filter, setFilter] = useState<MemberFilter>('all')
@@ -151,31 +153,38 @@ export default function MemberAdmin() {
         await load()
     }
 
+    // 由右到左：搜尋（最右）、篩選
+    const tools = (
+        <>
+            <button
+                type="button"
+                className={`ui-iconbtn${filter !== 'all' ? ' is-on has-dot' : ''}`}
+                aria-label="篩選"
+                aria-haspopup="dialog"
+                aria-expanded={filterOpen}
+                onClick={() => setFilterOpen(true)}
+            >
+                <FilterIcon />
+            </button>
+            <SearchToggle
+                value={search}
+                onChange={setSearch}
+                placeholder="搜尋暱稱或 LINE／FB 名字"
+            />
+        </>
+    )
+
     return (
         <div className="ma-body">
             <p className="ma-summary">
                 已設定暱稱的玩家 {members.length} 位，其中 VIP {vipCount} 位。
             </p>
 
-            <div className="ui-toolrow ui-stog-host">
-                <SearchToggle
-                    value={search}
-                    onChange={setSearch}
-                    placeholder="搜尋暱稱或 LINE／FB 名字"
-                />
-                <button
-                    type="button"
-                    className={`ui-iconbtn${filter !== 'all' ? ' is-on has-dot' : ''}`}
-                    aria-label="篩選"
-                    aria-haspopup="dialog"
-                    aria-expanded={filterOpen}
-                    onClick={() => setFilterOpen(true)}
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
-                    </svg>
-                </button>
-            </div>
+            {toolSlot === undefined ? (
+                <div className="ui-toolrow ui-stog-host">{tools}</div>
+            ) : toolSlot ? (
+                createPortal(tools, toolSlot)
+            ) : null}
 
 
             {filterOpen &&

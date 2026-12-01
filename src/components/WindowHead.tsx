@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import SearchToggle from './SearchToggle'
+import { FilterIcon } from './ToolIcons'
 import '../styles/window-head.css'
 
 // 視窗標題列（全站統一，〔使用者決定 2026-12-01〕）：
@@ -40,9 +41,7 @@ export default function WindowHead({
             aria-label={(filter.dot ?? filter.active) ? '篩選，已套用條件' : '篩選'}
             onClick={filter.onClick}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 7h16M7 12h10M10 17h4" />
-            </svg>
+            <FilterIcon />
           </button>
         )}
         {search && (
