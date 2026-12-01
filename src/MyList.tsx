@@ -127,6 +127,19 @@ function compareMissingLast(
 }
 
 // 讀自己的暱稱（只在抽屜打開時才會執行）
+// 上次讀到的暱稱記在這個瀏覽器，打開時先顯示，不會先閃一下「玩家」
+const NICK_KEY = 'boardgame-my-nickname'
+function readNickCache(userId: string | null): string {
+    if (!userId) return ''
+    try {
+        const raw = localStorage.getItem(NICK_KEY)
+        if (!raw) return ''
+        const data = JSON.parse(raw) as { id?: string; name?: string }
+        return data.id === userId && typeof data.name === 'string' ? data.name : ''
+    } catch {
+        return ''
+    }
+}
 function useMyNickname(userId: string | null): string {
     const [result, setResult] = useState<{ id: string; name: string } | null>(
         null,
@@ -152,14 +165,20 @@ function useMyNickname(userId: string | null): string {
             .then(({ data }) => {
                 if (cancelled) return
                 const row = data as { nickname?: string | null } | null
-                setResult({ id: userId, name: row?.nickname ?? '' })
+                const fresh = row?.nickname ?? ''
+                setResult({ id: userId, name: fresh })
+                try {
+                    if (fresh) localStorage.setItem(NICK_KEY, JSON.stringify({ id: userId, name: fresh }))
+                } catch {
+                    // 存不了就算了
+                }
             })
         return () => {
             cancelled = true
         }
     }, [userId, reloadKey])
 
-    return result && result.id === userId ? result.name : ''
+    return result && result.id === userId ? result.name : readNickCache(userId)
 }
 
 // 俱樂部最上面的大卡：免費券與本月點數（只有 VIP、非管理者）
@@ -450,7 +469,8 @@ export default function MyList({
     const [gatheringTarget, setGatheringTarget] = useState<string | null>(openGatheringId ?? null)
     const [statsTab, setStatsTab] = useState<StatsTab>('overview')
     // 本命桌遊（最多 3 款）：俱樂部頂部頒獎台與「我的統計」概況按鈕都開同一個設定視窗
-    const favs = useMyFavorites(personal.isLoggedIn)
+    const mySession = useSession()
+    const favs = useMyFavorites(personal.isLoggedIn, mySession?.user?.id ?? null)
     const [favOpen, setFavOpen] = useState(false)
     const favGameByName = useMemo(() => {
         const map = new Map<string, BoardGame>()

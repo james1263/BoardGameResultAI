@@ -30,6 +30,10 @@
   height: 100%;
   object-fit: cover;
 }
+/* 封面圖還沒載入時，CoverImage 會先放一個 🎲 備用字；先隱藏，只留淡色底，圖載入後直接換成封面 */
+.fv-pod-cover > span[aria-hidden="true"],
+.fv-slot-cover > span[aria-hidden="true"],
+.fv-thumb > span[aria-hidden="true"] { visibility: hidden; }
 .fv-pod-plus { font-style: normal; font-size: 22px; line-height: 1; color: #fbf7ec; opacity: 0.8; }
 .fv-pod-step {
   display: block;

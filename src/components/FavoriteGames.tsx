@@ -18,33 +18,64 @@ const MEDALS = ['🥇', '🥈', '🥉']
 const SLOT_LABELS = ['冠軍', '亞軍', '季軍']
 
 // ---------- 我的本命桌遊（最多 3 款，依序＝冠軍、亞軍、季軍） ----------
-export function useMyFavorites(enabled: boolean) {
-  const [names, setNames] = useState<string[]>([])
+// 本命名單的上次值：只當畫面提示（先顯示、查回來就覆寫），鍵加 userId，換帳號不會顯示上一個人的
+const FAV_HINT_KEY = 'boardgame-fav-hint'
+function readFavHint(userId: string | null): string[] {
+  if (!userId) return []
+  try {
+    const raw = window.localStorage.getItem(FAV_HINT_KEY)
+    if (!raw) return []
+    const value = JSON.parse(raw) as { userId?: string; names?: unknown }
+    if (value.userId !== userId || !Array.isArray(value.names)) return []
+    return value.names.map(String)
+  } catch {
+    return []
+  }
+}
+function writeFavHint(userId: string | null, names: string[]) {
+  if (!userId) return
+  try {
+    window.localStorage.setItem(FAV_HINT_KEY, JSON.stringify({ userId, names }))
+  } catch {
+    // 無痕模式或空間滿了：沒有提示而已
+  }
+}
+
+export function useMyFavorites(enabled: boolean, userId: string | null = null) {
+  const [names, setNames] = useState<string[]>(() => readFavHint(userId))
 
   useEffect(() => {
     if (!enabled) {
       setNames([])
       return
     }
+    // 先用上次的名單（登入狀態確定後才讀得到 userId）
+    setNames((prev) => (prev.length > 0 ? prev : readFavHint(userId)))
     let cancelled = false
     supabase.rpc('get_my_favorite_games').then(({ data, error }) => {
       if (cancelled || error) return
-      setNames(Array.isArray(data) ? (data as unknown[]).map(String) : [])
+      const fresh = Array.isArray(data) ? (data as unknown[]).map(String) : []
+      setNames(fresh)
+      writeFavHint(userId, fresh)
     })
     return () => {
       cancelled = true
     }
-  }, [enabled])
+  }, [enabled, userId])
 
-  const save = useCallback(async (next: string[]) => {
-    const { error } = await supabase.rpc('set_my_favorite_games', { p_names: next })
-    if (error) {
-      console.error('儲存本命桌遊失敗：', error)
-      return false
-    }
-    setNames(next)
-    return true
-  }, [])
+  const save = useCallback(
+    async (next: string[]) => {
+      const { error } = await supabase.rpc('set_my_favorite_games', { p_names: next })
+      if (error) {
+        console.error('儲存本命桌遊失敗：', error)
+        return false
+      }
+      setNames(next)
+      writeFavHint(userId, next)
+      return true
+    },
+    [userId],
+  )
 
   return { names, save }
 }
