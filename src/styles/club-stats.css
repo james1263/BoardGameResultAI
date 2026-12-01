@@ -500,10 +500,7 @@ body .mylist-drawer.club-stats .ms-info.ui-help {
 }
 body .mylist-drawer .cls-search-input,
 body .mylist-drawer .cls-sort-field,
-body .mylist-drawer .cls-sort-dir,
-body .mylist-drawer .mrh-search,
-body .mylist-drawer .mrh-sort,
-body .mylist-drawer .mrh-dir {
+body .mylist-drawer .cls-sort-dir {
   box-sizing: border-box;
   min-height: 44px;
   border-radius: 10px;

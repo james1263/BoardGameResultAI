@@ -24,15 +24,6 @@
   letter-spacing: -0.5px;
 }
 
-.game-count {
-  padding: 8px 12px;
-  border-radius: 20px;
-  background: #e8eee5;
-  color: #4d6847;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
 .empty-state {
   padding: 48px 20px;
   text-align: center;
@@ -212,10 +203,6 @@
     font-size: 22px;
   }
 
-  .game-count {
-    padding: 7px 9px;
-    font-size: 11px;
-  }
 }
 
 @media (max-width: 360px) {
@@ -280,10 +267,6 @@
 
   .heading-actions {
     gap: 8px;
-  }
-
-  .heading-actions .game-count {
-    margin-right: auto;
   }
 
   .heading-actions .sort-control {

@@ -142,14 +142,6 @@
   color: var(--dk-text);
 }
 
-:root[data-theme="dark"] .game-meta {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .game-score-rank {
-  color: var(--dk-text-soft);
-}
-
 :root[data-theme="dark"] .game-card.is-new {
   box-shadow: 0 0 0 2px #f0a22e, 0 6px 18px rgba(240, 162, 46, 0.2);
 }
@@ -384,26 +376,7 @@
 }
 
 /* 「更多類型」視窗：輸入框、按鈕原本寫死 #fff */
-:root[data-theme="dark"] .cat-backdrop {
-  background: rgba(0, 0, 0, 0.65);
-}
-
-:root[data-theme="dark"] .cat-search,
-:root[data-theme="dark"] .cat-clear {
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .cat-close {
-  color: var(--dk-text);
-}
-
 /* ---------- 收藏區（library.css） ---------- */
-:root[data-theme="dark"] .game-count {
-  background: var(--dk-surface-3);
-  color: var(--dk-green-text);
-}
-
 :root[data-theme="dark"] .empty-state {
   border-color: var(--dk-line);
   color: var(--dk-text-soft);
@@ -1578,10 +1551,7 @@
   background: #4a7a58;
   color: #f5f1e4;
 }
-:root[data-theme="dark"] .mrh-filter,
-:root[data-theme="dark"] .mrh-sort,
-:root[data-theme="dark"] .mrh-search,
-:root[data-theme="dark"] .mrh-dir {
+:root[data-theme="dark"] .mrh-filter {
   background: #2a352e;
   border-color: rgba(236, 239, 230, 0.16);
   color: #ecefe6;
@@ -1611,17 +1581,6 @@
 :root[data-theme="dark"] .mrh-link {
   color: #9cc9a8;
 }
-:root[data-theme="dark"] .mrh-helpfold summary,
-:root[data-theme="dark"] .mrh-helpfold .mrh-help {
-  background: #2a352e;
-  border-color: rgba(236, 239, 230, 0.16);
-  color: #a3b1a7;
-}
-:root[data-theme="dark"] .mrh-helpfold[open] summary {
-  background: #33423a;
-  color: #ecefe6;
-}
-
 /* ===================== 今日遊戲評分流程：today-flow.css ===================== */
 :root[data-theme="dark"] .tf-sheet {
   background: #1d2822;

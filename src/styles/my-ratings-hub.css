@@ -94,39 +94,9 @@
   gap: 6px;
   margin-bottom: 8px;
 }
-.mrh-search {
-  width: 100%;
-  box-sizing: border-box;
-  font-size: 16px;
-  padding: 11px 14px;
-  border: 1px solid #d8cdb5;
-  border-radius: 12px;
-  background: #fffdf7;
-  color: #34463c;
-}
 .mrh-sortrow {
   display: flex;
   gap: 8px;
-}
-.mrh-sort {
-  flex: 1;
-  font-size: 16px;
-  padding: 9px 10px;
-  border: 1px solid #d8cdb5;
-  border-radius: 10px;
-  background: #fbf7ec;
-  color: #34463c;
-}
-.mrh-dir {
-  flex: none;
-  font-size: 0.95rem;
-  padding: 9px 16px;
-  border: 1px solid #d8cdb5;
-  border-radius: 10px;
-  background: #efe6d2;
-  color: #34463c;
-  font-weight: 700;
-  cursor: pointer;
 }
 .mrh-count {
   margin: 0 0 8px;
@@ -246,39 +216,6 @@
 }
 
 /* 評分說明：一行淡色文字鈕，點開才顯示說明 */
-.mrh-helpfold {
-  margin: 0 0 8px;
-  text-align: left;
-}
-.mrh-helpfold summary {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  padding: 3px 10px;
-  border: 1px solid #e3d9c4;
-  border-radius: 999px;
-  background: #fbf7ec;
-  color: #6b6455;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  list-style: none;
-  cursor: pointer;
-}
-.mrh-helpfold summary::-webkit-details-marker {
-  display: none;
-}
-.mrh-helpfold[open] summary {
-  background: #efe6d2;
-  color: #34463c;
-}
-.mrh-helpfold .mrh-help {
-  margin: 6px 0 0;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #fbf7ec;
-  text-align: left;
-}
-
 /* 清單化：緊湊列表（參考主畫面清單檢視） */
 .mrh-list { gap: 6px; }
 .mrh-list .mrh-item { border-radius: 12px; }
