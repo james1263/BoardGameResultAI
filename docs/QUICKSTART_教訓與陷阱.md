@@ -114,6 +114,22 @@
 105. 同一排兩個元素都有 `margin-left: auto` 會平分剩餘空白（全螢幕鈕被推到標題中間）；靠右排列只讓第一個右側元素有 auto。
 106. 確認登入前先畫上次暱稱的提示按鈕，不要用 `disabled`：全站 `button:disabled` 之類的樣式會把它變暗，確認後換成正常按鈕才變亮，看起來像閃爍（`PlayerPanel.tsx`，原因為〔AI 推測，沒看到那條 CSS〕，改後使用者 F5 實測沒問題）；改用 `aria-disabled="true"`、`tabIndex={-1}`、`onClick` 擋掉，外觀跟正式按鈕一樣。
 107. 導覽列數字防閃爍（俱樂部）：數字是 `App.tsx` 算好再用 prop 傳給 `TopBar.tsx`，所以提示值（`localStorage` 鍵 `boardgame-club-hint`，存 `{userId,count,points}`）放在 `App.tsx` 包一層（`clubCountShown`、`clubPointsShown`），不用改 `TopBar.tsx`；資料沒回來才用提示，確認登出就清掉，`userId` 對不上不顯示；VIP 點數只在 `vip.isVip && !isAdmin` 時才用提示。使用者沒給檔、AI 不猜著改：先請他貼元件與 hook，查過 `useSessionReady()` 的實際型別（`boolean`）才交付。
+108. 合併重複 CSS 規則：逐屬性合併到最後一條、刪前面的；但兩條中間若有 `@media` 改同一屬性（例：520px 的 `.ac-modal` padding），早期屬性搬到後面會蓋過它，要把那條 media 規則一起搬到合併規則後面；交付前把清理前後每個選擇器最後生效的值逐項比對（只比最上層規則，media 另外看）。
+109. 別的檔案權重較高的規則（例：`rb-admin-v2.css` 的 `.ac-modal .ac-tabs .ac-tab`）會讓 `vip.css` 同屬性變成死規則，掃描重複要連其他檔案一起看；同一選擇器散在多個 CSS 檔時，先看 `App.css` 的 import 順序（後載入的贏），用 `Get-ChildItem src\styles -Filter *.css | Select-String` 掃全部檔（AI 這次漏看 `tabs.css`）。`fonts.css` 的 `html body * { font-family: ... !important }` 讓其他檔的 `font-family` 都沒作用，可成批刪；`font:` 簡寫其他部分仍有效，要小心。
+110. 畫面第一幀閃爍有兩種：資料還沒回來（`localStorage` 存上次值、鍵加 `userId`，只當畫面提示，資料回來覆寫）與圖片備用字（`CoverImage` 的 🎲 先出現，用 CSS 隱藏備用字）；沒用 Network 面板確認瓶頸前，不要先改全站共用元件（`CoverImage`）——預抓封面那次改了兩個檔結果無效，最後還原。
+111. AI 這邊 `/mnt/user-data/uploads` 是唯讀，要先複製到暫存資料夾再改；交付檔要保持原本換行（`vip.css`、`MyList.tsx` 等都是 CRLF）；改 CRLF 的 .tsx 時，腳本要先 `replace('\r\n','\n')` 比對、寫回時再轉回 CRLF，用 `newline=''` 直接讀會讓換行不一致而比對失敗。使用者傳來的檔案如果是前一輪 AI 改過的，要用 AI 最新輸出當底（`window-head.css` 用舊上傳檔重寫時差點漏掉前一輪的 `!important`，交付前 grep 確認）。
+112. 管理中心這類「每次打開都重抓」的視窗，與其改每個大檔加快取，不如在外層保留內容（`display: contents／none`）＋背景預載＋定期重載，只改一個檔就能讓第二次打開直接有內容。
+113. CSS 的 `display: none` 被別條規則（`.ui-iconbtn { display: inline-flex }` 之類）蓋掉時，手機 ✕ 照樣顯示；要用 `!important` 或提高選擇器權重，不要再新增蓋寫檔。
+114. `WindowHead` 放進 flex 容器時，根元素要 `flex: 1 1 auto; width: 100%`，否則只有內容寬度、工具圖示會緊貼標題不靠右（抽屜有 `> .ui-whead` 專用規則，管理中心沒有）。
+115. 刪「沒人 import」的 CSS 檔前，先比對選擇器（它的每個選擇器在別檔是否都有），並說明這只比選擇器、沒比屬性值，刪完要看畫面；AI 這次先說「看到有同名選擇器就可以刪」，判斷太鬆，被使用者的檔案內容糾正。
+116. 給 PowerShell 指令不要在雙引號字串裡寫 \"（PowerShell 不認），改用單引號，否則引號不閉合、一直等繼續輸入；`Select-String` 沒有 `-Recurse`，用 `Get-ChildItem src -Recurse -Include *.tsx,*.ts | Select-String ...`；用 `(?!inherit)` 排除字樣在這種寫法下沒作用，不要依賴；使用者傳來 `xxx_1.css`（重複檔）先比對內容，相同就請他刪掉、不要 add。
+117. 找「沒人用的 class」：①掃描範圍只能是 .tsx／.ts，不能把其他 .css 算進去，且要用「前後不接字母數字連字號」的整詞比對；第一次用子字串比對加全部檔案，813 個 class 只找到 2 個沒人用，太寬鬆，第二次嚴格掃描找到 182 個。②先列出程式裡 `` `前綴-${x}` `` 與 `'前綴-' + x` 的拼接前綴，凡以這些前綴開頭的 class 一律歸「可疑」、不自動刪。③刪規則時選擇器串只拿掉死的那幾個，`:not(.死class)` 不算死；刪完要比對括號數量與每條活選擇器最後生效的值。④規則被刪光的區段註解要一併刪，但連續的區段標題與說明註解是路標，要留。
+118. 批次刪沒人用的 CSS class 的做法：寫腳本解析（括號層級、`@media`、`:not()`）、選擇器串只拿掉死的那幾個、整串死才刪規則、刪完比對 `{` 與 `}` 數量與檔案大小；交付時列出「沒刪」的前綴與原因；拼接前綴檢查指令只讀 .ts／.tsx、不讀 CSS，所以先覆蓋或後覆蓋結果一樣，給指令時寫清楚它讀哪些檔，不要說「覆蓋前先跑」讓使用者以為順序有影響。
+119. 容器檔案工具被限流時，只能依使用者貼的輸出判斷，不能說「已確認檔案內容」；先說明哪些檔還沒讀，不要憑印象改，工具恢復後再掃（`vip.css` 這類剛傳的檔案要等工具恢復）；用 Python 讀取，`bash` 裡 `head -c` 切到中文會產生非 UTF-8 輸出而失敗。
+120. 整排圖示靠右、順序反過來，優先用 `flex-direction: row-reverse`（外層與各小群組都加），DOM 順序已是「由右到左」時不必動 tsx；絕對定位蓋在某圖示旁的搜尋框，`left`／`right` 要跟著反過來。
+121. 把子元件的工具圖示放進外層視窗標題列：外層在 `headerExtra` 放 `<span ref={setSlot} className="xxx-head-slot" />`（CSS `display: contents`），子元件新增 `toolSlot` 參數用 `createPortal` 放進去；`toolSlot === undefined` 時退回原位置，避免別的使用處圖示消失；不需要動外層元件的標題列結構。
+122. 使用者說「那幾個不要 add 的檔我確定可以 push」時照他說的 add，但先 `git status` 確認仍是 modified、帶 .ts 的先 `npm.cmd run build`；那是別聊天室改的資料檔，`index.ts` 登記與格式要對得上。
+
 ## 7. 技術提醒與陷阱（去重）
 1. plpgsql 函式建立成功不代表能執行；欄位名稱先查 `information_schema.columns`；`player_profiles` 主鍵是 `id`；搜尋失敗排查＝F12 Console／Network Response。
 2. `search_rulebook_chunks` 已改過十次（現行 v10：`(p_bgg_name, p_query, p_alt default null)`），改前先匯出線上定義；回傳型別或參數變了先 `drop function if exists` 再 `create`，並重新 `revoke`／`grant`。
@@ -151,6 +167,7 @@
 32. 全站圖示化：搜尋框用 `SearchToggle`（`ui-stog-*` 在 `ui-kit.css`）、排序用 `SortButton`（`sort-sheet.css`，層級 2200）、說明用 `SectionHelp`；`sort-sheet.css` 末段用 `!important` 蓋掉我的統計 `.cls-sticky`／`.cls-searchbox`／`.ms-head`／`.lb-pages` 的外框與陰影，原 `.cls-*` CSS 沒看過〔未驗證〕；規則助手主搜尋框永遠顯示是唯一例外。
 
 ## 8.（續）歷次重新產生紀錄（拆自 `QUICKSTART.md` 第 8 節）
+- 更早：前一次重新產生：2026-12-01（第三十一次，合併重生；更新次數滿 3 時做）：只動 5 份檔（`QUICKSTART.md`、`生成後.md`、`畫面清單.md`、`連帶關係圖_近期新增.md`、`架構_前端畫面與圖鑑.md`）；`生成後.md` 兩個計數歸零；`QUICKSTART_教訓與陷阱.md` 沒傳，3.2 兩條新教訓留在 `生成後.md`。
 - 更早：前一次重新產生：2026-11-30（第三十次，合併重生；更新次數 3 時準時做）：只動 10 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構_前端畫面與圖鑑.md`、`架構_聚會房間與小工具.md`、`連帶關係圖_近期新增.md`、`快速複習.md`、`畫面清單.md`，另 `BGG討論整理規則.md`、`商業模式.md` 只改檔頭路徑）；`生成後.md` 兩個計數歸零；〔使用者決定〕以後合併只傳相關檔（見下一條）；所有 .md 搬進 `docs\`。`bggName清單.md`、`claude.ai該上傳甚麼.md` 這次沒傳、沒改。
 - 更早：最近一次重新產生：2026-11-30（第二十九次，合併重生；更新次數 10，已逾期）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目；`bggName清單.md` 補四款；各主文件的增補以「可貼入的段落」交付（容器沒有那些檔，不能用腳本改），使用者貼入後才算完整；`未來目標.md`、`卡表與資源資料蒐集清單.md` 沒收到、沒有動；AI 沒讀過各程式檔，只依 `生成後.md` 與使用者貼的 build 輸出整理，標〔未驗證〕。
 - 更早：2026-11-30 同日補做（使用者上傳整套 .md 後）：把「第二十九次重生_併入段落.md」併進各檔，並把大檔拆小（見第 0 節「檔案拆分對照」）；claude.ai 專案仍只放三份。
