@@ -554,7 +554,6 @@ body {
     border-radius: 10px;
     background: #fff;
     color: #34463c;
-    font-family: inherit;
 }
 
 .ra-btn {
@@ -1409,7 +1408,6 @@ body {
     background: #fbf7ec;
     color: #34463c;
     font-size: 16px;
-    font-family: inherit;
 }
 
 .cls-search {
@@ -1493,7 +1491,6 @@ body {
     border-radius: 10px;
     background: #fff;
     color: #34463c;
-    font-family: inherit;
     font-size: 16px;
     resize: vertical;
 }
@@ -2236,7 +2233,6 @@ body {
     color: #34463c;
     background: #fbf7ec;
     resize: vertical;
-    font-family: inherit;
 }
 
 .gb-mine-actions {
