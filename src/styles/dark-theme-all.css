@@ -71,7 +71,6 @@
 
 /* ---------- 頂端列（topbar.css） ---------- */
 :root[data-theme="dark"] .topbar {
-  background: var(--dk-surface);
   border-bottom-color: var(--dk-line);
 }
 
@@ -350,16 +349,10 @@
 /* 搜尋欄裡的「篩選」鈕（vip.css） */
 :root[data-theme="dark"] .search-filter-btn {
   background: rgba(90, 138, 104, 0.22);
-  color: #cfe5cf;
 }
 
 :root[data-theme="dark"] .search-filter-btn:hover {
   background: rgba(90, 138, 104, 0.34);
-}
-
-:root[data-theme="dark"] .search-filter-btn.on {
-  background: var(--c-forest);
-  color: #fff;
 }
 
 /* ---------- 詳細視窗基本樣式（modal.css、overview.css） ----------
@@ -523,22 +516,8 @@
   color: var(--dk-text-soft);
 }
 
-:root[data-theme="dark"] .vu-list li {
-  border-bottom-color: var(--dk-line);
-}
-
 :root[data-theme="dark"] .vu-note {
   color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .vu-field input {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .vu-error {
-  color: var(--c-danger);
 }
 
 :root[data-theme="dark"] .vu-primary {
@@ -600,10 +579,6 @@
 
 :root[data-theme="dark"] .cat-close {
   color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .explore-new-art {
-  background: var(--dk-surface-3);
 }
 
 /* ---------- 收藏區（library.css） ---------- */
@@ -790,50 +765,6 @@
   background: rgba(0, 0, 0, 0.6);
 }
 
-/* ---------- 評分分頁（ratings.css） ---------- */
-:root[data-theme="dark"] .rate-subtitle,
-:root[data-theme="dark"] .rate-note {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .rate-overall,
-:root[data-theme="dark"] .rate-grid-item {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .rate-overall strong {
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .rate-grid-item strong,
-:root[data-theme="dark"] .rate-label {
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .rate-scale button {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .rate-scale button.is-selected {
-  border-color: var(--dk-green);
-  background: var(--dk-green);
-  color: #fff;
-}
-
-:root[data-theme="dark"] .rate-toggle {
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .rate-save {
-  background: var(--c-forest);
-}
-
-:root[data-theme="dark"] .rate-delete {
-  color: var(--c-danger);
-}
-
 /* ---------- 討論分頁與留言列（vip.css 的 gb-*、note-list.css、note-likes.css、note-points.css、discussion-links.css） ---------- */
 :root[data-theme="dark"] .gb-item {
   background: var(--dk-surface-2);
@@ -876,92 +807,10 @@
   background: var(--c-forest);
 }
 
-:root[data-theme="dark"] .nl-item {
-  border-bottom-color: var(--dk-line);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .nl-item.is-open {
-  background: rgba(209, 165, 111, 0.08);
-}
-
-:root[data-theme="dark"] .nl-name,
-:root[data-theme="dark"] .nl-text {
-  color: var(--dk-text);
-}
-
 :root[data-theme="dark"] .nl-date,
 :root[data-theme="dark"] .nl-caret,
 :root[data-theme="dark"] .nl-game-off {
   color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .nl-thumb {
-  background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .nl-game {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-3);
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .nl-tag {
-  border-color: rgba(209, 165, 111, 0.4);
-  background: rgba(209, 165, 111, 0.16);
-  color: var(--dk-accent);
-}
-
-:root[data-theme="dark"] .nl-like {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .nl-like.on {
-  border-color: var(--c-forest);
-  background: var(--c-forest);
-  color: #fff;
-}
-
-:root[data-theme="dark"] .nl-like.off {
-  background: transparent;
-  border-color: transparent;
-}
-
-:root[data-theme="dark"] .nlk-list {
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .np-btn {
-  border-color: var(--dk-accent);
-  color: var(--dk-accent);
-}
-
-:root[data-theme="dark"] .np-btn.on {
-  background: rgba(209, 165, 111, 0.18);
-}
-
-:root[data-theme="dark"] .np-count {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .np-like {
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .np-dislike {
-  color: #e0976a;
-}
-
-:root[data-theme="dark"] .gdl-btn {
-  border-color: var(--dk-green);
-  background: var(--dk-surface-2);
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .gdl-btn:hover {
-  background: var(--dk-surface-3);
 }
 
 /* =====================================================================
@@ -1030,132 +879,13 @@
   color: var(--dk-accent);
 }
 
-/* ---------- 規則連結彈窗（game-docs.css） ---------- */
-:root[data-theme="dark"] .game-docs .gd-label {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .game-docs .gd-link {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .game-docs a.gd-link:hover,
-:root[data-theme="dark"] .game-docs a.gd-link:focus-visible {
-  border-color: var(--dk-green);
-  background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .game-docs .gd-plain {
-  background: var(--dk-surface-2);
-}
-
-:root[data-theme="dark"] .game-docs .gd-go {
-  color: var(--dk-accent);
-}
-
-:root[data-theme="dark"] .game-docs .gd-del {
-  border-color: rgba(224, 120, 108, 0.45);
-  background: var(--dk-surface-2);
-  color: var(--c-danger);
-}
-
-/* ---------- 擴充彈窗與「含擴」標籤（game-expansions.css） ---------- */
-:root[data-theme="dark"] .ge-thumb {
-  background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .ge-name {
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .ge-actions button {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .ge-actions button.ge-danger {
-  border-color: rgba(224, 120, 108, 0.45);
-  color: var(--c-danger);
-}
-
-:root[data-theme="dark"] .ge-input {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-3);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .ge-file {
-  border-color: var(--dk-line);
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .ge-add {
-  background: var(--c-forest);
-  color: #fff;
-}
-
-:root[data-theme="dark"] .ge-empty,
-:root[data-theme="dark"] .ge-msg,
-:root[data-theme="dark"] .ge-note,
-:root[data-theme="dark"] .ge-hint {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .ge-links a {
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .ge-editor {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-}
-
-/* ---------- 遊戲背景（game-background.css） ---------- */
-:root[data-theme="dark"] .gbg-text {
-  color: var(--dk-text);
-}
-
 /* ---------- 玩錯紀錄（errata.css；規則助手也用，第 2 批再確認那邊） ---------- */
-:root[data-theme="dark"] .er-form textarea {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-3);
-  color: var(--dk-text);
-}
-
 :root[data-theme="dark"] .er-count {
   color: var(--dk-text-soft);
 }
 
-:root[data-theme="dark"] .er-count.over {
-  color: var(--c-danger);
-}
-
-:root[data-theme="dark"] .er-list-title,
-:root[data-theme="dark"] .er-title,
-:root[data-theme="dark"] .er-body {
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .er-list li {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-}
-
-:root[data-theme="dark"] .er-src,
-:root[data-theme="dark"] .er-box-title {
-  color: var(--dk-accent);
-}
-
 :root[data-theme="dark"] .er-note {
   color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .er-box {
-  border-color: var(--dk-accent);
-  background: rgba(209, 165, 111, 0.1);
 }
 
 /* ---------- 垃圾桶（trash.css） ---------- */
@@ -2633,9 +2363,6 @@
   border-color: rgba(236, 239, 230, 0.16);
   color: #ecefe6;
 }
-:root[data-theme="dark"] .pg-thumb {
-  background: #33423a;
-}
 :root[data-theme="dark"] .pg-count {
   color: #a8d3b3;
 }
@@ -2675,10 +2402,6 @@
 :root[data-theme="dark"] .play-sessions-list li {
   border-color: rgba(236, 239, 230, 0.14);
 }
-:root[data-theme="dark"] .play-sessions-list p {
-  color: #a3b1a7;
-}
-
 /* 「＋ 補一個日期」與表單按鈕 */
 :root[data-theme="dark"] .play-sessions-add,
 :root[data-theme="dark"] .play-sessions-actions button.secondary {
@@ -2705,11 +2428,6 @@
   border-color: rgba(236, 239, 230, 0.2);
   color: #ecefe6;
   color-scheme: dark; /* 日期選擇器的小日曆也跟著變深色 */
-}
-
-/* 「刪除」「重試」文字連結 */
-:root[data-theme="dark"] .play-sessions-link {
-  color: #ee8f80;
 }
 
 /* 「自動」小標籤：原本是行內 style（淺綠底、深綠字），用屬性選擇器蓋掉 */
