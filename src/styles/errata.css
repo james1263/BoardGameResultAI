@@ -110,7 +110,6 @@
   padding: 0;
   border: 0;
   background: none;
-  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -121,7 +120,6 @@
   white-space: nowrap;
   color: #8a6a43;
 }
-
 
 /* 玩錯紀錄：標題放大、說明縮小（點一下才展開全文） */
 .er-list li .er-title {

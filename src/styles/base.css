@@ -1,7 +1,6 @@
-/* 基礎：全站字型、按鈕預設、共用的 .eyebrow 與 .rule-button */
+/* 基礎：按鈕預設、共用的 .eyebrow 與 .rule-button（全站字型在 fonts.css） */
 
 :root {
-  font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   color: #34463c;
   background: #f5f0e5;
   font-synthesis: none;

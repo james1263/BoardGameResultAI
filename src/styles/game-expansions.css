@@ -141,7 +141,6 @@
   background: none;
   border: 0;
   padding: 0;
-  font-family: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -193,7 +192,6 @@
 
 .ge-editor textarea.ge-input {
   resize: vertical;
-  font-family: inherit;
 }
 
 .ge-hint {
