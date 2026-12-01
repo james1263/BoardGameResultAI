@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { askConfirm } from '../lib/askConfirm'
 import {
   deleteMySubmission,
@@ -9,13 +9,19 @@ import {
   type SubKind,
   type SubStatus,
 } from '../lib/useRuleSubmissions'
+import { getTerm } from '../data/component/termRegistry'
+import {
+  deleteMyTermSuggestion,
+  getMyTermSuggestions,
+  type MyTermSuggestion,
+} from '../lib/termSuggestions'
 import GameErrata from './GameErrata'
 import GameSheetPicker from './GameSheetPicker'
 import '../styles/errata.css'
 import '../styles/my-submissions-dark.css'
 import '../styles/my-submissions-left.css'
 
-type Tab = 'errata' | 'link' | 'glossary' | 'ai'
+type Tab = 'errata' | 'link' | 'glossary' | 'term' | 'ai'
 type GameLite = { name: string; bggName: string; referenceOnly?: boolean }
 
 const STATUS_TEXT: Record<SubStatus, string> = {
@@ -341,7 +347,65 @@ function SubPanel({
   )
 }
 
-// 俱樂部「我的投稿」：玩錯紀錄、規則連結／影片、詞庫；我的AI回覆投稿導到規則助手
+// 名詞修正：在名詞視窗按「提出修正」送出，這裡只看狀態與撤回待審的
+function TermPanel({
+  games,
+  rows,
+  onChanged,
+}: {
+  games: GameLite[]
+  rows: MyTermSuggestion[]
+  onChanged: () => void
+}) {
+  const [message, setMessage] = useState('')
+
+  async function withdraw(r: MyTermSuggestion) {
+    if (!(await askConfirm('確定要撤回這筆名詞修正嗎？'))) return
+    const result = await deleteMyTermSuggestion(r.id)
+    setMessage(result ?? '已撤回。')
+    onChanged()
+  }
+
+  return (
+    <div className="er-board">
+      <p className="er-note">
+        在快速複習或圖鑑裡點（或長按）名詞，按「提出修正」就會出現在這裡。管理者審核通過才會全站生效。
+      </p>
+      {message && <p className="er-note">{message}</p>}
+      <h4 className="er-list-title">我的名詞修正（{rows.length}）</h4>
+      {rows.length === 0 && <p className="er-note">還沒有投稿。</p>}
+      <ul className="er-list">
+        {rows.map((r) => {
+          const term = getTerm(r.term_id)
+          const gameName = games.find((g) => g.bggName === r.bgg_name)?.name ?? r.bgg_name
+          const status = r.status as SubStatus
+          return (
+            <li key={r.id}>
+              <div className="er-title">
+                《{gameName}》{term?.defaultName ?? r.term_id}
+                {r.name_zh ? ` → ${r.name_zh}` : ''}
+                <small className="er-src"> ・{STATUS_TEXT[status] ?? r.status}</small>
+              </div>
+              {r.note && <p className="er-body">{r.note}</p>}
+              {status === 'rejected' && r.reject_reason && (
+                <small className="er-src">退回原因：{r.reject_reason}（想再送，請回名詞視窗重新提出）</small>
+              )}
+              {status === 'pending' && (
+                <div className="rb-actions">
+                  <button type="button" className="admin-link" onClick={() => void withdraw(r)}>
+                    撤回
+                  </button>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+// 俱樂部「我的投稿」：玩錯紀錄、規則連結／影片、詞庫、名詞修正；我的AI回覆投稿導到規則助手
 export default function MySubmissions({
   boardGames,
   onBack,
@@ -361,11 +425,18 @@ export default function MySubmissions({
   const { subs, errata, loading, error, reload } = useMySubmissions(true)
   const pendingOf = (kind: SubKind) => subs.filter((s) => s.kind === kind && s.status === 'pending').length
   const pendingErrata = errata.filter((e) => e.status === 'pending').length
+  const [terms, setTerms] = useState<MyTermSuggestion[]>([])
+  const loadTerms = useCallback(async () => setTerms(await getMyTermSuggestions()), [])
+  useEffect(() => {
+    void loadTerms()
+  }, [loadTerms])
+  const pendingTerms = terms.filter((s) => s.status === 'pending').length
 
   const tabs: { key: Tab; label: string; badge?: number }[] = [
     { key: 'errata', label: '玩錯紀錄', badge: pendingErrata },
     { key: 'link', label: '規則連結', badge: pendingOf('link') },
     { key: 'glossary', label: '詞庫', badge: pendingOf('glossary') },
+    { key: 'term', label: '名詞修正', badge: pendingTerms },
     { key: 'ai', label: '我的AI回覆' },
   ]
 
@@ -456,6 +527,8 @@ export default function MySubmissions({
           {tab === 'glossary' && (
             <SubPanel kind="glossary" games={boardGames} rows={subs} onChanged={() => void reload()} />
           )}
+
+          {tab === 'term' && <TermPanel games={boardGames} rows={terms} onChanged={() => void loadTerms()} />}
 
           {tab === 'ai' && (
             <div className="er-board">

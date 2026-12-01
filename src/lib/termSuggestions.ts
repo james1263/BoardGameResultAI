@@ -65,6 +65,14 @@ export async function getMyTermSuggestions(): Promise<MyTermSuggestion[]> {
   return (data ?? []) as MyTermSuggestion[]
 }
 
+// 撤回自己還在待審的名詞修正（資料庫函式只允許刪 pending）
+export async function deleteMyTermSuggestion(id: string): Promise<string | null> {
+  const { error } = await supabase.rpc('delete_my_term_suggestion', { p_id: id })
+  if (error) return errorText(error.message)
+  window.dispatchEvent(new Event(PENDING_CHANGED_EVENT))
+  return null
+}
+
 export async function reviewTermSuggestion(
   id: string,
   approve: boolean,
