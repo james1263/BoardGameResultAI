@@ -1,5 +1,6 @@
 import { FilterIcon } from './ToolIcons'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { askConfirm, askInput } from '../lib/askConfirm'
 import { sniffPdfLanguage, takeEmptyPageNote } from '../lib/extractPdfText'
@@ -586,6 +587,21 @@ function FilterChips({
   )
 }
 
+// 標題列用的圖示（＋ 用 SVG，兩條線等長才會置中）
+function PlusSvg() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
+// toolSlot：管理中心標題列上的位置。有傳（就算還是 null）＝工具放進標題列；沒傳＝照舊放在清單上方
+function placeTools(toolSlot: HTMLElement | null | undefined, node: ReactNode) {
+  if (toolSlot === undefined) return <div className="rbv-searchrow ui-stog-host">{node}</div>
+  return toolSlot ? createPortal(node, toolSlot) : null
+}
+
 function RulebookOverviewList({
   rows,
   loaded,
@@ -605,6 +621,7 @@ function RulebookOverviewList({
   onDeleted,
   onAddLink,
   leading,
+  toolSlot,
 }: {
   rows: CoverRow[]
   loaded: boolean
@@ -624,6 +641,7 @@ function RulebookOverviewList({
   onDeleted: () => void
   onAddLink: (bggName: string) => void
   leading?: ReactNode
+  toolSlot?: HTMLElement | null
 }) {
   const [filtOpen, setFiltOpen] = useState(false)
   const q = query.trim().toLocaleLowerCase()
@@ -685,38 +703,41 @@ function RulebookOverviewList({
           </div>
         )}
 
-        <div className="rbv-searchrow ui-stog-host">
-          {leading}
-          <SearchToggle
-            value={query}
-            onChange={setQuery}
-            placeholder="搜尋遊戲名稱"
-          />
-          <button
-            type="button"
-            className={`rbv-filterbtn ${filtOpen || activeN > 0 ? 'on' : ''}`}
-            aria-label="篩選"
-            aria-expanded={filtOpen}
-            onClick={() => setFiltOpen((v) => !v)}
-          >
-            <FilterIcon size={18} />{activeN > 0 && <small>{activeN}</small>}
-          </button>
-          {filtered && (
+        {placeTools(
+          toolSlot,
+          <>
+            {leading}
             <button
               type="button"
-              className="rbv-clear"
-              aria-label="清除篩選"
-              onClick={() => {
-                setPdfFilter('all')
-                setLinkFilter('all')
-                setPendingOnly(false)
-                setQuery('')
-              }}
+              className={toolSlot === undefined ? `rbv-filterbtn ${filtOpen || activeN > 0 ? 'on' : ''}` : `ui-iconbtn${filtOpen || activeN > 0 ? ' is-on' : ''}${activeN > 0 ? ' has-dot' : ''}`}
+              aria-label="篩選"
+              aria-expanded={filtOpen}
+              onClick={() => setFiltOpen((v) => !v)}
             >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              <FilterIcon size={18} />{toolSlot === undefined && activeN > 0 && <small>{activeN}</small>}
             </button>
-          )}
-        </div>
+            <SearchToggle
+              value={query}
+              onChange={setQuery}
+              placeholder="搜尋遊戲名稱"
+            />
+            {filtered && (
+              <button
+                type="button"
+                className={toolSlot === undefined ? 'rbv-clear' : 'ui-iconbtn'}
+                aria-label="清除篩選"
+                onClick={() => {
+                  setPdfFilter('all')
+                  setLinkFilter('all')
+                  setPendingOnly(false)
+                  setQuery('')
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            )}
+          </>,
+        )}
         {activeN > 0 && (
           <div className="rbv-tags">
             {pdfFilter !== 'all' && (
@@ -828,8 +849,10 @@ type UploadTab = 'pdf' | 'link' | 'errata' | 'glossary'
 
 export default function RulebookBatchUpload({
   pendingErrata = 0,
+  toolSlot,
 }: {
   pendingErrata?: number
+  toolSlot?: HTMLElement | null
 }) {
   const [mode, setMode] = useState<'pdf' | 'link' | 'errata' | 'glossary' | null>(null)
   const subs = useAdminSubmissions(true)
@@ -1414,35 +1437,38 @@ export default function RulebookBatchUpload({
     const trashedGroupCount = trashedGroups.length
     return (
       <>
-        <div className="rbv-searchrow ui-stog-host">
-          {isPdf && (
-            <button
-              type="button"
-              className="rbv-add"
-              aria-label="上傳 PDF"
-              disabled={running}
-              onClick={() => setMode(mode === 'pdf' ? null : 'pdf')}
-            >
-              ＋
-            </button>
-          )}
-          <SearchToggle
-            value={listSearch}
-            onChange={setListSearch}
-            placeholder="搜尋遊戲名稱或文件名"
-          />
-          {isPdf && docs.length > 0 && (
-            <button
-              type="button"
-              className={`rbv-filterbtn ${pdfFiltOpen || pdfFiltN > 0 ? 'on' : ''}`}
-              aria-label="篩選"
-              aria-expanded={pdfFiltOpen}
-              onClick={() => setPdfFiltOpen((v) => !v)}
-            >
-              <FilterIcon size={18} />{pdfFiltN > 0 && <small>{pdfFiltN}</small>}
-            </button>
-          )}
-        </div>
+        {placeTools(
+          toolSlot,
+          <>
+            {isPdf && (
+              <button
+                type="button"
+                className={toolSlot === undefined ? 'rbv-add' : 'ui-iconbtn'}
+                aria-label="上傳 PDF"
+                disabled={running}
+                onClick={() => setMode(mode === 'pdf' ? null : 'pdf')}
+              >
+                {toolSlot === undefined ? '＋' : <PlusSvg />}
+              </button>
+            )}
+            {isPdf && docs.length > 0 && (
+              <button
+                type="button"
+                className={toolSlot === undefined ? `rbv-filterbtn ${pdfFiltOpen || pdfFiltN > 0 ? 'on' : ''}` : `ui-iconbtn${pdfFiltOpen || pdfFiltN > 0 ? ' is-on' : ''}${pdfFiltN > 0 ? ' has-dot' : ''}`}
+                aria-label="篩選"
+                aria-expanded={pdfFiltOpen}
+                onClick={() => setPdfFiltOpen((v) => !v)}
+              >
+                <FilterIcon size={18} />{toolSlot === undefined && pdfFiltN > 0 && <small>{pdfFiltN}</small>}
+              </button>
+            )}
+            <SearchToggle
+              value={listSearch}
+              onChange={setListSearch}
+              placeholder="搜尋遊戲名稱或文件名"
+            />
+          </>,
+        )}
         {isPdf && (
           <div className="rbv-stats rbv-stats-plain rbv-quota">
             <span>
@@ -2020,15 +2046,16 @@ export default function RulebookBatchUpload({
           listTick={listTick}
           onChanged={() => setListTick((n) => n + 1)}
           onDeleted={() => void loadUsage()}
+          toolSlot={toolSlot}
           leading={
             <button
               type="button"
-              className="rbv-add"
+              className={toolSlot === undefined ? 'rbv-add' : 'ui-iconbtn'}
               aria-label="貼連結"
               disabled={running}
               onClick={() => setMode(mode === 'link' ? null : 'link')}
             >
-              ＋
+              {toolSlot === undefined ? '＋' : <PlusSvg />}
             </button>
           }
           onAddLink={(id) => {

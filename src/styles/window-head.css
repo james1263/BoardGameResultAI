@@ -71,7 +71,7 @@ body .mylist-drawer .mylist-header.mh-whead {
 }
 @media (hover: none) and (pointer: coarse) {
   .ui-desktop-close {
-    display: none;
+    display: none !important; /* 其他樣式（.ui-iconbtn 等）會蓋掉 display，所以要 !important */
   }
 }
 /* 我的俱樂部首頁（深綠底）的 ✕ 用白色 */

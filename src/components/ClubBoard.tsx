@@ -162,7 +162,7 @@ export default function ClubBoard({
 
   const body = (
     <>
-          {enabled && (
+          {enabled && embedded && (
             <div className="cb-actions">
               <button
                 type="button"
@@ -281,6 +281,13 @@ export default function ClubBoard({
         <div className="mylist-header mh-whead">
           <WindowHead
             title="留言板"
+            lead={
+              enabled ? (
+                <button type="button" className="ui-iconbtn" aria-label="發表留言" onClick={onWrite}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                </button>
+              ) : undefined
+            }
             onClose={onBack ?? onClose}
             search={enabled ? { value: search, onChange: setSearch, placeholder: '搜尋遊戲、留言內容或暱稱' } : undefined}
           />

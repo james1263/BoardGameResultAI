@@ -527,7 +527,7 @@ export default function MyNotes({
           {composer && (
             <button
               type="button"
-              className="mh-add mh-add-head" aria-label="寫心得／留言"
+              className={`ui-iconbtn${compose !== null ? ' is-on' : ''}`} aria-label="寫心得／留言"
               aria-expanded={compose !== null}
               onClick={() =>
                 compose
