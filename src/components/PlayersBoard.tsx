@@ -4,7 +4,7 @@ import type { BoardGame } from '../data/boardGames.generated'
 import type { PlayerStat } from '../lib/usePlayerStats'
 import { rankGames } from '../lib/leaderboards'
 import { isUnplayedGame } from '../lib/playedStatus'
-import InfoHint from './InfoHint'
+import HintButton from './HintButton'
 import { FAVORITE_MEDALS, useFavoriteBoards } from './FavoriteGames'
 import '../styles/players-board-games.css'
 import SearchToggle from './SearchToggle'
@@ -173,16 +173,23 @@ export default function PlayersBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFav, favBoards.rows, hideAdmin, keyword, gameByName])
 
-  const hint =
-    tab === 'played'
+  // 分頁說明：長按（手機）或滑鼠停留（電腦）分頁按鈕才顯示（〔使用者決定 2026-12-01〕）
+  const tabHint = (key: Tab): string =>
+    key === 'played'
       ? '依已玩的遊戲款數排名（只統計 VIP 玩家與管理者）。選擇隱藏暱稱的玩家仍會列入，但一律顯示「匿名玩家」，只有管理者看得到本人。'
-      : tab === 'fav'
+      : key === 'fav'
         ? '每位玩家自己選的本命桌遊，依序是冠軍、亞軍、季軍（最多 3 款）。選擇隱藏暱稱的玩家一律顯示「匿名玩家」，只有管理者看得到本人。'
-        : tab === 'rated'
+        : key === 'rated'
           ? '依評過分的遊戲款數排名。管理者的分數是從 CSV 換算，算法和一般玩家的評分一樣。'
-          : tab === 'score'
+          : key === 'score'
             ? '以玩家為主，不排名。每位玩家顯示他給過整體分數（1～10）最高的遊戲，同分就列出多款；切到「最低」顯示他給最低分的遊戲。還沒玩過的遊戲不列入。'
             : '以玩家為主，不排名。綜合分數＝喜歡度、玩家影響性、溝通度、變化度、獨特性、適合留下來這六項（各 1～5）加起來，最高 30 分，不含整體分數。每位玩家顯示最高（或最低）的遊戲，同分列多款；六項沒填完整的評分、還沒玩過的遊戲不列入。'
+  const groupHint = (key: Group): string =>
+    key === 'count'
+      ? '依玩家玩過或評過的遊戲款數排名（只統計 VIP 玩家與管理者）。選擇隱藏暱稱的玩家仍會列入，但一律顯示「匿名玩家」，只有管理者看得到本人。'
+      : key === 'score'
+        ? '以玩家為主，不排名。每位玩家顯示他分數最高（或最低）的遊戲，同分列多款；還沒玩過的遊戲不列入。'
+        : tabHint('fav')
 
   if (status === 'loading' || status === 'idle') return <p className="mylist-empty">讀取中…</p>
   if (status === 'error') {
@@ -195,11 +202,11 @@ export default function PlayersBoard({
     <>
       <div className="lbc-boards" role="tablist">
         {GROUPS.map((item) => (
-          <button
+          <HintButton
             key={item.key}
-            type="button"
             role="tab"
             aria-selected={group === item.key}
+            hint={groupHint(item.key)}
             className={`lbc-board ${group === item.key ? 'active' : ''}`}
             onClick={() => {
               // 切到別組時，沿用該組上次選的子項目（沒選過就用第一個）
@@ -207,7 +214,7 @@ export default function PlayersBoard({
             }}
           >
             {item.label}
-          </button>
+          </HintButton>
         ))}
       </div>
 
@@ -215,14 +222,14 @@ export default function PlayersBoard({
         <div className="lb-hintrow">
           <span className="lb-pages pb-toggle">
             {currentGroup.tabs.map((item) => (
-              <button
+              <HintButton
                 key={item.key}
-                type="button"
+                hint={tabHint(item.key)}
                 className={tab === item.key ? 'active' : ''}
                 onClick={() => setTab(item.key)}
               >
                 {item.label}
-              </button>
+              </HintButton>
             ))}
           </span>
         </div>
@@ -251,7 +258,6 @@ export default function PlayersBoard({
         )}
 
       <div className="lb-hintrow">
-        <InfoHint text={hint} />
         <label className="st-check" style={{ marginLeft: 'auto' }}>
           <input
             type="checkbox"

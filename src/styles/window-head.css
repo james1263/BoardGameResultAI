@@ -1,6 +1,9 @@
 /* 視窗標題列（WindowHead.tsx）：標題在左，工具圖示在右（搜尋最右、篩選、排序） */
 .ui-whead {
   display: flex;
+  flex: 1 1 auto; /* 放在 flex 容器裡也要吃滿寬度，圖示才會靠右（管理中心標題列） */
+  width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
