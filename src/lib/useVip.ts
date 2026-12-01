@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useSession } from './useSession'
+import { clearRoleHint, readRoleHint, writeRoleHint } from './roleHint'
 
 export const VIP_CHANGED_EVENT = 'vip-changed'
 
@@ -11,7 +12,8 @@ let cache: { userId: string; isVip: boolean } | null = null
 export function useVip() {
   const session = useSession()
   const userId = session?.user?.id ?? null
-  const [isVip, setIsVip] = useState(cache?.isVip ?? false)
+  // 重新整理後模組暫存是空的：先用上次記在瀏覽器的提示（roleHint），查回來再校正，避免導覽列閃一下
+  const [isVip, setIsVip] = useState(() => cache?.isVip ?? readRoleHint()?.isVip ?? false)
   const [checked, setChecked] = useState(cache !== null)
 
   const refresh = useCallback(async () => {
@@ -20,6 +22,7 @@ export function useVip() {
       const { data } = await supabase.auth.getSession()
       if (data.session) return
       cache = null
+      clearRoleHint()
       setIsVip(false)
       setChecked(true)
       return
@@ -27,6 +30,7 @@ export function useVip() {
     const { data, error } = await supabase.rpc('is_vip')
     const value = !error && data === true
     cache = { userId, isVip: value }
+    writeRoleHint(userId, { isVip: value })
     setIsVip(value)
     setChecked(true)
   }, [userId])

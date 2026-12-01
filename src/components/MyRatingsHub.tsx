@@ -84,8 +84,6 @@ export default function MyRatingsHub({
     // 從遊戲視窗「前往我的評分」跳來：直接搜尋並展開這一款
     focusName?: string | null
 }) {
-    // onBack 不再有 ✕ 按鈕可接；返回鍵由 MyList 的 useBackClose 處理
-    void onBack
     const focusGame = focusName ? boardGames.find((g) => g.bggName === focusName) : undefined
     const [scope, setScope] = useState<Scope>(
         focusGame && !isPlayed(focusGame.bggName) ? 'all' : 'played',
@@ -216,6 +214,7 @@ export default function MyRatingsHub({
                 <div className="mylist-header mh-whead">
                     <WindowHead
                         title="我的評分"
+                        onClose={onBack}
                         help={
                             <button
                                 type="button"

@@ -479,6 +479,7 @@ export default function Leaderboard({
               <WindowHead
                 key={page}
                 title="統計中心"
+                onClose={onClose}
                 search={
                   page === 'games'
                     ? { value: query, onChange: setQuery, placeholder: '搜尋遊戲名稱' }
