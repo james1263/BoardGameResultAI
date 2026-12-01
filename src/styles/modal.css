@@ -2,7 +2,7 @@
 
 .modal-backdrop {
   position: fixed;
-  z-index: 10;
+  z-index: 1220;
   inset: 0;
   padding: 20px;
   display: grid;

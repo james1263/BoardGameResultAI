@@ -8,11 +8,6 @@
   background: rgba(245, 240, 229, 0.98);
 }
 
-/* 所有彈出視窗都要蓋過頂端列 */
-.modal-backdrop {
-  z-index: 1100;
-}
-
 /* 玩家帳號選單：暱稱 ▾ → 修改暱稱與聯絡方式／登出 */
 .account-menu {
   position: relative;

@@ -386,12 +386,6 @@
 
 /* 大分頁：三等分、圖示在上、字在下 */
 
-.ac-tab.active {
-    background: #fff;
-    color: #456b50;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
 .ac-tab-ico {
     font-size: 18px;
     line-height: 1;
@@ -827,37 +821,6 @@ body {
     align-items: center;
     gap: 10px;
     flex: 0 0 auto;
-}
-
-.ac-tabs {
-    margin: 10px 0 14px;
-    padding: 4px;
-    border: 0;
-    border-radius: 12px;
-    background: #efe8d4;
-    overflow: visible;
-    flex: 0 0 auto;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-}
-
-.ac-tab {
-    background: transparent;
-    color: #6b766e;
-    font-weight: 700;
-    white-space: nowrap;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    margin: 0;
-    border: 0;
-    border-radius: 9px;
-    font-size: 12px;
-    line-height: 1.2;
-    min-width: 0;
-    padding: 8px 2px;
 }
 
 .ac-tab-label {
@@ -1425,12 +1388,6 @@ body {
     color: var(--c-forest-dark, #365b40);
     background: #e4ebdc;
     border-radius: 8px;
-}
-
-/* ===== 場次心得 ===== */
-
-.modal-backdrop {
-    z-index: 1220;
 }
 
 /* ===== 我的俱樂部：集點小字、清單搜尋與排序 ===== */
