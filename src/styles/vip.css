@@ -22,13 +22,6 @@
     background: rgba(30, 40, 34, 0.5);
 }
 
-.ma-close {
-    border: 0;
-    background: transparent;
-    font-size: 18px;
-    color: #34463c;
-}
-
 .ma-summary,
 .ma-note {
     margin: 8px 0;
@@ -191,19 +184,6 @@
     color: #b78a5a;
 }
 
-.lb-table-btn {
-    margin-left: auto;
-    margin-right: 8px;
-    padding: 6px 12px;
-    border: 1px solid #456b50;
-    border-radius: 999px;
-    background: #fff;
-    color: #456b50;
-    font-size: 13px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
 .lb-people-btn {
     display: block;
     margin-top: 4px;
@@ -341,37 +321,6 @@
 
 .modal-backdrop.vip-join-backdrop {
     z-index: 1300;
-}
-
-.ci-games {
-    margin: 10px 0 14px;
-    padding: 0;
-    list-style: none;
-}
-
-.ci-game {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 0;
-    border-bottom: 1px solid #e8e1cf;
-}
-
-.ci-game-name {
-    flex: 1;
-    min-width: 120px;
-    font-weight: 700;
-}
-
-.ci-game-state {
-    font-size: 12px;
-    color: #818879;
-}
-
-.ci-game-state.done {
-    color: #456b50;
-    font-weight: 700;
 }
 
 /* ===== 管理中心改版：分頁、手機版加寬、成員列不再被擠壓、月份分組、就地展開 ===== */
@@ -538,24 +487,6 @@ body {
     color: #34463c;
 }
 
-.ra-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 13px;
-    color: #34463c;
-}
-
-.ra-field textarea,
-.ra-field input {
-    font-size: 16px;
-    padding: 8px 10px;
-    border: 1px solid #d8d2c2;
-    border-radius: 10px;
-    background: #fff;
-    color: #34463c;
-}
-
 .ra-btn {
     padding: 10px 12px;
     border-radius: 12px;
@@ -566,19 +497,8 @@ body {
     cursor: pointer;
 }
 
-.ra-btn-main {
-    background: #456b50;
-    color: #fff;
-}
-
 .ra-btn:disabled {
     opacity: 0.6;
-}
-
-.ra-remaining {
-    margin: 0;
-    font-size: 12px;
-    color: #5d6f64;
 }
 
 .ra-error {
@@ -591,36 +511,6 @@ body {
     margin: 0;
     font-size: 13px;
     color: #365b40;
-}
-
-.ra-results {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.ra-results li {
-    background: #fbf7ec;
-    border: 1px solid #e4dcc7;
-    border-radius: 12px;
-    padding: 10px 12px;
-}
-
-.ra-results p {
-    margin: 6px 0 0;
-    font-size: 13px;
-    line-height: 1.55;
-    white-space: pre-wrap;
-    color: #34463c;
-}
-
-.ra-source {
-    font-size: 12px;
-    font-weight: 700;
-    color: #8a6a43;
 }
 
 /* 詳細視窗：固定大小，切換分頁不再忽大忽小 */
@@ -676,7 +566,6 @@ body {
     font-size: 18px;
 }
 
-.ra-back,
 .ra-x {
     border: 0;
     background: transparent;
@@ -725,17 +614,6 @@ body {
     cursor: pointer;
 }
 
-.ra-suggest {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.ra-suggest-title {
-    font-size: 12px;
-    color: #5d6f64;
-}
-
 .ra-chips {
     display: flex;
     flex-wrap: wrap;
@@ -750,11 +628,6 @@ body {
     color: #365b40;
     font-size: 13px;
     cursor: pointer;
-}
-
-.ra-chip-all {
-    background: #456b50;
-    color: #fff;
 }
 
 @media (max-width: 520px) {
@@ -1060,12 +933,10 @@ body {
     }
 
     .modal-backdrop,
-    .mylist-backdrop,
-    .mylist-drawer,
-    .drawer-backdrop,
-    .filter-drawer,
-    .ma-backdrop,
-    .ra-backdrop {
+.mylist-backdrop,
+.mylist-drawer,
+.ma-backdrop,
+.ra-backdrop {
         bottom: var(--nav-h);
     }
 
@@ -1090,65 +961,9 @@ body {
     }
 }
 
-.ra-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-    align-items: center;
-}
-
-.ra-actions a.ra-btn {
-    display: inline-block;
-    text-decoration: none;
-    text-align: center;
-}
-
 .ra-btn-small {
     padding: 6px 12px;
     font-size: 0.85rem;
-}
-
-.ra-actions-note {
-    font-size: 0.8rem;
-    color: var(--c-ink-soft, #6b7a70);
-}
-
-.mylist-counter {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 4px;
-}
-
-.mylist-counter-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 1px solid var(--c-line, #ddd3bf);
-    background: var(--c-paper, #fbf7ec);
-    color: var(--c-ink, #34463c);
-    font-size: 1rem;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.mylist-counter-btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-.mylist-counter-value {
-    min-width: 3.2em;
-    text-align: center;
-    font-weight: 600;
-    color: var(--c-ink, #34463c);
-}
-
-.mylist-counter-last {
-    font-size: 0.8rem;
-    color: var(--c-ink-soft, #6b7a70);
 }
 
 /* 詳細視窗要能疊在規則助手頁上面（兩者原本都是 1100） */
@@ -1178,70 +993,6 @@ body {
     display: flex;
     flex-direction: column;
     gap: 10px;
-}
-
-.mg-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 12px;
-    background: var(--c-paper, #fbf7ec);
-    border: 1px solid var(--c-line, #e3dccb);
-    border-radius: var(--radius-m, 12px);
-    text-align: left;
-    cursor: pointer;
-    font: inherit;
-    color: var(--c-ink, #34463c);
-}
-
-.mg-date {
-    flex: none;
-    width: 52px;
-    padding: 6px 0;
-    text-align: center;
-    background: #e4ebdc;
-    border-radius: 10px;
-    color: var(--c-forest-dark, #365b40);
-    line-height: 1.2;
-}
-
-.mg-date small {
-    display: block;
-    font-size: 11px;
-}
-
-.mg-date strong {
-    display: block;
-    font-size: 20px;
-}
-
-.mg-info {
-    flex: 1;
-    min-width: 0;
-    display: block;
-}
-
-.mg-title {
-    display: block;
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--c-ink, #34463c);
-    overflow-wrap: anywhere;
-}
-
-.mg-sub {
-    display: block;
-    margin: 2px 0 0;
-    font-size: 13px;
-    color: var(--c-ink-soft, #6b7a70);
-}
-
-.mg-arrow {
-    flex: none;
-    font-size: 22px;
-    color: var(--c-ink-soft, #6b7a70);
 }
 
 .mg-note {
@@ -1320,105 +1071,7 @@ body {
     cursor: pointer;
 }
 
-.ap-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.ap-label {
-    font-size: 13px;
-    color: var(--c-ink-soft, #6b7a70);
-}
-
-.ap-search {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 9px 10px;
-    font: inherit;
-    border: 1px solid var(--c-line, #e3dccb);
-    border-radius: 8px;
-}
-
-.ap-results {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.ap-result {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    width: 100%;
-    padding: 8px 10px;
-    font: inherit;
-    color: var(--c-ink, #34463c);
-    text-align: left;
-    background: var(--c-paper, #fbf7ec);
-    border: 1px solid var(--c-line, #e3dccb);
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-.ap-result small {
-    font-size: 12px;
-    color: var(--c-ink-soft, #6b7a70);
-}
-
-.ap-picked {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 10px;
-    color: var(--c-ink, #34463c);
-    background: #e4ebdc;
-    border-radius: 8px;
-}
-
-.ap-ok {
-    margin: 8px 0;
-    padding: 8px 10px;
-    font-size: 14px;
-    color: var(--c-forest-dark, #365b40);
-    background: #e4ebdc;
-    border-radius: 8px;
-}
-
 /* ===== 我的俱樂部：集點小字、清單搜尋與排序 ===== */
-
-.club-pts-line {
-    margin: 2px 0 0;
-    font-size: 12px;
-    line-height: 1.4;
-    color: #6b6454;
-}
-
-.cls-search,
-.cls-sort {
-    box-sizing: border-box;
-    min-height: 40px;
-    padding: 8px 10px;
-    border: 1px solid #d9cfba;
-    border-radius: 10px;
-    background: #fbf7ec;
-    color: #34463c;
-    font-size: 16px;
-}
-
-.cls-search {
-    flex: 1;
-    min-width: 0;
-}
-
-.cls-sort {
-    flex: 0 0 auto;
-    max-width: 48%;
-}
 
 .cls-count {
     margin: 0 0 8px;
@@ -1426,24 +1079,7 @@ body {
     color: #6b6454;
 }
 
-.ap-removed {
-    margin-left: 6px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: #eadfca;
-    color: #6b6454;
-    font-size: 11px;
-    font-weight: normal;
-}
-
 /* ===== 場次心得頁（第三批） ===== */
-
-.mg-quiet {
-    margin-left: 6px;
-    font-size: 11px;
-    font-weight: normal;
-    color: #8a8372;
-}
 
 .gn2-panes {
     display: flex;
@@ -1535,34 +1171,6 @@ body {
     color: #8a3b12;
     font-size: 12px;
     line-height: 1.5;
-}
-
-.gn2-check {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 14px 0 4px;
-    font-size: 14px;
-    color: #34463c;
-}
-
-.gn2-check input {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
-}
-
-.gn2-check small {
-    display: block;
-    margin-top: 2px;
-    font-size: 12px;
-    color: #6b6454;
-}
-
-.gn2-played {
-    margin: 14px 0 4px;
-    font-size: 13px;
-    color: #456b50;
 }
 
 .gn2-delete {
@@ -1805,14 +1413,6 @@ body {
     }
 }
 
-.club-menu-count {
-    margin-left: auto;
-    margin-right: 6px;
-    font-size: 12px;
-    color: #6b7a6f;
-    white-space: nowrap;
-}
-
 /* ===== 我的統計／俱樂部精簡（2026-10-29 傍晚） ===== */
 
 .mylist-header h2 {
@@ -1854,18 +1454,6 @@ body {
 
 .cls-searchbox:focus-within {
     border-color: #456b50;
-}
-
-.cls-search-input {
-    flex: 1;
-    min-width: 0;
-    padding: 9px 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: #34463c;
-    font: inherit;
-    font-size: 16px;
 }
 
 /* ===== 第二批：管理中心手機版、小「i」縮小、搜尋欄內篩選鈕 ===== */
@@ -1919,178 +1507,20 @@ body {
     margin: 0 0 8px;
 }
 
-/* 搜尋欄裡的「篩選」鈕（取代原本的「搜尋」小標籤） */
-
-.search-filter-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-    height: 34px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 10px;
-    background: rgba(69, 107, 80, 0.12);
-    color: #365b40;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.search-filter-btn:hover {
-    background: rgba(69, 107, 80, 0.2);
-}
-
 /* ===== 第三批：統計排序列、TOP 按鈕縮小、管理中心搜尋欄 ===== */
 
 .mystat-topn-btn:focus:not(:focus-visible) {
     outline: none;
 }
 
-.cls-sort-field,
-.cls-sort-dir {
-    height: 34px;
-    padding: 0 12px;
-    border: 1px solid rgba(183, 138, 90, 0.35);
-    border-radius: 999px;
-    background: #fffdf7;
-    color: #34463c;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.cls-sort-dir {
-    white-space: nowrap;
-}
-
-.search-filter-btn.on {
-    background: #456b50;
-    color: #fff;
-}
-
 .ma-body .cls-searchbox {
     margin: 8px 0 12px;
-}
-
-/* ===== 第四批：排序併進搜尋欄，樣式和主畫面「篩選」鈕一致 ===== */
-
-.cls-searchbox .cls-sort-field,
-.cls-searchbox .cls-sort-dir {
-    flex: none;
-    height: 34px;
-    border: 0;
-    border-radius: 10px;
-    background-color: rgba(69, 107, 80, 0.12);
-    color: #365b40;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.cls-searchbox .cls-sort-field {
-    /* 16px 才不會讓 iPhone 點下去自動放大 */
-    font-size: 16px;
-    padding: 0 24px 0 10px;
-    -webkit-appearance: none;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23365b40' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 8px center;
-}
-
-.cls-searchbox .cls-sort-dir {
-    font-size: 14px;
-    padding: 0 10px;
-    white-space: nowrap;
-}
-
-/* ===== 第五批：我的紀錄分頁，各場次的私人心得 ===== */
-
-.gn-mine {
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(183, 138, 90, 0.25);
-}
-
-.gn-mine summary {
-    cursor: pointer;
-    list-style: none;
-    font-size: 14px;
-    font-weight: 700;
-    color: #34463c;
-}
-
-.gn-mine summary::-webkit-details-marker {
-    display: none;
-}
-
-.gn-mine summary::after {
-    content: '▾';
-    margin-left: 6px;
-    color: #9a7448;
-}
-
-.gn-mine[open] summary::after {
-    content: '▴';
-}
-
-.gn-mine-list {
-    display: grid;
-    gap: 8px;
-    margin: 10px 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.gn-mine-list li {
-    padding: 10px 12px;
-    border: 1px solid rgba(183, 138, 90, 0.3);
-    border-radius: 12px;
-    background: #fffdf7;
-}
-
-.gn-mine-head b {
-    color: #34463c;
-}
-
-.gn-mine-list p {
-    margin: 6px 0 0;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #34463c;
-    white-space: pre-wrap;
-    word-break: break-word;
 }
 
 /* ===== 第六批：遊戲視窗頂端沒有標題後，✕ 靠右；場次心得的「查看聚會」 ===== */
 
 .modal-topbar {
     justify-content: flex-end;
-}
-
-.gn-mine-head {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    font-size: 13px;
-    color: #6b7a70;
-    flex-wrap: wrap;
-}
-
-.gn-mine-go {
-    margin-left: auto;
-    padding: 2px 0;
-    border: 0;
-    background: transparent;
-    color: #456b50;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
 }
 
 /* 遊戲視窗標題：固定深色，不跟著系統深色模式變 */
@@ -2260,55 +1690,6 @@ body {
 .gb-save:disabled {
     opacity: .45;
     cursor: default;
-}
-
-/* 寫心得提示（不擋畫面的小提示條） */
-
-.np-toast {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(var(--nav-h, 64px) + 12px);
-    z-index: 1230;
-    max-width: 440px;
-    margin: 0 auto;
-    padding: 12px 14px;
-    border-radius: 16px;
-    background: #34463c;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
-}
-
-.np-text {
-    margin: 0 0 10px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: #fbf7ec;
-}
-
-.np-actions {
-    display: flex;
-    gap: 8px;
-}
-
-.np-now {
-    border: 0;
-    border-radius: 99px;
-    background: #b78a5a;
-    color: #fff;
-    padding: 7px 18px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.np-later {
-    border: 1px solid rgba(251, 247, 236, .5);
-    border-radius: 99px;
-    background: transparent;
-    color: #fbf7ec;
-    padding: 7px 16px;
-    font-size: 14px;
-    cursor: pointer;
 }
 
 /* 標題顏色：只有「我的俱樂部」首頁深綠底用白字；其他抽屜頁（淺底）固定深墨綠 */
