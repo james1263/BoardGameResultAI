@@ -2405,20 +2405,6 @@ a,
 
 /* club home: tighter spacing (light) v3 */
 
-.mylist-drawer .club-card {
-  padding: 14px 20px 14px;
-}
-
-.mylist-drawer .club-who {
-  margin: 10px 0 8px;
-  gap: 12px;
-}
-
-.mylist-drawer .club-avatar {
-  width: 44px;
-  height: 44px;
-}
-
 .mylist-drawer .club-body .club-more {
   margin-top: 8px;
 }
