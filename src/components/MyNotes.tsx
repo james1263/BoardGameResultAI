@@ -1,3 +1,4 @@
+import DesktopClose from './DesktopClose'
 import { FilterIcon } from './ToolIcons'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { BoardGame } from '../data/boardGames.generated'
@@ -147,6 +148,7 @@ function useStatusTimes() {
 export default function MyNotes({
   boardGames,
   renderCover,
+  onBack,
   onClose,
   focusGame = null,
   writeRequest = null,
@@ -154,7 +156,7 @@ export default function MyNotes({
 }: {
   boardGames: ListedGame[]
   renderCover: (game: BoardGame) => ReactNode
-  // 標題列沒有 × 了（寫作畫面用「＋ 寫心得／留言」鈕收合，關視窗靠點背景與返回鍵）；保留選填屬性讓呼叫端不用改
+  // 電腦版 ✕ ＝返回上一層（有 onBack 就回上一層，沒有才關視窗）；寫作畫面用「＋ 寫心得／留言」鈕收合
   onBack?: () => void
   onClose: () => void
   // 從遊戲視窗進來：只看這一款（可按 × 取消）
@@ -521,6 +523,7 @@ export default function MyNotes({
       <aside className="mylist-drawer" role="dialog" aria-label="我的心得">
         <div className="mylist-header mn-header">
           <h2>我的心得</h2>
+          <div className="ui-head-right">
           {composer && (
             <button
               type="button"
@@ -541,6 +544,8 @@ export default function MyNotes({
               ＋ 寫心得／留言
             </button>
           )}
+            <DesktopClose onClick={onBack ?? onClose} />
+          </div>
         </div>
 
         <div className="mylist-body">

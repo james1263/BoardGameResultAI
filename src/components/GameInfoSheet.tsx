@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import DesktopClose from './DesktopClose'
 
 // 遊戲詳細視窗的底部彈窗（Bottom Sheet）：蓋在 .game-modal 裡面，一次只開一個
-// 關閉方式：點上方暗處、返回鍵與 Esc（由 GameModal 處理，useBackClose）；標題列沒有 ✕（2026-12-01 使用者決定）
+// 關閉方式：點上方暗處、返回鍵與 Esc（由 GameModal 處理，useBackClose）；電腦版標題列最右有 ✕，手機不顯示（2026-12-01 使用者決定）
 // 內容往下捲超過一段距離，右下角會出現「回到最上面」按鈕（所有彈窗共用）
 export default function GameInfoSheet({
   title,
@@ -101,6 +102,7 @@ export default function GameInfoSheet({
             </button>
           )}
           {headerExtra && <div className="gm-sheet-extra">{headerExtra}</div>}
+          <DesktopClose onClick={onClose} />
         </div>
         <div className="gm-sheet-body" ref={bodyRef}>
           {children}

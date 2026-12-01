@@ -1,3 +1,4 @@
+import DesktopClose from './DesktopClose'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { BoardGame } from '../data/boardGames.generated'
 import type { PersonalApi } from '../lib/personalApi'
@@ -99,6 +100,7 @@ export default function MyGatherings({
   isAdmin,
   initialGatheringId,
   onWriteGathering,
+  onBack,
   onClose,
   onOpenGame,
   renderCover,
@@ -114,7 +116,7 @@ export default function MyGatherings({
   initialGatheringId?: string | null
   // 點整張場次卡片：到「我的心得」寫這場的心得（有傳才會用；沒傳就進聚會詳情）
   onWriteGathering?: (gatheringId: string, bggName?: string) => void
-  // 標題列沒有 × 了（詳情靠「‹ 回到歷史聚會清單」與返回鍵，關視窗靠點背景）；保留選填屬性讓呼叫端不用改
+  // 電腦版 ✕ ＝返回上一層（詳情→清單；清單→onBack，沒有才關視窗）
   onBack?: () => void
   onClose: () => void
   onOpenGame: (game: BoardGame) => void
@@ -254,6 +256,7 @@ export default function MyGatherings({
         {!embedded && (
           <div className="mylist-header">
             <h2>{selectedId ? '聚會詳情' : '我的聚會'}</h2>
+            <DesktopClose onClick={() => (selectedId ? leaveDetail() : (onBack ?? onClose)())} />
           </div>
         )}
 

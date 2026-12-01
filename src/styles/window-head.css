@@ -7,7 +7,8 @@
   min-height: 60px;
   padding: 0 4px 0 0;
 }
-.ui-whead-title {
+.ui-whead .ui-whead-title {
+  text-align: left;
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -49,6 +50,11 @@ body .mylist-drawer .mylist-header.mh-whead > .ui-whead {
   color: var(--ui-accent);
 }
 
+/* 標題一律靠左（沒有 WindowHead 的抽屜標題列：集點卡、我的聚會、我的心得） */
+.mylist-drawer .mylist-header h2 {
+  text-align: left;
+}
+
 /* 標題列左右留白加大，標題不貼邊 */
 body .mylist-drawer .mylist-header.mh-whead {
   padding-left: 22px;
@@ -57,4 +63,25 @@ body .mylist-drawer .mylist-header.mh-whead {
 .ac-head.ac-whead {
   padding-left: 22px;
   padding-right: 14px;
+}
+
+/* 右上角 ✕：電腦版顯示、手機（觸控）不顯示；位置在標題列最右 */
+.ui-desktop-close {
+  flex: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .ui-desktop-close {
+    display: none;
+  }
+}
+/* 我的俱樂部首頁（深綠底）的 ✕ 用白色 */
+.club-top .ui-desktop-close {
+  color: #fff;
+}
+/* 標題列右側放多個按鈕時靠右排（我的心得：＋寫心得／留言 與 ✕） */
+.ui-head-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }

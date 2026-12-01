@@ -17,6 +17,7 @@ import MyGatherings from './components/MyGatherings'
 import TodayGatherings from './components/TodayGatherings'
 import MyNotes from './components/MyNotes'
 import WindowHead from './components/WindowHead'
+import DesktopClose from './components/DesktopClose'
 import SortButton from './components/SortButton'
 import PlayedGameRecord from './components/PlayedGameRecord'
 import PastPlayDates from './components/PastPlayDates'
@@ -262,6 +263,7 @@ function ClubPointsCard({
 function ClubHeader({
     isAdmin,
     isVip,
+    onClose,
     favorites,
     gameByName,
     renderCover,
@@ -269,8 +271,8 @@ function ClubHeader({
 }: {
     isAdmin: boolean
     isVip: boolean
-    // 標題列沒有 × 了（點背景或返回鍵關閉）；保留選填屬性讓呼叫端不用改
-    onClose?: () => void
+    // 電腦版右上角 ✕（手機不顯示）：我的俱樂部首頁沒有上一層，所以是關閉整個視窗
+    onClose: () => void
     favorites: string[]
     gameByName: Map<string, BoardGame>
     renderCover: (game: BoardGame) => ReactNode
@@ -296,6 +298,7 @@ function ClubHeader({
                 <div>
                     <h2>我的俱樂部</h2>
                 </div>
+                <DesktopClose onClick={onClose} />
             </div>
 
             <div className="club-who">
@@ -810,6 +813,9 @@ export default function MyList({
                                     </svg>
                                 </button>
                             )}
+                            <DesktopClose
+                                onClick={() => (historyOpen ? leaveHistory() : onClose())}
+                            />
                         </span>
                     </div>
                     <div className="gd-scroll">
@@ -868,6 +874,7 @@ export default function MyList({
                 <aside className="mylist-drawer" role="dialog" aria-label="集點卡">
                     <div className="mylist-header">
                         <h2>集點卡</h2>
+                        <DesktopClose onClick={leaveView} />
                     </div>
                     <div className="mylist-body">
                         <LoyaltyCard
@@ -994,6 +1001,7 @@ export default function MyList({
                                 />
                             ) : undefined}
                             slotRef={statsTab === 'score' ? setHeadSlot : undefined}
+                            onClose={leaveView}
                         />
                     </div>
 

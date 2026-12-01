@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import SearchToggle from './SearchToggle'
 import { FilterIcon } from './ToolIcons'
+import DesktopClose from './DesktopClose'
 import '../styles/window-head.css'
 import '../styles/title-left.css'
 
 // 視窗標題列（全站統一，〔使用者決定 2026-12-01〕）：
 // 左邊標題，右邊圖示群，由右到左固定是「搜尋、篩選、排序」；沒有的就不放，搜尋永遠在最右。
 // 工具圖示在標題列（分頁列的上方）。點搜尋放大鏡：輸入框展開蓋住整個標題列，按 × 清空並收起。
-// 瀏覽類視窗不放 ✕（用手機返回鍵或點外面關閉）；有未儲存內容的表單類視窗傳 onClose 才顯示 ✕。
+// onClose：右上角 ✕（在搜尋右邊、最右）。只有電腦版顯示，手機用返回鍵或點外面關閉（見 DesktopClose）。
 // slotRef：子元件自己管搜尋／排序狀態時，用 createPortal 把圖示放進這個位置（見 PlayersBoard）。
 export default function WindowHead({
   title,
@@ -49,13 +50,7 @@ export default function WindowHead({
           <SearchToggle value={search.value} onChange={search.onChange} placeholder={search.placeholder} />
         )}
         {slotRef && <span className="ui-whead-slot" ref={slotRef} />}
-        {onClose && (
-          <button type="button" className="ui-iconbtn" aria-label="關閉" onClick={onClose}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        )}
+        {onClose && <DesktopClose onClick={onClose} />}
       </div>
     </div>
   )

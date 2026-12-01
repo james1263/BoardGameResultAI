@@ -37,6 +37,7 @@ export default function ClubBoard({
   boardGames,
   isAdmin,
   isVip,
+  onBack,
   onClose,
   onOpenGame,
   initialSearch = '',
@@ -46,7 +47,7 @@ export default function ClubBoard({
   boardGames: ListedGame[]
   isAdmin: boolean
   isVip: boolean
-  // 標題列沒有 ✕ 了，只靠點背景與返回鍵；保留屬性讓呼叫端不用改
+  // ✕ ＝返回上一層（有 onBack 就回上一層，沒有才關視窗）
   onBack?: () => void
   onClose: () => void
   onOpenGame: (game: BoardGame, tab?: 'discussion') => void
@@ -280,6 +281,7 @@ export default function ClubBoard({
         <div className="mylist-header mh-whead">
           <WindowHead
             title="留言板"
+            onClose={onBack ?? onClose}
             search={enabled ? { value: search, onChange: setSearch, placeholder: '搜尋遊戲、留言內容或暱稱' } : undefined}
           />
         </div>

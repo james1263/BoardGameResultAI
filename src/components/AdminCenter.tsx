@@ -78,7 +78,7 @@ export default function AdminCenter({
   const [tab, setTab] = useState<Tab>('members')
   // 目前分頁的搜尋／篩選圖示放在標題列這個位置（成員分頁用）
   const [headSlot, setHeadSlot] = useState<HTMLSpanElement | null>(null)
-  // 沒有 ✕ 了：手機返回鍵與點背景關閉
+  // 手機：返回鍵與點背景關閉；電腦：另有標題列 ✕
   useBackClose(onClose, isOpen)
 
   function openCsvImport() {
@@ -115,6 +115,7 @@ export default function AdminCenter({
                 <WindowHead
                   key={tab}
                   title="管理中心"
+                  onClose={onClose}
                   slotRef={tab === 'members' ? setHeadSlot : undefined}
                 />
               </div>
