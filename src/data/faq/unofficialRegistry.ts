@@ -4,10 +4,10 @@
 // 資料與官方規則衝突時，以規則書與官方 FAQ 為準。
 
 import type { GameFaqData } from './types'
-import { SHACKLETON_BASE_UNOFFICIAL_FAQ } from './unofficial/shackletonBase'
-import { TZOLKIN_UNOFFICIAL_FAQ } from './unofficial/tzolkinFaq'
-import { PAX_PAMIR_FAQ } from './unofficial/paxPamirFaq'
-import { DARWINS_JOURNEY_FAQ } from './unofficial/darwinsJourneyFaq'
+import { SHACKLETON_BASE_UNOFFICIAL_FAQ } from './unofficial/shackletonUnofficial'
+import { TZOLKIN_UNOFFICIAL_FAQ } from './unofficial/tzolkinUnofficial'
+import { PAX_PAMIR_FAQ } from './unofficial/paxPamirUnofficial'
+import { DARWINS_JOURNEY_FAQ } from './unofficial/darwinsJourneyUnofficial'
 import { BRASS_BIRMINGHAM_UNOFFICIAL_FAQ } from './unofficial/brassBirminghamUnofficial'
 import { FEAST_FOR_ODIN_UNOFFICIAL_FAQ } from './unofficial/feastForOdinUnofficial'
 import { NIPPON_UNOFFICIAL_FAQ } from './unofficial/nipponUnofficial'
