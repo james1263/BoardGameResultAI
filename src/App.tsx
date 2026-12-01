@@ -1,4 +1,4 @@
-import HomeToolbar from './components/HomeToolbar'
+﻿import HomeToolbar from './components/HomeToolbar'
 import NewArrivals from './components/NewArrivals'
 import './styles/board-entry.css'
 import {
@@ -27,7 +27,8 @@ import { useCommunityStats } from './lib/useCommunityStats'
 import { useInviteLink } from './lib/useInviteLink'
 import { useCheckinLink } from './lib/useCheckinLink'
 import { useTodayTask } from './lib/useTodayTask'
-import { useSession } from './lib/useSession'
+import { useSession, useSessionReady } from './lib/useSession'
+import { readClubHint, writeClubHint, clearClubHint } from './lib/clubHint'
 import { VIP_CHANGED_EVENT, useVip } from './lib/useVip'
 import { useGamePeople, useAdminRatings } from './lib/useGamePeople'
 import InAppBrowserNotice from './components/InAppBrowserNotice'
@@ -268,6 +269,33 @@ function Library({
     vip.isVip && !isAdmin && todayTask.summary
       ? todayTask.summary.monthPoints + 2 * todayTask.summary.availableVouchers
       : null
+  // 導覽列俱樂部數字防閃爍：資料回來前先用上次的值（只當提示，查回來就覆寫）
+  const sessionReady = useSessionReady()
+  const hintUserId = session?.user?.id ?? null
+  const [clubHint] = useState(readClubHint)
+  const hintUsable = clubHint !== null && (!sessionReady || clubHint.userId === hintUserId)
+  const countLoaded = personal.isLoggedIn && personal.status === 'ready'
+  const clubCountShown = countLoaded ? clubCount : hintUsable ? (clubHint.count ?? clubCount) : clubCount
+  const clubPointsShown =
+    clubPoints !== null
+      ? clubPoints
+      : hintUsable && vip.isVip && !isAdmin
+        ? clubHint.points
+        : null
+  useEffect(() => {
+    if (!sessionReady) return
+    if (!hintUserId) {
+      clearClubHint()
+      return
+    }
+    const prev = readClubHint()
+    const same = prev?.userId === hintUserId
+    writeClubHint({
+      userId: hintUserId,
+      count: countLoaded ? clubCount : same ? prev.count : null,
+      points: clubPoints !== null ? clubPoints : same ? prev.points : null,
+    })
+  }, [sessionReady, hintUserId, countLoaded, clubCount, clubPoints])
   // 關掉頁面或遊戲視窗後重讀集點資料，導覽列數字才會跟上剛得到的點數
   const reloadTask = todayTask.reload
   const taskReloadReady = useRef(false)
@@ -1194,8 +1222,8 @@ function Library({
       <InAppBrowserNotice />
       <TopBar
         loyaltyBadge={planned.unseenCount}
-        clubCount={clubCount}
-        clubPoints={clubPoints}
+        clubCount={clubCountShown}
+        clubPoints={clubPointsShown}
         activePage={activePage}
         onGoPage={goPage}
         onGoHome={goHome}
@@ -1375,8 +1403,8 @@ function Library({
         <span>玩桌遊｜BoardGame</span>
         <span>讓每一場遊戲，都玩得更盡興。</span>
         <Suspense fallback={null}>
-<AdminPanel />
-</Suspense>
+          <AdminPanel />
+        </Suspense>
         {isAdmin && (
           <NewTagAdmin
             games={boardGames}
@@ -1395,164 +1423,164 @@ function Library({
 
       {selectedGame && (
         <Suspense fallback={null}>
-<GameModal
-          game={selectedGame}
-          coverVersion={coverVersions[selectedGame.coverSlug] ?? 0}
-          allGames={boardGames}
-          onSwitchGame={(next) => {
-            setCoverMessage('')
-            setSelectedGame(next)
-          }}
-          fullRatingForm={ratingFromCheckin}
-          onOpenMyRatings={() => openMyRatingsFromGame(selectedGame.bggName)}
-          onOpenWrite={() => openWriteNotes(selectedGame.bggName, 'game')}
-          initialTab={selectedTab}
-          onOpenGathering={openGatheringFromGame}
-          isAdmin={isAdmin}
-          adminScores={adminScores.get(selectedGame.bggName) ?? null}
-          personal={personal}
-          playSessions={playSessions}
-          ratings={ratings}
-          communityStats={communityStats}
-          isUploadingCover={isUploadingCover}
-          coverMessage={coverMessage}
-          onCoverUpload={handleCoverUpload}
-          onSaveDescription={async (text) => {
-            const clean = text.trim()
-            if (!(await updateDescription(selectedGame.bggName, clean))) {
-              return false
-            }
-            onGamesChange((current) =>
-              current.map((item) =>
-                item.bggName === selectedGame.bggName
-                  ? { ...item, description: clean }
-                  : item,
-              ),
-            )
-            setSelectedGame((current) =>
-              current && current.bggName === selectedGame.bggName
-                ? { ...current, description: clean }
-                : current,
-            )
-            return true
-          }}
-          isTrashing={trash.busyName === selectedGame.bggName}
-          onTrash={async () => {
-            if (await trash.trashGame(selectedGame)) setSelectedGame(null)
-          }}
-          onClose={() => {
-            setSelectedGame(null)
-            setSelectedTab('overview')
-            setRatingFromCheckin(false)
-          }}
-        />
-</Suspense>
+          <GameModal
+            game={selectedGame}
+            coverVersion={coverVersions[selectedGame.coverSlug] ?? 0}
+            allGames={boardGames}
+            onSwitchGame={(next) => {
+              setCoverMessage('')
+              setSelectedGame(next)
+            }}
+            fullRatingForm={ratingFromCheckin}
+            onOpenMyRatings={() => openMyRatingsFromGame(selectedGame.bggName)}
+            onOpenWrite={() => openWriteNotes(selectedGame.bggName, 'game')}
+            initialTab={selectedTab}
+            onOpenGathering={openGatheringFromGame}
+            isAdmin={isAdmin}
+            adminScores={adminScores.get(selectedGame.bggName) ?? null}
+            personal={personal}
+            playSessions={playSessions}
+            ratings={ratings}
+            communityStats={communityStats}
+            isUploadingCover={isUploadingCover}
+            coverMessage={coverMessage}
+            onCoverUpload={handleCoverUpload}
+            onSaveDescription={async (text) => {
+              const clean = text.trim()
+              if (!(await updateDescription(selectedGame.bggName, clean))) {
+                return false
+              }
+              onGamesChange((current) =>
+                current.map((item) =>
+                  item.bggName === selectedGame.bggName
+                    ? { ...item, description: clean }
+                    : item,
+                ),
+              )
+              setSelectedGame((current) =>
+                current && current.bggName === selectedGame.bggName
+                  ? { ...current, description: clean }
+                  : current,
+              )
+              return true
+            }}
+            isTrashing={trash.busyName === selectedGame.bggName}
+            onTrash={async () => {
+              if (await trash.trashGame(selectedGame)) setSelectedGame(null)
+            }}
+            onClose={() => {
+              setSelectedGame(null)
+              setSelectedTab('overview')
+              setRatingFromCheckin(false)
+            }}
+          />
+        </Suspense>
       )}
 
       <Suspense fallback={null}>
-<MyList
-        key={inviteKey}
-        mode={myListMode}
-        todayPending={todayTask.pending}
-        plannedUnseen={planned.unseenCount}
-        onPlannedSeen={planned.markAllSeen}
-        alertCount={loyaltyAlerts.count}
-        gameChanges={loyaltyAlerts.changes}
-        onAlertsSeen={loyaltyAlerts.markAllSeen}
-        notesUnseen={notesUnseen.count}
-        onNotesSeen={notesUnseen.markSeen}
-        onOpenLoyalty={openMyLoyalty}
-        onOpenWrite={openWriteNotes}
-        writeFromBoard={writeFromBoard}
-        onReturnToBoard={returnToBoard}
-        returnToGame={returnGame !== null}
-        onReturnToGame={returnToGame}
-        onOpenRules={() => setActivePage('rules')}
-        isAdmin={isAdmin}
-        isVip={vip.isVip}
-        onBrowse={() => {
-          setActivePage(null)
-          window.setTimeout(() => {
-            document
-              .querySelector('.library')
-              ?.scrollIntoView({ behavior: 'smooth' })
-          }, 50)
-        }}
-        focusDate={inviteFocus}
-        openGatheringId={jumpGatheringId}
-        openRatings={jumpRatings}
-        openView={jumpView}
-        openCard={jumpCard}
-        openRoomId={jumpRoomId}
-        onRoomOpened={() => setJumpRoomId(null)}
-        boardGames={statGames}
-        trashedGames={trashedGames}
-        personal={personal}
-        playSessions={playSessions}
-        ratings={ratings}
-        adminScores={adminScores}
-        isOpen={isMyListOpen}
-        onClose={() => setActivePage(null)}
-        onOpenGame={(game, tab) => {
-          setReturnGame(null)
-          setCoverMessage('')
-          setRatingFromCheckin(false)
-          setSelectedTab(tab ?? 'overview')
-          setSelectedGame(game)
-        }}
-        renderCover={(game) => (
-          <CoverImage
-            key={`${game.coverSlug}-${coverVersions[game.coverSlug] ?? 0}`}
-            version={coverVersions[game.coverSlug] ?? 0}
-            slug={game.coverSlug}
-            alt={game.name}
-            className="mylist-cover"
-            fallback={<span aria-hidden="true">🎲</span>}
-          />
-        )}
-      />
-</Suspense>
-      {leaderboardEver && (
-<Suspense fallback={null}>
-<Leaderboard
-        canSeePeople={vip.isVip}
-        isAdmin={isAdmin}
-        people={people}
-        adminRatings={adminRatings}
-        boardGames={statGames}
-        communityStats={communityStats}
-        ratings={ratings}
-        isOpen={isLeaderboardOpen}
-        onClose={() => setActivePage(null)}
-        onOpenGame={(game) => {
-          setCoverMessage('')
-          setSelectedGame(game)
-        }}
-        renderCover={(game) => (
-          <CoverImage
-            key={`${game.coverSlug}-${coverVersions[game.coverSlug] ?? 0}`}
-            version={coverVersions[game.coverSlug] ?? 0}
-            slug={game.coverSlug}
-            alt={game.name}
-            className="mylist-cover"
-            fallback={<span aria-hidden="true">🎲</span>}
-          />
-        )}
-      />
-</Suspense>
-)}
-      {isRulesOpen && (vip.isVip || isAdmin) && (
-        <Suspense fallback={null}>
-<RulebookPage
-          boardGames={boardGames}
+        <MyList
+          key={inviteKey}
+          mode={myListMode}
+          todayPending={todayTask.pending}
+          plannedUnseen={planned.unseenCount}
+          onPlannedSeen={planned.markAllSeen}
+          alertCount={loyaltyAlerts.count}
+          gameChanges={loyaltyAlerts.changes}
+          onAlertsSeen={loyaltyAlerts.markAllSeen}
+          notesUnseen={notesUnseen.count}
+          onNotesSeen={notesUnseen.markSeen}
+          onOpenLoyalty={openMyLoyalty}
+          onOpenWrite={openWriteNotes}
+          writeFromBoard={writeFromBoard}
+          onReturnToBoard={returnToBoard}
+          returnToGame={returnGame !== null}
+          onReturnToGame={returnToGame}
+          onOpenRules={() => setActivePage('rules')}
+          isAdmin={isAdmin}
+          isVip={vip.isVip}
+          onBrowse={() => {
+            setActivePage(null)
+            window.setTimeout(() => {
+              document
+                .querySelector('.library')
+                ?.scrollIntoView({ behavior: 'smooth' })
+            }, 50)
+          }}
+          focusDate={inviteFocus}
+          openGatheringId={jumpGatheringId}
+          openRatings={jumpRatings}
+          openView={jumpView}
+          openCard={jumpCard}
+          openRoomId={jumpRoomId}
+          onRoomOpened={() => setJumpRoomId(null)}
+          boardGames={statGames}
+          trashedGames={trashedGames}
+          personal={personal}
+          playSessions={playSessions}
+          ratings={ratings}
+          adminScores={adminScores}
+          isOpen={isMyListOpen}
           onClose={() => setActivePage(null)}
-          onOpenGame={(game) => {
+          onOpenGame={(game, tab) => {
+            setReturnGame(null)
             setCoverMessage('')
-            setSelectedTab('rules')
+            setRatingFromCheckin(false)
+            setSelectedTab(tab ?? 'overview')
             setSelectedGame(game)
           }}
+          renderCover={(game) => (
+            <CoverImage
+              key={`${game.coverSlug}-${coverVersions[game.coverSlug] ?? 0}`}
+              version={coverVersions[game.coverSlug] ?? 0}
+              slug={game.coverSlug}
+              alt={game.name}
+              className="mylist-cover"
+              fallback={<span aria-hidden="true">🎲</span>}
+            />
+          )}
         />
-</Suspense>
+      </Suspense>
+      {leaderboardEver && (
+        <Suspense fallback={null}>
+          <Leaderboard
+            canSeePeople={vip.isVip}
+            isAdmin={isAdmin}
+            people={people}
+            adminRatings={adminRatings}
+            boardGames={statGames}
+            communityStats={communityStats}
+            ratings={ratings}
+            isOpen={isLeaderboardOpen}
+            onClose={() => setActivePage(null)}
+            onOpenGame={(game) => {
+              setCoverMessage('')
+              setSelectedGame(game)
+            }}
+            renderCover={(game) => (
+              <CoverImage
+                key={`${game.coverSlug}-${coverVersions[game.coverSlug] ?? 0}`}
+                version={coverVersions[game.coverSlug] ?? 0}
+                slug={game.coverSlug}
+                alt={game.name}
+                className="mylist-cover"
+                fallback={<span aria-hidden="true">🎲</span>}
+              />
+            )}
+          />
+        </Suspense>
+      )}
+      {isRulesOpen && (vip.isVip || isAdmin) && (
+        <Suspense fallback={null}>
+          <RulebookPage
+            boardGames={boardGames}
+            onClose={() => setActivePage(null)}
+            onOpenGame={(game) => {
+              setCoverMessage('')
+              setSelectedTab('rules')
+              setSelectedGame(game)
+            }}
+          />
+        </Suspense>
       )}
       <GameTools
         view={toolsView}
@@ -1564,26 +1592,26 @@ function Library({
         }}
       />
       {pickerEver && (
-<Suspense fallback={null}>
-<TodayPicker
-        isOpen={pickerOpen}
-        onClose={() => {
-          setPickerOpen(false)
-          if (pickerFromTools.current) {
-            pickerFromTools.current = false
-            // 稍等再開小工具，避免兩個視窗同時改瀏覽紀錄
-            window.setTimeout(() => setToolsView('grid'), 350)
-          }
-        }}
-        games={statGames}
-        personal={personal}
-        ratings={ratings}
-        playSessions={playSessions}
-        coverVersions={coverVersions}
-        onOpenGame={openGame}
-      />
-</Suspense>
-)}
+        <Suspense fallback={null}>
+          <TodayPicker
+            isOpen={pickerOpen}
+            onClose={() => {
+              setPickerOpen(false)
+              if (pickerFromTools.current) {
+                pickerFromTools.current = false
+                // 稍等再開小工具，避免兩個視窗同時改瀏覽紀錄
+                window.setTimeout(() => setToolsView('grid'), 350)
+              }
+            }}
+            games={statGames}
+            personal={personal}
+            ratings={ratings}
+            playSessions={playSessions}
+            coverVersions={coverVersions}
+            onOpenGame={openGame}
+          />
+        </Suspense>
+      )}
       <PostGatheringNotes
         boardGames={boardGames}
         personal={personal}

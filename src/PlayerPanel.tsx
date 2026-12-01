@@ -245,16 +245,23 @@ export default function PlayerPanel() {
     // 如果玩家是為了報到才來填資料，通知報到視窗自動接著報到
     window.dispatchEvent(new Event(PROFILE_SAVED_EVENT))
   }
-
+  // 確認登入前的暱稱提示：外觀跟正式按鈕一樣（不用 disabled，免得被全站的 disabled 樣式變暗），只是點了沒反應
+  const hintChip = (label: string) => (
+    <div className="account-menu">
+      <button
+        className="player-chip"
+        type="button"
+        aria-disabled="true"
+        tabIndex={-1}
+        onClick={(event) => event.preventDefault()}
+      >
+        {label} ▾
+      </button>
+    </div>
+  )
   // 確認登入狀態前：上次登入過就先畫名字（不能按），沒有就先不畫，避免先閃出登入按鈕
   if (!session && !sessionReady) {
-    return nickHint ? (
-      <div className="account-menu">
-        <button className="player-chip" type="button" disabled>
-          {nickHint.nickname} ▾
-        </button>
-      </div>
-    ) : null
+    return nickHint ? hintChip(nickHint.nickname) : null
   }
 
   if (!session) {
@@ -267,13 +274,7 @@ export default function PlayerPanel() {
 
   // 還在檢查身分：同一個帳號先用上次的暱稱，其餘先不畫
   if (!checked) {
-    return nickHint && nickHint.userId === userId ? (
-      <div className="account-menu">
-        <button className="player-chip" type="button" disabled>
-          {nickHint.nickname} ▾
-        </button>
-      </div>
-    ) : null
+    return nickHint && nickHint.userId === userId ? hintChip(nickHint.nickname) : null
   }
 
   // 暱稱還沒查回來：同一個帳號先用上次的名字，不要先閃出「設定暱稱」
