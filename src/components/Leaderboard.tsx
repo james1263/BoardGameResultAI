@@ -21,7 +21,7 @@ import StatsTables from './StatsTables'
 import PlayersBoard from './PlayersBoard'
 import RuleStatsBoard from './RuleStatsBoard'
 import '../styles/stats-chart.css'
-import InfoHint from './InfoHint'
+import HintButton from './HintButton'
 import WindowHead from './WindowHead'
 import SortButton from './SortButton'
 import '../styles/leaderboard-filter.css'
@@ -384,14 +384,18 @@ export default function Leaderboard({
     )
   }
 
-  const note = isCountBoard
-    ? period === 'all'
-      ? '依目前的總人數排名，只統計 VIP 玩家。'
-      : '依該期間「新增」的人數排名（下方小字是目前總人數），只統計 VIP 玩家。'
-    : `每款遊戲需滿 5 位玩家評分才會上榜；還沒玩過的遊戲不列入。${board === 'combo'
+  // 各榜單分頁的說明：長按（手機）或滑鼠停留（電腦）榜單按鈕才顯示
+  function noteFor(key: BoardKey): string {
+    if (key === 'want' || key === 'played') {
+      return period === 'all'
+        ? '依目前的總人數排名，只統計 VIP 玩家。'
+        : '依該期間「新增」的人數排名（下方小字是目前總人數），只統計 VIP 玩家。'
+    }
+    return `每款遊戲需滿 5 位玩家評分才會上榜；還沒玩過的遊戲不列入。${key === 'combo'
       ? '綜合分數＝喜歡度、玩家影響性、溝通度、變化度、獨特性、適合留下來六項的玩家平均加起來，最高 30 分。'
       : ''
     }預設只顯示前 ${RATING_TOP} 款；搜尋遊戲名稱可以看到它在全部遊戲裡的名次。最高／最低都是對全部遊戲排名。`
+  }
   function renderEmpty(): ReactNode {
     if (query.trim() && rankedAll.length > 0) {
       return (
@@ -531,13 +535,13 @@ export default function Leaderboard({
                   >
                     玩家榜
                   </button>
-                  <button
-                    type="button"
+                  <HintButton
                     className={`lbc-page ${page === 'rules' ? 'active' : ''}`}
+                    hint="只統計 VIP 一般成員找到結果的搜尋（管理者不計）；只記關鍵字與次數，不記帳號與完整問題。搜尋次數代表大家感興趣，不代表答案正確。"
                     onClick={() => setPage('rules')}
                   >
                     規則助手
-                  </button>
+                  </HintButton>
                 </div>
                 <button
                   type="button"
@@ -578,11 +582,11 @@ export default function Leaderboard({
               <>
                 <div className="lbc-boards" role="tablist">
                   {boards.map((item) => (
-                    <button
+                    <HintButton
                       key={item.key}
-                      type="button"
                       role="tab"
                       aria-selected={board === item.key}
+                      hint={noteFor(item.key)}
                       className={`lbc-board ${board === item.key ? 'active' : ''}`}
                       onClick={(event) => {
                         setBoard(item.key)
@@ -590,14 +594,11 @@ export default function Leaderboard({
                       }}
                     >
                       {item.label}
-                    </button>
+                    </HintButton>
                   ))}
                 </div>
 
                 <div className="lbs">
-                  <div className="lbs-row">
-                    <InfoHint text={note} />
-                  </div>
 
                   {filterOpen && !isRatingBoard && (
                     <div className="lbs-panel">
