@@ -55,10 +55,6 @@
   outline-color: var(--dk-accent);
 }
 
-:root[data-theme="dark"] .eyebrow {
-  color: var(--dk-text-soft);
-}
-
 :root[data-theme="dark"] .rule-button {
   border-color: var(--dk-line);
   background: var(--dk-surface-2);
@@ -75,22 +71,6 @@
 }
 
 :root[data-theme="dark"] .brand {
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .brand-icon {
-  background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .topbar-label {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .mylist-button,
-:root[data-theme="dark"] .topbar-actions .admin-link,
-:root[data-theme="dark"] .topbar-actions .player-chip {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
   color: var(--dk-text);
 }
 
@@ -232,129 +212,6 @@
   background: var(--c-forest);
 }
 
-/* ---------- 篩選抽屜（filter.css） ---------- */
-:root[data-theme="dark"] .filter-panel {
-  border-color: var(--dk-line);
-  background: var(--dk-surface);
-  box-shadow: none;
-}
-
-:root[data-theme="dark"] .filter-drawer {
-  background: var(--dk-surface);
-  color: var(--dk-text);
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
-}
-
-:root[data-theme="dark"] .drawer-backdrop {
-  background: rgba(0, 0, 0, 0.6);
-}
-
-:root[data-theme="dark"] .drawer-header {
-  background: var(--dk-surface);
-}
-
-:root[data-theme="dark"] .drawer-close {
-  background: var(--dk-surface-3);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .clear-button,
-:root[data-theme="dark"] .sort-direction-button {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: #b9d3b9;
-}
-
-:root[data-theme="dark"] .clear-button:hover:not(:disabled),
-:root[data-theme="dark"] .sort-direction-button:hover {
-  background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .filter-field {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .filter-field select {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .filter-field select:focus {
-  border-color: var(--dk-accent);
-}
-
-:root[data-theme="dark"] .category-filter,
-:root[data-theme="dark"] .sort-row,
-:root[data-theme="dark"] .filter-drawer .filter-more {
-  border-top-color: var(--dk-line);
-}
-
-:root[data-theme="dark"] .category-hint,
-:root[data-theme="dark"] .category-empty,
-:root[data-theme="dark"] .mine-note {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .category-option {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .category-option:has(input:checked) {
-  border-color: var(--dk-green);
-  background: rgba(90, 138, 104, 0.28);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .category-chip.selected {
-  border-color: var(--c-forest);
-  background: var(--c-forest);
-  color: #fff;
-}
-
-:root[data-theme="dark"] .mine-eye {
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .mine-eye:hover {
-  background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .mine-eye svg {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .filter-pill {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .filter-pill:hover:not(:disabled) {
-  background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .filter-pill.on {
-  border-color: var(--c-forest);
-  background: var(--c-forest);
-  color: #fff;
-}
-
-:root[data-theme="dark"] .filter-drawer .filter-more > summary {
-  color: #b9d3b9;
-}
-
-/* 搜尋欄裡的「篩選」鈕（vip.css） */
-:root[data-theme="dark"] .search-filter-btn {
-  background: rgba(90, 138, 104, 0.22);
-}
-
-:root[data-theme="dark"] .search-filter-btn:hover {
-  background: rgba(90, 138, 104, 0.34);
-}
-
 /* ---------- 詳細視窗基本樣式（modal.css、overview.css） ----------
    game-modal-v2.css（.gm-v2）、討論／評分／紀錄分頁還沒看過，第 1 批後半要先看那幾個檔 */
 :root[data-theme="dark"] .modal-backdrop {
@@ -395,8 +252,7 @@
 :root[data-theme="dark"] .modal-section-title,
 :root[data-theme="dark"] .rating-empty,
 :root[data-theme="dark"] .personal-hint,
-:root[data-theme="dark"] .game-modal.compact .personal-hint,
-:root[data-theme="dark"] .play-counter-sub {
+:root[data-theme="dark"] .game-modal.compact .personal-hint {
   color: var(--dk-text-soft);
 }
 
@@ -411,24 +267,7 @@
 }
 
 :root[data-theme="dark"] .rating-label,
-:root[data-theme="dark"] .game-modal.compact .rating-label,
-:root[data-theme="dark"] .play-counter-title,
-:root[data-theme="dark"] .play-counter-value,
-:root[data-theme="dark"] .note-label,
-:root[data-theme="dark"] .game-modal.compact .personal-note .note-label {
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .modal-category,
-:root[data-theme="dark"] .game-modal.compact .modal-category {
-  background: var(--dk-surface-3);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .personal-note textarea,
-:root[data-theme="dark"] .game-modal.compact .personal-note textarea {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
+:root[data-theme="dark"] .game-modal.compact .rating-label {
   color: var(--dk-text);
 }
 
@@ -443,12 +282,6 @@
 :root[data-theme="dark"] .game-modal.compact .status-buttons.inline .status-btn.played.on {
   border-color: var(--dk-green);
   background: rgba(90, 138, 104, 0.3);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .play-counter-btn {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-3);
   color: var(--dk-text);
 }
 
@@ -550,22 +383,6 @@
   color: var(--dk-green-text);
 }
 
-:root[data-theme="dark"] .search-hint {
-  background: rgba(90, 138, 104, 0.22);
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .quick-chip.more,
-:root[data-theme="dark"] .explore-mine-btn {
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .quick-chip.on {
-  border-color: var(--c-forest);
-  background: var(--c-forest);
-  color: #fff;
-}
-
 /* 「更多類型」視窗：輸入框、按鈕原本寫死 #fff */
 :root[data-theme="dark"] .cat-backdrop {
   background: rgba(0, 0, 0, 0.65);
@@ -596,20 +413,6 @@
   color: var(--dk-text);
 }
 
-:root[data-theme="dark"] .filter-toggle-button {
-  border-color: var(--dk-line);
-  background: var(--dk-surface-2);
-  color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .filter-toggle-button:hover {
-  background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .filter-badge {
-  background: var(--c-forest);
-}
-
 :root[data-theme="dark"] .missing-data-note {
   color: var(--dk-text-soft);
 }
@@ -637,8 +440,7 @@
   color: var(--dk-green-text);
 }
 
-:root[data-theme="dark"] .status-legend,
-:root[data-theme="dark"] .status-legend-tip {
+:root[data-theme="dark"] .status-legend {
   color: var(--dk-text-soft);
 }
 
@@ -657,10 +459,6 @@
   border-bottom-color: var(--dk-line);
 }
 
-:root[data-theme="dark"] .sb-logo {
-  background: rgba(90, 138, 104, 0.25);
-}
-
 :root[data-theme="dark"] .sb-item.active {
   color: var(--dk-green-text);
 }
@@ -677,8 +475,7 @@
 }
 
 :root[data-theme="dark"] .sb-account .player-chip,
-:root[data-theme="dark"] .sb-account .admin-link,
-:root[data-theme="dark"] .sb-logout {
+:root[data-theme="dark"] .sb-account .admin-link {
   background: var(--dk-surface-2);
   color: var(--dk-text);
 }
@@ -755,10 +552,6 @@
   --gm-soft: var(--dk-text-soft);
   --gm-accent: #7fb08c;
   --gm-caramel: var(--dk-accent);
-}
-
-:root[data-theme="dark"] .gm-v2 .gm-sheet-close {
-  background: var(--dk-surface-3);
 }
 
 :root[data-theme="dark"] .gm-v2 .gm-sheet-dim {
@@ -838,18 +631,8 @@
   color: var(--dk-text);
 }
 
-:root[data-theme="dark"] .modal-description,
-:root[data-theme="dark"] .stats-count {
+:root[data-theme="dark"] .modal-description {
   color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .docs-group-title,
-:root[data-theme="dark"] .stats-new {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .stats-label {
-  color: var(--dk-text-soft);
 }
 
 /* ---------- 紀錄分頁（game-tabs.css） ---------- */
@@ -857,10 +640,6 @@
 :root[data-theme="dark"] .gh-head h3,
 :root[data-theme="dark"] .gh-total {
   color: var(--dk-text);
-}
-
-:root[data-theme="dark"] .gb-date {
-  color: var(--dk-text-soft);
 }
 
 :root[data-theme="dark"] .gh-item {
@@ -928,24 +707,6 @@
 }
 
 /* ---------- 頁尾與預告橫幅（footer.css） ---------- */
-:root[data-theme="dark"] .assistant-banner {
-  border-color: var(--dk-line);
-  background: var(--dk-surface);
-}
-
-:root[data-theme="dark"] .assistant-icon {
-  background: var(--dk-surface-3);
-  color: var(--dk-green-text);
-}
-
-:root[data-theme="dark"] .assistant-banner p:last-child {
-  color: var(--dk-text-soft);
-}
-
-:root[data-theme="dark"] .coming-soon {
-  border-color: var(--dk-line);
-  color: var(--dk-green-text);
-}
 
 :root[data-theme="dark"] .footer {
   border-top-color: var(--dk-line);
@@ -965,10 +726,6 @@
 
 :root[data-theme="dark"] .sl-legend.is-open {
   background: var(--dk-surface-3);
-}
-
-:root[data-theme="dark"] .filter-drawer svg.fact-icon {
-  color: var(--dk-green-text);
 }
 
 /* ======== 原 dark-theme-2.css ======== */
@@ -1166,8 +923,7 @@
   color: var(--d3-ink);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
 }
-:root[data-theme="dark"] .ac-head h2,
-:root[data-theme="dark"] .ma-close {
+:root[data-theme="dark"] .ac-head h2 {
   color: var(--d3-ink);
 }
 :root[data-theme="dark"] .ac-modal .ac-tabs {
@@ -1204,8 +960,7 @@
   color: var(--d3-ink);
 }
 :root[data-theme="dark"] .ma-tools input::placeholder,
-:root[data-theme="dark"] .ma-code-row input::placeholder,
-:root[data-theme="dark"] .cls-search-input::placeholder {
+:root[data-theme="dark"] .ma-code-row input::placeholder {
   color: #7f8f85;
 }
 :root[data-theme="dark"] .ma-row {
@@ -1252,13 +1007,11 @@
 
 /* ---------- 規則書管理（rb／rbv／rbu） ---------- */
 :root[data-theme="dark"] .rb,
-:root[data-theme="dark"] .rb h3,
-:root[data-theme="dark"] .rb .rbv-list-head h3 {
+:root[data-theme="dark"] .rb h3 {
   color: var(--d3-ink);
 }
 :root[data-theme="dark"] .rb-hint,
 :root[data-theme="dark"] .rb-file small,
-:root[data-theme="dark"] .rb .rbv-list-head small,
 :root[data-theme="dark"] .rb .rbv-count,
 :root[data-theme="dark"] .rb .rbv-note,
 :root[data-theme="dark"] .rb .rbv-row-tip,
@@ -1285,7 +1038,6 @@
 :root[data-theme="dark"] .rb-fields input,
 :root[data-theme="dark"] .rb-search,
 :root[data-theme="dark"] .rb-linkform input,
-:root[data-theme="dark"] .rb .rbv-search,
 :root[data-theme="dark"] .rb-picked {
   background: var(--d3-card2);
   border-color: var(--d3-line);
@@ -1400,14 +1152,11 @@
 }
 
 /* 容量條 */
-:root[data-theme="dark"] .rb .rbv-bar {
-  background: #33423a;
-}
+
 :root[data-theme="dark"] .rb-usage-bar {
   background: rgba(156, 201, 168, 0.18);
 }
-:root[data-theme="dark"] .rb-usage-bar > div,
-:root[data-theme="dark"] .rb .rbv-bar > span {
+:root[data-theme="dark"] .rb-usage-bar > div {
   background: #7fb28c;
 }
 
@@ -1443,15 +1192,7 @@
 :root[data-theme="dark"] .vip-lock p {
   color: var(--d3-ink);
 }
-:root[data-theme="dark"] .ci-game {
-  border-bottom-color: var(--d3-line);
-}
-:root[data-theme="dark"] .ci-game-state {
-  color: var(--d3-sub);
-}
-:root[data-theme="dark"] .ci-game-state.done {
-  color: var(--d3-accent);
-}
+
 :root[data-theme="dark"] .st-modal {
   background: var(--d3-panel);
   color: var(--d3-ink);
@@ -1481,11 +1222,7 @@
 :root[data-theme="dark"] .st-sort {
   color: var(--d3-ink);
 }
-:root[data-theme="dark"] .lb-table-btn {
-  background: var(--d3-card2);
-  border-color: #7fb28c;
-  color: var(--d3-accent-ink);
-}
+
 :root[data-theme="dark"] .lb-people-btn {
   color: var(--d3-accent);
 }
@@ -1498,95 +1235,52 @@
 }
 
 /* ---------- 規則助手頁舊樣式（.ra／.ra-results，用在管理者以外的彈窗內容） ---------- */
-:root[data-theme="dark"] .ra,
-:root[data-theme="dark"] .ra-field {
+:root[data-theme="dark"] .ra {
   color: var(--d3-ink);
 }
-:root[data-theme="dark"] .ra-field textarea,
-:root[data-theme="dark"] .ra-field input {
-  background: var(--d3-card2);
-  border-color: var(--d3-line);
-  color: var(--d3-ink);
-}
-:root[data-theme="dark"] .ra-results li {
-  background: var(--d3-card);
-  border-color: var(--d3-line);
-}
-:root[data-theme="dark"] .ra-results p {
-  color: var(--d3-ink);
-}
-:root[data-theme="dark"] .ra-source {
-  color: var(--d3-warm);
-}
-:root[data-theme="dark"] .ra-remaining,
-:root[data-theme="dark"] .ra-actions-note {
-  color: var(--d3-sub);
-}
+
 :root[data-theme="dark"] .ra-btn {
   background: var(--d3-card2);
   color: var(--d3-accent-ink);
 }
-:root[data-theme="dark"] .ra-btn-main {
-  background: var(--d3-on);
-  color: #fff;
-}
 
 /* ---------- 心得、留言、聚會（vip.css 內 gn2／gn3／gb／mg／np） ---------- */
-:root[data-theme="dark"] .mg-item,
 :root[data-theme="dark"] .mg-note,
 :root[data-theme="dark"] .mg-chip,
 :root[data-theme="dark"] .gb-item,
 :root[data-theme="dark"] .gb-mine-box,
-:root[data-theme="dark"] .gn-mine-list li,
 :root[data-theme="dark"] .gn3-people,
 :root[data-theme="dark"] .gn3-card {
   background: var(--d3-card);
   border-color: var(--d3-line);
   color: var(--d3-ink);
 }
-:root[data-theme="dark"] .mg-title,
 :root[data-theme="dark"] .mg-section-title,
 :root[data-theme="dark"] .gb-name,
 :root[data-theme="dark"] .gb-content,
 :root[data-theme="dark"] .gn3-summary h3,
 :root[data-theme="dark"] .gn3-people summary,
-:root[data-theme="dark"] .gn-mine summary,
-:root[data-theme="dark"] .gn-mine-head b,
-:root[data-theme="dark"] .gn-mine-list p,
-:root[data-theme="dark"] .gn2-check,
 :root[data-theme="dark"] .gn2-leave-text {
   color: var(--d3-ink);
 }
 :root[data-theme="dark"] .mg-muted,
-:root[data-theme="dark"] .mg-sub,
-:root[data-theme="dark"] .mg-arrow,
 :root[data-theme="dark"] .mg-chip-sub,
 :root[data-theme="dark"] .gb-empty,
 :root[data-theme="dark"] .gb-count,
 :root[data-theme="dark"] .gb-hidden-toggle,
 :root[data-theme="dark"] .gn3-summary p,
-:root[data-theme="dark"] .gn-mine-head,
 :root[data-theme="dark"] .gn2-hint,
 :root[data-theme="dark"] .gn2-count,
-:root[data-theme="dark"] .gn2-check small,
-:root[data-theme="dark"] .mg-quiet,
-:root[data-theme="dark"] .club-pts-line,
 :root[data-theme="dark"] .cls-count {
   color: var(--d3-sub);
 }
-:root[data-theme="dark"] .mg-date,
 :root[data-theme="dark"] .mg-month,
-:root[data-theme="dark"] .mg-chip.me,
-:root[data-theme="dark"] .ap-picked,
-:root[data-theme="dark"] .ap-ok {
+:root[data-theme="dark"] .mg-chip.me {
   background: #2f4a3a;
   color: #dbe9de;
 }
 :root[data-theme="dark"] .gn2-textarea,
-:root[data-theme="dark"] .gb-textarea,
-:root[data-theme="dark"] .ap-search,
-:root[data-theme="dark"] .cls-search,
-:root[data-theme="dark"] .cls-sort {
+:root[data-theme="dark"] .gb-textarea {
   background: var(--d3-card2);
   border-color: var(--d3-line);
   color: var(--d3-ink);
@@ -1595,8 +1289,7 @@
 :root[data-theme="dark"] .gn2-copy,
 :root[data-theme="dark"] .gn2-del,
 :root[data-theme="dark"] .gn2-ghost,
-:root[data-theme="dark"] .gn2-delpanel button,
-:root[data-theme="dark"] .ap-result {
+:root[data-theme="dark"] .gn2-delpanel button {
   background: var(--d3-card2);
   border-color: var(--d3-line);
   color: var(--d3-ink);
@@ -1616,9 +1309,7 @@
   color: var(--d3-warn);
 }
 :root[data-theme="dark"] .gn2-info,
-:root[data-theme="dark"] .gn2-played,
 :root[data-theme="dark"] .gn3-open,
-:root[data-theme="dark"] .gn-mine-go,
 :root[data-theme="dark"] .gb-mine {
   color: var(--d3-accent);
 }
@@ -1633,26 +1324,12 @@
   background: var(--d3-card2);
   border-color: var(--d3-line);
 }
-:root[data-theme="dark"] .cls-search-input {
-  color: var(--d3-ink);
-}
-:root[data-theme="dark"] .cls-sort-field,
-:root[data-theme="dark"] .cls-sort-dir {
-  background-color: var(--d3-card2);
-  color: var(--d3-ink);
-}
+
 :root[data-theme="dark"] .mystat-topn-btn {
   color: var(--d3-accent);
   border-color: var(--d3-line);
 }
 :root[data-theme="dark"] .mystat-topn-btn.active {
-  background: var(--d3-on);
-  color: #fff;
-}
-:root[data-theme="dark"] .search-filter-btn {
-  color: var(--d3-accent-ink);
-}
-:root[data-theme="dark"] .search-filter-btn.on {
   background: var(--d3-on);
   color: #fff;
 }
@@ -1690,10 +1367,7 @@
   color: #f5f1e4;
 }
 :root[data-theme="dark"] .sc-note,
-:root[data-theme="dark"] .sc-hint,
-:root[data-theme="dark"] .pb-who,
-:root[data-theme="dark"] .st-tip,
-:root[data-theme="dark"] .sc-box .sc-pick-empty {
+:root[data-theme="dark"] .st-tip {
   color: #a3b1a7;
 }
 
@@ -1724,10 +1398,7 @@
 :root[data-theme="dark"] .sc-dot.on circle.sc-vis {
   fill: #e0b050;
 }
-:root[data-theme="dark"] .sc-svg .sc-label {
-  fill: #ecefe6;
-  stroke: #222d26;
-}
+
 :root[data-theme="dark"] .sc-num {
   fill: #142019; /* 點變亮了，編號改深字 */
 }
@@ -1866,9 +1537,7 @@
   border-color: #7fb28c;
   color: #fff;
 }
-:root[data-theme="dark"] .rate-toggle {
-  color: #9cc9a8;
-}
+
 :root[data-theme="dark"] .rate-save {
   background: #4a7a58;
   color: #fff;
@@ -2005,9 +1674,6 @@
   border-color: rgba(236, 239, 230, 0.2);
   color: #ecefe6;
 }
-:root[data-theme="dark"] .tf-flow-hint {
-  color: #ee8f80;
-}
 
 /* ===================== 補日期視窗外框：played-record.css ===================== */
 :root[data-theme="dark"] .pgr-sheet {
@@ -2081,12 +1747,6 @@
   color: #f2b4a8;
 }
 
-/* ===================== 集點狀況（loyalty.css 少數寫死色） ===================== */
-:root[data-theme="dark"] .loy-day-ok .loy-day-text,
-:root[data-theme="dark"] .loy-game-done {
-  color: #7fd09b;
-}
-
 /* ===================== 管理者集點聚會：loyalty-admin.css ===================== */
 :root[data-theme="dark"] .admin-modal.loy-admin {
   background: #18211c;
@@ -2094,27 +1754,16 @@
 }
 :root[data-theme="dark"] .loy-admin h2,
 :root[data-theme="dark"] .loy-admin h3,
-:root[data-theme="dark"] .lga-head-text h2,
 :root[data-theme="dark"] .lga-step,
 :root[data-theme="dark"] .lga-sub,
 :root[data-theme="dark"] .lga-detail-head h3 {
   color: #ecefe6;
 }
-:root[data-theme="dark"] .lga-head-text p,
 :root[data-theme="dark"] .lga-row-main small,
 :root[data-theme="dark"] .lga-contact {
   color: #a3b1a7;
 }
-:root[data-theme="dark"] .lga-head-icon {
-  background: rgba(156, 201, 168, 0.16);
-}
-:root[data-theme="dark"] .lga-close {
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .lga-close:hover {
-  background: rgba(236, 239, 230, 0.1);
-}
-:root[data-theme="dark"] .lga-badge,
+
 :root[data-theme="dark"] .lga-status {
   background: rgba(156, 201, 168, 0.18);
   color: #a8d3b3;
@@ -2154,23 +1803,7 @@
   border-color: rgba(238, 143, 128, 0.5);
   color: #ee8f80;
 }
-:root[data-theme="dark"] .lga-chip {
-  background: #2a352e;
-  border-color: rgba(236, 239, 230, 0.16);
-}
-:root[data-theme="dark"] .lga-chip.on {
-  background: rgba(106, 170, 122, 0.16);
-  border-color: #7fb28c;
-}
-:root[data-theme="dark"] .lga-chip-main {
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .lga-chip.on .lga-avatar {
-  background: #4a7a58;
-}
-:root[data-theme="dark"] .lga-check {
-  color: #9cc9a8;
-}
+
 :root[data-theme="dark"] .lga-exempt {
   color: #e8c87a;
 }
@@ -2187,37 +1820,7 @@
   border-color: #4a7a58;
   color: #fff;
 }
-:root[data-theme="dark"] .lga-self {
-  background: rgba(224, 176, 80, 0.18);
-  color: #e8c87a;
-}
-:root[data-theme="dark"] .lga-filter {
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .lga-pcard {
-  background: #222d26;
-  border-color: rgba(236, 239, 230, 0.14);
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .lga-pcard.has-ticket {
-  background: #33291b;
-  border-color: #a47a4a;
-}
-:root[data-theme="dark"] .lga-pcard.dim {
-  opacity: 0.75;
-}
-:root[data-theme="dark"] .lga-pinfo b,
-:root[data-theme="dark"] .lga-pinfo strong {
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .lga-pill {
-  background: #33423a;
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .lga-pill.ticket {
-  background: #a47a4a;
-  color: #fff;
-}
+
 /* 歷史聚會等收合標題（原本是淺色底）：只作用在管理者集點聚會頁內 */
 :root[data-theme="dark"] .loy-admin details > summary {
   background: #2b362f;
@@ -2256,20 +1859,17 @@
 }
 :root[data-theme="dark"] .ngw-field span,
 :root[data-theme="dark"] .ngw-hint,
-:root[data-theme="dark"] .ngw-count,
 :root[data-theme="dark"] .ngw-wanters,
 :root[data-theme="dark"] .ngw-wantlist,
 :root[data-theme="dark"] .ngw-pname small {
   color: #a3b1a7;
 }
-:root[data-theme="dark"] .ngw-field input,
-:root[data-theme="dark"] .ngw-search {
+:root[data-theme="dark"] .ngw-field input {
   background: #2a352e;
   border-color: rgba(236, 239, 230, 0.2);
   color: #ecefe6;
 }
-:root[data-theme="dark"] .ngw-field input::placeholder,
-:root[data-theme="dark"] .ngw-search::placeholder {
+:root[data-theme="dark"] .ngw-field input::placeholder {
   color: #7f8f85;
 }
 :root[data-theme="dark"] .ngw-results {
@@ -2310,9 +1910,7 @@
 :root[data-theme="dark"] .ngw-warn {
   color: #f2b4a8;
 }
-:root[data-theme="dark"] .ngw-test-hint {
-  color: #e8c87a;
-}
+
 :root[data-theme="dark"] .ngw-primary {
   background: #4a7a58;
   color: #fff;
@@ -2519,16 +2117,6 @@
   color: #a3b1a7 !important;
 }
 
-/* 集點狀況搜尋框 */
-:root[data-theme="dark"] input.lgs-search {
-  background: #2a352e !important;
-  border-color: rgba(236, 239, 230, 0.2) !important;
-  color: #ecefe6 !important;
-}
-:root[data-theme="dark"] input.lgs-search::placeholder {
-  color: #7f8f85;
-}
-
 /* ---------- 一般抽屜清單：mylist.css ---------- */
 :root[data-theme="dark"] .mylist-item {
   border-bottom-color: rgba(236, 239, 230, 0.1);
@@ -2536,60 +2124,15 @@
 :root[data-theme="dark"] .mylist-thumb {
   background: #33423a;
 }
-:root[data-theme="dark"] .mylist-name,
-:root[data-theme="dark"] .club-menu-item {
+:root[data-theme="dark"] .mylist-name {
   color: #ecefe6;
 }
-:root[data-theme="dark"] .mylist-note,
 :root[data-theme="dark"] .mylist-hint {
   color: #a3b1a7;
 }
-:root[data-theme="dark"] .mylist-meta {
-  color: #9cc9a8;
-}
-:root[data-theme="dark"] .mylist-remove {
-  background: #2a352e;
-  border-color: rgba(236, 239, 230, 0.2);
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .mylist-tab {
-  background: #2a352e;
-  border-color: rgba(236, 239, 230, 0.16);
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .mylist-tab.active {
-  background: #4a7a58;
-  border-color: #4a7a58;
-  color: #fff;
-}
-:root[data-theme="dark"] .mylist-back {
-  color: #9cc9a8;
-}
-:root[data-theme="dark"] .club-today {
-  background: #33291b;
-  border-color: #a47a4a;
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .club-today p {
-  color: #c9b78f;
-}
 
 /* ---------- 我的心得：my-notes.css ---------- */
-:root[data-theme="dark"] .mh-chip {
-  background: #2a352e;
-  border-color: rgba(236, 239, 230, 0.2);
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .mh-chip.on {
-  background: #4a7a58;
-  border-color: #4a7a58;
-  color: #fff;
-}
-:root[data-theme="dark"] .mh-add,
-:root[data-theme="dark"] .mh-save {
-  background: #4a7a58;
-  color: #fff;
-}
+
 :root[data-theme="dark"] .mh-badge.pub {
   background: rgba(106, 170, 122, 0.2);
   color: #a9d8b4;
@@ -2598,67 +2141,23 @@
   background: #33423a;
   color: #c9d3cb;
 }
-:root[data-theme="dark"] .mh-error,
-:root[data-theme="dark"] .mh-hidden,
-:root[data-theme="dark"] .mh-danger {
-  color: #ee8f80;
-}
+
 :root[data-theme="dark"] .mh-fail {
   color: #c9b78f;
 }
-:root[data-theme="dark"] .mh-source,
-:root[data-theme="dark"] .mh-count {
-  color: #a3b1a7;
-}
-:root[data-theme="dark"] .mh-link {
-  color: #9cc9a8;
-}
-:root[data-theme="dark"] .mh-textarea {
-  background: #2a352e;
-  border-color: rgba(236, 239, 230, 0.2);
-  color: #ecefe6;
-}
 
 /* ---------- 留言板：club-board.css ---------- */
-:root[data-theme="dark"] .club-menu-text .club-menu-sub {
-  color: #a3b1a7;
-}
+
 :root[data-theme="dark"] .cb-btn {
   color: #ecefe6;
   border-color: rgba(217, 178, 124, 0.6);
 }
-:root[data-theme="dark"] .cb-compose,
-:root[data-theme="dark"] .cb-item {
-  background: #222d26;
-  border-color: rgba(236, 239, 230, 0.14);
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .cb-input,
-:root[data-theme="dark"] .cb-pick-list button {
-  background: #2a352e;
-  border-color: rgba(236, 239, 230, 0.2);
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .cb-picked,
-:root[data-theme="dark"] .cb-meta {
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .cb-date {
-  color: #a3b1a7;
-}
+
 :root[data-theme="dark"] .cb-link {
   color: #9cc9a8;
 }
 :root[data-theme="dark"] .cb-danger {
   color: #ee8f80;
-}
-:root[data-theme="dark"] .cb-chip {
-  background: rgba(156, 201, 168, 0.16);
-  color: #a8d3b3;
-}
-:root[data-theme="dark"] .cb-chip-off {
-  background: rgba(236, 239, 230, 0.08);
-  color: #a3b1a7;
 }
 
 /* ---------- 留言列：note-list／note-likes／note-points ---------- */
@@ -2733,17 +2232,12 @@
   border-color: rgba(236, 239, 230, 0.14);
   color: #ecefe6;
 }
-:root[data-theme="dark"] .nf-input,
-:root[data-theme="dark"] .nf-select,
 :root[data-theme="dark"] .nf-textarea {
   background: #2a352e;
   border-color: rgba(236, 239, 230, 0.2);
   color: #ecefe6;
 }
-:root[data-theme="dark"] .nf-list button {
-  border-bottom-color: rgba(236, 239, 230, 0.12);
-  color: #ecefe6;
-}
+
 :root[data-theme="dark"] .nf-tab,
 :root[data-theme="dark"] .nf-chip,
 :root[data-theme="dark"] .nf-copy,
@@ -2759,7 +2253,6 @@
   border-color: #4a7a58;
   color: #fff;
 }
-:root[data-theme="dark"] .nf-label,
 :root[data-theme="dark"] .nf-hint,
 :root[data-theme="dark"] .nf-count {
   color: #a3b1a7;
@@ -2839,9 +2332,7 @@
 }
 
 /* ---------- 報到：勾選今天玩的遊戲：checkin-pick.css ---------- */
-:root[data-theme="dark"] .cp-sub {
-  color: #c9b78f;
-}
+
 :root[data-theme="dark"] .cp-item,
 :root[data-theme="dark"] .cp-name {
   color: #ecefe6;
@@ -2884,12 +2375,6 @@
 :root[data-theme="dark"] .mg-tabs button { color: var(--d9-text); }
 :root[data-theme="dark"] .mg-tabs button.on { background: var(--d9-accent); color: #fff; }
 
-:root[data-theme="dark"] .mg-search {
-  background: var(--d9-raise);
-  border-color: var(--d9-line);
-  color: var(--d9-text);
-}
-:root[data-theme="dark"] .mg-search::placeholder,
 :root[data-theme="dark"] .mr-search input::placeholder { color: var(--d9-dim); }
 
 :root[data-theme="dark"] .mg-chip {
@@ -2933,17 +2418,7 @@
   border-color: var(--d9-line);
 }
 :root[data-theme="dark"] .mr-search input { color: var(--d9-text); }
-:root[data-theme="dark"] .mr-filterbtn {
-  color: var(--d9-text);
-  border-left-color: var(--d9-line);
-}
-:root[data-theme="dark"] .mr-filterbtn.on { background: var(--d9-card); }
-:root[data-theme="dark"] .mr-filterbtn b { background: var(--d9-accent); color: #fff; }
-:root[data-theme="dark"] .mr-sort {
-  background: var(--d9-raise);
-  border-color: var(--d9-line);
-  color: var(--d9-text);
-}
+
 :root[data-theme="dark"] .mr-panel {
   background: var(--d9-raise);
   border-color: var(--d9-line);
@@ -3010,24 +2485,12 @@
 }
 :root[data-theme="dark"] .mgc-title,
 :root[data-theme="dark"] .mgc-info b { color: var(--d9-text); }
-:root[data-theme="dark"] .mgc-arrow { color: var(--d9-dim); }
+
 :root[data-theme="dark"] .mgc-sub,
 :root[data-theme="dark"] .mgc-info small { color: var(--d9-muted); }
-:root[data-theme="dark"] .mgc-chip.done { background: var(--d9-ok-bg); color: var(--d9-ok-tx); }
-:root[data-theme="dark"] .mgc-chip.todo { background: var(--d9-todo-bg); color: var(--d9-todo-tx); }
-:root[data-theme="dark"] .mgc-foot { border-top-color: var(--d9-line); color: var(--d9-ok-tx); }
-:root[data-theme="dark"] .mg-write-btn {
-  color: var(--d9-ok-tx);
-  border-color: rgba(169, 215, 179, 0.4);
-}
-:root[data-theme="dark"] .mg-write-btn:hover { background: rgba(169, 215, 179, 0.12); }
 
 /* ===== 管理中心：集點狀況 ===== */
-:root[data-theme="dark"] .lgs-search {
-  background: var(--d9-raise);
-  border-color: var(--d9-line);
-  color: var(--d9-text);
-}
+
 :root[data-theme="dark"] .lgs-row { border-bottom-color: var(--d9-line); }
 :root[data-theme="dark"] .lgs-main strong { color: var(--d9-text); }
 :root[data-theme="dark"] .lgs-main small { color: var(--d9-dim); }
@@ -3040,7 +2503,6 @@
 :root[data-theme="dark"] .lgp-game-name,
 :root[data-theme="dark"] .lgp-name { color: var(--d9-text); }
 :root[data-theme="dark"] .lgp-hint,
-:root[data-theme="dark"] .lgp-more,
 :root[data-theme="dark"] .lgp-unnamed,
 :root[data-theme="dark"] .lgp-want { color: var(--d9-warn); }
 :root[data-theme="dark"] .lgp-tag { background: var(--d9-card); color: var(--d9-muted); }
@@ -3134,7 +2596,6 @@
 }
 
 /* ===== 管理中心：規則書文件列 ===== */
-:root[data-theme="dark"] .rbd-title small,
 :root[data-theme="dark"] .rbd-count,
 :root[data-theme="dark"] .rbd-arrow,
 :root[data-theme="dark"] .rbd-size { color: var(--d10-dim); }
@@ -3189,10 +2650,7 @@
 :root[data-theme="dark"] .ra2 .ra2-small,
 :root[data-theme="dark"] .ra2 .ra2-doc { color: var(--d10-muted); }
 :root[data-theme="dark"] .ra2 .ra2-status { color: var(--d10-muted); }
-:root[data-theme="dark"] .ra2 .ra2-pill {
-  border-color: var(--d10-accent);
-  color: var(--d10-link);
-}
+
 :root[data-theme="dark"] .ra2 .ra2-ocr { color: var(--d10-warn); }
 :root[data-theme="dark"] .ra2 .ra2-list > li { border-bottom-color: var(--d10-line); }
 :root[data-theme="dark"] .ra2 .ra2-page { color: var(--d10-link); }
@@ -3293,37 +2751,17 @@
 :root[data-theme="dark"] .lb-empty p { color: var(--d10-muted); }
 :root[data-theme="dark"] .lb-empty-btn { background: var(--d10-accent); color: #fff; }
 
-:root[data-theme="dark"] .lbs-bar {
-  background: var(--d10-raise);
-  border-color: var(--d10-line);
-}
-:root[data-theme="dark"] .lbs-bar:focus-within { border-color: var(--d10-accent); }
-:root[data-theme="dark"] .lbs-input { color: var(--d10-text); }
-:root[data-theme="dark"] .lbs-clear { color: var(--d10-dim); }
-:root[data-theme="dark"] .lbs-filter {
-  background: var(--d10-raise);
-  border-color: var(--d10-line);
-  color: var(--d10-text);
-}
-:root[data-theme="dark"] .lbs-filter.on {
-  background: var(--d10-accent);
-  border-color: var(--d10-accent);
-  color: #fff;
-}
-:root[data-theme="dark"] .lbs-badge { background: var(--d10-bg); color: var(--d10-link); }
 :root[data-theme="dark"] .lbs-panel {
   background: var(--d10-raise);
   border-color: var(--d10-line);
 }
 :root[data-theme="dark"] .lbs-label { color: var(--d10-muted); }
-:root[data-theme="dark"] .lbs-chips button,
-:root[data-theme="dark"] .lbs-seg button {
+:root[data-theme="dark"] .lbs-chips button {
   background: var(--d10-card);
   border-color: var(--d10-line);
   color: var(--d10-text);
 }
-:root[data-theme="dark"] .lbs-chips button.active,
-:root[data-theme="dark"] .lbs-seg button.active {
+:root[data-theme="dark"] .lbs-chips button.active {
   background: var(--d10-accent);
   border-color: var(--d10-accent);
   color: #fff;
