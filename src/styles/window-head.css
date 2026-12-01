@@ -4,14 +4,14 @@
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 52px;
+  min-height: 60px;
   padding: 0 4px 0 0;
 }
 .ui-whead-title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -34,8 +34,8 @@
 
 /* 放在既有抽屜標題列（.mylist-header）裡：標題列只剩 WindowHead 一個子元素，吃滿寬度 */
 body .mylist-drawer .mylist-header.mh-whead {
-  padding-top: 0;
-  padding-bottom: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 body .mylist-drawer .mylist-header.mh-whead > .ui-whead {
   flex: 1;
@@ -47,4 +47,14 @@ body .mylist-drawer .mylist-header.mh-whead > .ui-whead {
 }
 .mylist-drawer .ui-whead .ui-iconbtn.is-on {
   color: var(--ui-accent);
+}
+
+/* 標題列左右留白加大，標題不貼邊 */
+body .mylist-drawer .mylist-header.mh-whead {
+  padding-left: 22px;
+  padding-right: 14px;
+}
+.ac-head.ac-whead {
+  padding-left: 22px;
+  padding-right: 14px;
 }

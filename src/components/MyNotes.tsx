@@ -147,7 +147,6 @@ function useStatusTimes() {
 export default function MyNotes({
   boardGames,
   renderCover,
-  onBack,
   onClose,
   focusGame = null,
   writeRequest = null,
@@ -155,7 +154,8 @@ export default function MyNotes({
 }: {
   boardGames: ListedGame[]
   renderCover: (game: BoardGame) => ReactNode
-  onBack: () => void
+  // 標題列沒有 × 了（寫作畫面用「＋ 寫心得／留言」鈕收合，關視窗靠點背景與返回鍵）；保留選填屬性讓呼叫端不用改
+  onBack?: () => void
   onClose: () => void
   // 從遊戲視窗進來：只看這一款（可按 × 取消）
   focusGame?: string | null
@@ -541,14 +541,6 @@ export default function MyNotes({
               ＋ 寫心得／留言
             </button>
           )}
-          <button
-            className="mylist-close"
-            type="button"
-            aria-label="關閉"
-            onClick={() => (compose !== null && !composeFromRequest ? setCompose(null) : onBack())}
-          >
-            ×
-          </button>
         </div>
 
         <div className="mylist-body">

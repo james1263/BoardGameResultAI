@@ -262,7 +262,6 @@ function ClubPointsCard({
 function ClubHeader({
     isAdmin,
     isVip,
-    onClose,
     favorites,
     gameByName,
     renderCover,
@@ -270,7 +269,8 @@ function ClubHeader({
 }: {
     isAdmin: boolean
     isVip: boolean
-    onClose: () => void
+    // 標題列沒有 × 了（點背景或返回鍵關閉）；保留選填屬性讓呼叫端不用改
+    onClose?: () => void
     favorites: string[]
     gameByName: Map<string, BoardGame>
     renderCover: (game: BoardGame) => ReactNode
@@ -296,14 +296,6 @@ function ClubHeader({
                 <div>
                     <h2>我的俱樂部</h2>
                 </div>
-                <button
-                    className="club-close"
-                    type="button"
-                    aria-label="關閉"
-                    onClick={onClose}
-                >
-                    ×
-                </button>
             </div>
 
             <div className="club-who">
@@ -818,17 +810,6 @@ export default function MyList({
                                     </svg>
                                 </button>
                             )}
-                            <button
-                                className="gd-close"
-                                type="button"
-                                aria-label="關閉"
-                                onClick={() => {
-                                    if (historyOpen && historyGuardRef.current?.()) return
-                                    onClose()
-                                }}
-                            >
-                                ×
-                            </button>
                         </span>
                     </div>
                     <div className="gd-scroll">
@@ -887,14 +868,6 @@ export default function MyList({
                 <aside className="mylist-drawer" role="dialog" aria-label="集點卡">
                     <div className="mylist-header">
                         <h2>集點卡</h2>
-                        <button
-                            className="mylist-close"
-                            type="button"
-                            aria-label="回俱樂部"
-                            onClick={() => setView('home')}
-                        >
-                            ×
-                        </button>
                     </div>
                     <div className="mylist-body">
                         <LoyaltyCard

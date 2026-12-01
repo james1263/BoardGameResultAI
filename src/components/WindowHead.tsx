@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import SearchToggle from './SearchToggle'
 import { FilterIcon } from './ToolIcons'
 import '../styles/window-head.css'
+import '../styles/title-left.css'
 
 // 視窗標題列（全站統一，〔使用者決定 2026-12-01〕）：
 // 左邊標題，右邊圖示群，由右到左固定是「搜尋、篩選、排序」；沒有的就不放，搜尋永遠在最右。

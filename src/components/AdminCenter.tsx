@@ -115,7 +115,6 @@ export default function AdminCenter({
                 <WindowHead
                   key={tab}
                   title="管理中心"
-                  help={<span className="vip-tag">管理者</span>}
                   slotRef={tab === 'members' ? setHeadSlot : undefined}
                 />
               </div>

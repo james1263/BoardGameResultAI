@@ -4,22 +4,22 @@
 .fv-podium {
   display: inline-flex;
   align-items: flex-end;
-  gap: 4px;
+  gap: 5px;
   margin-left: auto;
-  padding: 4px 6px 0;
+  padding: 6px 8px 0;
   border: 0;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.1);
   cursor: pointer;
 }
-.fv-pod { display: flex; flex-direction: column; align-items: center; width: 34px; }
+.fv-pod { display: flex; flex-direction: column; align-items: center; width: 48px; }
 .fv-pod-cover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  margin-bottom: 2px;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 3px;
   overflow: hidden;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.18);
@@ -30,21 +30,21 @@
   height: 100%;
   object-fit: cover;
 }
-.fv-pod-plus { font-style: normal; font-size: 16px; line-height: 1; color: #fbf7ec; opacity: 0.8; }
+.fv-pod-plus { font-style: normal; font-size: 22px; line-height: 1; color: #fbf7ec; opacity: 0.8; }
 .fv-pod-step {
   display: block;
   width: 100%;
   border-radius: 4px 4px 0 0;
   text-align: center;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1;
   color: #34463c;
 }
-.fv-pod-1 .fv-pod-step { height: 18px; padding-top: 4px; background: #e9c46a; }
-.fv-pod-2 .fv-pod-step { height: 12px; padding-top: 1px; background: #cfd3cf; }
-.fv-pod-3 .fv-pod-step { height: 8px; padding-top: 0; background: #c99a6b; font-size: 9px; }
-.fv-pod-1 .fv-pod-cover { width: 34px; height: 34px; }
+.fv-pod-1 .fv-pod-step { height: 22px; padding-top: 5px; background: #e9c46a; }
+.fv-pod-2 .fv-pod-step { height: 15px; padding-top: 2px; background: #cfd3cf; }
+.fv-pod-3 .fv-pod-step { height: 10px; padding-top: 0; background: #c99a6b; font-size: 10px; }
+.fv-pod-1 .fv-pod-cover { width: 48px; height: 48px; }
 
 /* ---- 設定視窗 ---- */
 .fv-backdrop {

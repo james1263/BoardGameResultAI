@@ -1,3 +1,4 @@
+import { FilterIcon } from './ToolIcons'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -670,9 +671,7 @@ export default function RulebookAssistant({
                             aria-label="縮小搜尋範圍"
                             onClick={() => setDrawerOpen(true)}
                         >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
-                            </svg>
+                            <FilterIcon />
                         </button>
                         {hasChunks && (
                             <button type="button" className="ui-iconbtn" aria-label="複製給我的 AI" onClick={copyAnswerPrompt}>
