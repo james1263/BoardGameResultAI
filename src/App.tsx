@@ -639,6 +639,16 @@ function Library({
   // 首頁圖示列：常駐（屬性面板設定、存在這支瀏覽器）；沒常駐時由右上角「⋯」展開／收回
   const [pinToolbar, setPinToolbar] = useState(saved.pinToolbar)
   const [toolbarOpen, setToolbarOpen] = useState(false)
+  // 登入與身分確定前，圖示列照上次的樣子先畫（不留空白、也不會一顆一顆冒出來）；確定後用真正的值並更新提示
+  const toolbarReady = sessionReady && (!session || (vip.checked && adminChecked))
+  const [toolbarHint] = useState(readToolbarHint)
+  const toolbarBoard = vip.isVip || isAdmin
+  useEffect(() => {
+    if (!toolbarReady) return
+    writeToolbarHint(session ? { userId: session.user.id, board: toolbarBoard } : null)
+  }, [toolbarReady, session, toolbarBoard])
+  const toolbarHasSession = toolbarReady ? !!session : toolbarHint !== null
+  const toolbarShowBoard = toolbarReady ? toolbarBoard : toolbarHint !== null && toolbarHint.board
   // 圖示列裡被隱藏的圖示（屬性面板設定）
   const [hiddenToolIcons, setHiddenToolIcons] = useState<ToolIconKey[]>(saved.hiddenToolIcons)
 
@@ -1262,7 +1272,7 @@ function Library({
                 extraSorts={extraSorts}
                 onExtraSortsChange={setExtraSorts}
                 isAdmin={isAdmin}
-                hasSession={hasSession}
+                hasSession={toolbarHasSession}
                 filterCount={
                   advancedFilterCount -
                   Number(groupByMine) -
@@ -1275,7 +1285,6 @@ function Library({
                 showCardInfo={showCardInfo}
                 onShowCardInfoChange={setShowCardInfo}
                 visible={pinToolbar || toolbarOpen}
-                ready={sessionReady && (!session || (vip.checked && adminChecked))}
                 hiddenIcons={hiddenToolIcons}
                 onHiddenIconsChange={setHiddenToolIcons}
                 pinToolbar={pinToolbar}
@@ -1293,7 +1302,7 @@ function Library({
                 ratingFilter={ratingFilter}
                 onRatingFilterChange={setRatingFilter}
                 canFilterByRating={canFilterByRating}
-                showBoard={vip.isVip || isAdmin}
+                showBoard={toolbarShowBoard}
                 boardBadge={boardBadge}
                 onOpenBoard={openAllDiscussions}
                 rightSlot={<ToolsButton onSelect={handleToolsChoice} />}
@@ -1667,6 +1676,32 @@ function useEverTrue(value: boolean): boolean {
   const [ever, setEver] = useState(value)
   if (value && !ever) setEver(true)
   return ever || value
+}
+
+// 圖示列第一幀防閃爍：記住上次「有沒有登入、看不看得到留言板」，重新整理後先照這個畫，確定後再覆寫
+const TOOLBAR_HINT_KEY = 'boardgame-toolbar-hint'
+type ToolbarHint = { userId: string; board: boolean }
+
+function readToolbarHint(): ToolbarHint | null {
+  try {
+    const raw = window.localStorage.getItem(TOOLBAR_HINT_KEY)
+    if (!raw) return null
+    const v = JSON.parse(raw) as Partial<ToolbarHint>
+    return typeof v.userId === 'string' && typeof v.board === 'boolean'
+      ? { userId: v.userId, board: v.board }
+      : null
+  } catch {
+    return null
+  }
+}
+
+function writeToolbarHint(value: ToolbarHint | null) {
+  try {
+    if (value) window.localStorage.setItem(TOOLBAR_HINT_KEY, JSON.stringify(value))
+    else window.localStorage.removeItem(TOOLBAR_HINT_KEY)
+  } catch {
+    // 存不了就算了，只是會多閃一下
+  }
 }
 
 function App() {
