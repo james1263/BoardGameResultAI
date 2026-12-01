@@ -1,0 +1,50 @@
+/* 視窗標題列（WindowHead.tsx）：標題在左，工具圖示在右（搜尋最右、篩選、排序） */
+.ui-whead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 0 4px 0 0;
+}
+.ui-whead-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-whead-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.ui-whead-slot {
+  display: contents;
+}
+/* 搜尋展開時蓋住整列；只留一層框（外層沒有框，避免兩個框重疊） */
+.ui-whead .ui-stog-box {
+  inset: 6px 0;
+  z-index: 3;
+}
+
+/* 放在既有抽屜標題列（.mylist-header）裡：標題列只剩 WindowHead 一個子元素，吃滿寬度 */
+body .mylist-drawer .mylist-header.mh-whead {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+body .mylist-drawer .mylist-header.mh-whead > .ui-whead {
+  flex: 1;
+  min-width: 0;
+}
+/* 標題列圖示按鈕在抽屜裡的顏色：跟文字同色 */
+.mylist-drawer .ui-whead .ui-iconbtn {
+  color: inherit;
+}
+.mylist-drawer .ui-whead .ui-iconbtn.is-on {
+  color: var(--ui-accent);
+}

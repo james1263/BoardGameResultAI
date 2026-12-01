@@ -6,7 +6,7 @@ import { askConfirm, showNotice } from '../lib/askConfirm'
 import { supabase } from '../lib/supabase'
 import { notifyRatingsChanged } from '../lib/unplayFlow'
 import RatingSection from './RatingSection'
-import SearchToggle from './SearchToggle'
+import WindowHead from './WindowHead'
 import SortButton from './SortButton'
 import '../styles/my-ratings-hub.css'
 import '../styles/batch-select.css'
@@ -84,6 +84,8 @@ export default function MyRatingsHub({
     // 從遊戲視窗「前往我的評分」跳來：直接搜尋並展開這一款
     focusName?: string | null
 }) {
+    // onBack 不再有 ✕ 按鈕可接；返回鍵由 MyList 的 useBackClose 處理
+    void onBack
     const focusGame = focusName ? boardGames.find((g) => g.bggName === focusName) : undefined
     const [scope, setScope] = useState<Scope>(
         focusGame && !isPlayed(focusGame.bggName) ? 'all' : 'played',
@@ -211,27 +213,41 @@ export default function MyRatingsHub({
         <>
             <div className="mylist-backdrop" onClick={onClose} />
             <aside className="mylist-drawer" role="dialog" aria-label="我的評分">
-                <div className="mylist-header">
-                    <div className="mrh-titlegroup">
-                        <h2>我的評分</h2>
-                        <button
-                            type="button"
-                            className="mrh-helpbtn ui-help"
-                            aria-label="評分說明"
-                            aria-expanded={helpOpen}
-                            onClick={() => setHelpOpen((value) => !value)}
-                        >
-                            !
-                        </button>
-                    </div>
-                    <button
-                        className="mylist-close"
-                        type="button"
-                        aria-label="關閉"
-                        onClick={onBack}
-                    >
-                        ×
-                    </button>
+                <div className="mylist-header mh-whead">
+                    <WindowHead
+                        title="我的評分"
+                        help={
+                            <button
+                                type="button"
+                                className="mrh-helpbtn ui-help"
+                                aria-label="評分說明"
+                                aria-expanded={helpOpen}
+                                onClick={() => setHelpOpen((value) => !value)}
+                            >
+                                !
+                            </button>
+                        }
+                        search={
+                            ready
+                                ? { value: search, onChange: setSearch, placeholder: '搜尋遊戲名稱' }
+                                : undefined
+                        }
+                        sort={
+                            ready ? (
+                                <SortButton
+                                    bare
+                                    fields={SORT_FIELDS}
+                                    field={field}
+                                    reversed={reverse}
+                                    directions={sortDirections}
+                                    onChange={(f, r) => {
+                                        setField(f as SortField)
+                                        setReverse(r)
+                                    }}
+                                />
+                            ) : undefined
+                        }
+                    />
                 </div>
 
                 <div className="mylist-body mrh-body">
@@ -300,20 +316,6 @@ export default function MyRatingsHub({
                                     </button>
                                 ))}
                             </div>
-
-                            <div className="ui-toolrow ui-stog-host">
-    <SearchToggle value={search} onChange={setSearch} placeholder="搜尋遊戲名稱" />
-    <SortButton
-        fields={SORT_FIELDS}
-        field={field}
-        reversed={reverse}
-        directions={sortDirections}
-        onChange={(f, r) => {
-            setField(f as SortField)
-            setReverse(r)
-        }}
-    />
-</div>
 
                             {ratedTotal > 0 && (
                                 <div className="bs-bar">

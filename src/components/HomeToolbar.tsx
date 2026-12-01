@@ -147,9 +147,6 @@ function Sheet({
         <div className="ht-grip" aria-hidden="true" />
         <div className="ht-sheet-head">
           <strong>{title}</strong>
-          <button type="button" className="ht-done" onClick={onClose}>
-            完成
-          </button>
         </div>
         <div className="ht-sheet-body">{children}</div>
       </div>

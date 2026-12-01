@@ -16,7 +16,7 @@ import { PROFILE_SAVED_EVENT, signInWithGoogle } from './lib/googleLogin'
 import MyGatherings from './components/MyGatherings'
 import TodayGatherings from './components/TodayGatherings'
 import MyNotes from './components/MyNotes'
-import SearchToggle from './components/SearchToggle'
+import WindowHead from './components/WindowHead'
 import SortButton from './components/SortButton'
 import PlayedGameRecord from './components/PlayedGameRecord'
 import PastPlayDates from './components/PastPlayDates'
@@ -483,6 +483,7 @@ export default function MyList({
     const [showHoursNote, setShowHoursNote] = useState(false)
     // 分布圖用全螢幕頁面開啟
     const [chartOpen, setChartOpen] = useState(false)
+    const [headSlot, setHeadSlot] = useState<HTMLSpanElement | null>(null)
     // 分頁切換不另建瀏覽歷史：返回鍵與 ✕ 一律回「我的俱樂部」首頁
     // 從留言板進來的寫心得畫面，返回要回到留言板；其他一律回俱樂部首頁
     // 只在「這次是從遊戲詳細資料跳進來」時才回遊戲（一開始就記下來，之後在俱樂部裡自己走動不受影響）
@@ -761,7 +762,7 @@ export default function MyList({
     const isLoyalty = mode === 'loyalty'
     const isLoading = personal.isLoggedIn && personal.status === 'loading'
     const sourceCount = tab === 'want' ? wantGames.length : playedGames.length
-
+    const showListTools = (statsTab === 'want' || statsTab === 'played') && !isLoading && sourceCount > 0
     // ---------- 聚會 ----------
     if (isLoyalty) {
         // 跳出視窗（不再是側邊抽屜）：置中、點外面或 ✕ 關閉；返回鍵由 App 的 useBackClose 處理
@@ -1004,16 +1005,23 @@ export default function MyList({
                 <div className="mylist-backdrop" onClick={onClose} />
                 <aside className="mylist-drawer club-stats" role="dialog" aria-label="我的統計">
                     {favPicker}
-                    <div className="mylist-header">
-                        <h2>我的統計</h2>
-                        <button
-                            className="mylist-close"
-                            type="button"
-                            aria-label="關閉"
-                            onClick={() => setView('home')}
-                        >
-                            ×
-                        </button>
+                    <div className="mylist-header mh-whead">
+                        <WindowHead
+                            key={statsTab}
+                            title="我的統計"
+                            search={showListTools ? { value: search, onChange: setSearch, placeholder: '搜尋遊戲名稱' } : undefined}
+                            sort={showListTools ? (
+                                <SortButton
+                                    bare
+                                    fields={SORT_FIELDS}
+                                    field={splitSort(sortKey).field}
+                                    reversed={splitSort(sortKey).reversed}
+                                    directions={(f) => SORT_DIRECTIONS[f as 'added' | 'name' | 'count' | 'recent']}
+                                    onChange={(f, r) => setSortKey((r ? `${f}-rev` : f) as SortKey)}
+                                />
+                            ) : undefined}
+                            slotRef={statsTab === 'score' ? setHeadSlot : undefined}
+                        />
                     </div>
 
                     <div className="cs-tabs">
@@ -1157,6 +1165,7 @@ export default function MyList({
                         ) : statsTab === 'score' ? (
                             <MyRatingsPanel
                                 mode="score"
+                                toolSlot={headSlot}
                                 boardGames={boardGames}
                                 ratings={ratings}
                                 isAdmin={isAdmin}
@@ -1185,20 +1194,6 @@ export default function MyList({
                                     </div>
                                 ) : (
                                     <>
-                                        <div className="cls-searchbox cls-sticky ui-stog-host">
-                                            <SearchToggle
-                                                value={search}
-                                                onChange={setSearch}
-                                                placeholder="搜尋遊戲名稱"
-                                            />
-                                            <SortButton
-    fields={SORT_FIELDS}
-    field={splitSort(sortKey).field}
-    reversed={splitSort(sortKey).reversed}
-    directions={(f) => SORT_DIRECTIONS[f as 'added' | 'name' | 'count' | 'recent']}
-    onChange={(f, r) => setSortKey((r ? `${f}-rev` : f) as SortKey)}
-/>
-                                        </div>
                                         {search.trim() && (
                                             <p className="cls-count">
                                                 找到 {shown.length} / {sourceCount} 款
@@ -1451,25 +1446,25 @@ export default function MyList({
                                 </span>
                                 <span className="ch-arrow" aria-hidden="true">›</span>
                             </button>
-{isAdmin && (
-                            <button
-                                type="button"
-                                className="ch-card ch-entry"
-                                onClick={() => {
-                                    setGatheringTarget(null)
-                                    setView('gatherings')
-                                }}
-                            >
-                                <span className="ch-icon" aria-hidden="true">
-                                    <ClubIcon name="calendar" />
-                                </span>
-                                <span className="ch-text">
-                                    <b>我的聚會</b>
-                                    <span className="ch-sub">參加過的聚會與心得</span>
-                                </span>
-                                <span className="ch-arrow" aria-hidden="true">›</span>
-                            </button>
-)}
+                            {isAdmin && (
+                                <button
+                                    type="button"
+                                    className="ch-card ch-entry"
+                                    onClick={() => {
+                                        setGatheringTarget(null)
+                                        setView('gatherings')
+                                    }}
+                                >
+                                    <span className="ch-icon" aria-hidden="true">
+                                        <ClubIcon name="calendar" />
+                                    </span>
+                                    <span className="ch-text">
+                                        <b>我的聚會</b>
+                                        <span className="ch-sub">參加過的聚會與心得</span>
+                                    </span>
+                                    <span className="ch-arrow" aria-hidden="true">›</span>
+                                </button>
+                            )}
                             {isVip && !isAdmin && (
                                 <button
                                     type="button"

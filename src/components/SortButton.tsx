@@ -12,7 +12,10 @@ export default function SortButton({
     reversed,
     directions,
     onChange,
+    bare = false,
 }: {
+    // bare：放在視窗標題列時用，沒有外框、跟搜尋／篩選圖示同大小
+    bare?: boolean
     fields: SortFieldOption[]
     field: string
     reversed: boolean
@@ -27,7 +30,7 @@ export default function SortButton({
         <>
             <button
                 type="button"
-                className="ui-sortbtn"
+                className={bare ? 'ui-iconbtn' : 'ui-sortbtn'}
                 aria-label="排序"
                 aria-haspopup="dialog"
                 aria-expanded={open}

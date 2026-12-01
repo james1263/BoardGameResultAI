@@ -5,6 +5,7 @@ import { RATING_FIELDS } from '../lib/useGameRatings'
 import { isUnplayedGame } from '../lib/playedStatus'
 import type { AdminScores } from '../lib/libraryTypes'
 import ScatterChart, { type ScatterPoint } from './ScatterChart'
+import { createPortal } from 'react-dom'
 import SearchToggle from './SearchToggle'
 import SortButton from './SortButton'
 import '../styles/stats-chart.css'
@@ -120,6 +121,7 @@ function normalizeText(text: string): string {
 
 export default function MyRatingsPanel({
     mode,
+    toolSlot = null,
     boardGames,
     ratings,
     isAdmin = false,
@@ -128,6 +130,8 @@ export default function MyRatingsPanel({
     renderCover,
 }: {
     mode: 'score' | 'chart'
+    // 視窗標題列的工具位置（WindowHead 的 slotRef）；有的話搜尋與排序圖示放到那裡
+    toolSlot?: HTMLElement | null
     boardGames: BoardGame[]
     ratings: RatingsApi
     isAdmin?: boolean
@@ -153,7 +157,13 @@ export default function MyRatingsPanel({
         )
     }
     return mode === 'score' ? (
-        <ScoreList rows={rows} csv={useCsv} onOpenGame={onOpenGame} renderCover={renderCover} />
+        <ScoreList
+            rows={rows}
+            csv={useCsv}
+            toolSlot={toolSlot}
+            onOpenGame={onOpenGame}
+            renderCover={renderCover}
+        />
     ) : (
         <ScatterMine rows={rows} onOpenGame={onOpenGame} />
     )
@@ -162,11 +172,13 @@ export default function MyRatingsPanel({
 function ScoreList({
     rows,
     csv,
+    toolSlot,
     onOpenGame,
     renderCover,
 }: {
     rows: Row[]
     csv: boolean
+    toolSlot: HTMLElement | null
     onOpenGame: (game: BoardGame) => void
     renderCover: (game: BoardGame) => ReactNode
 }) {
@@ -192,6 +204,8 @@ function ScoreList({
         })
     }, [scored, search, low, base])
 
+    const sortLabel = base === 'composite' ? '綜合分數' : '整體評分'
+
     return (
         <>
             <div className="ms-head">
@@ -212,16 +226,33 @@ function ScoreList({
                     綜合分數＝喜歡度、玩家影響性、溝通度、變化度、獨特性、適合留下來，六項加總（最高 30 分，不含整體分數）；整體評分＝你給的 1～10 分。{csv ? '管理者以 CSV 換算分數為準，不看手動評分。' : '只算你自己的評分。'}
                 </p>
             )}
-            <div className="ui-toolrow ui-stog-host cls-sticky">
-    <SearchToggle value={search} onChange={setSearch} placeholder="搜尋遊戲名稱" />
-    <SortButton
-        fields={[{ key: 'score', label: base === 'composite' ? '綜合分數' : '整體評分' }]}
-        field="score"
-        reversed={low}
-        directions={() => ['高→低', '低→高']}
-        onChange={(_, r) => setLow(r)}
-    />
-</div>
+            {toolSlot ? (
+                createPortal(
+                    <>
+                        <SortButton
+                            bare
+                            fields={[{ key: 'score', label: sortLabel }]}
+                            field="score"
+                            reversed={low}
+                            directions={() => ['高→低', '低→高']}
+                            onChange={(_, r) => setLow(r)}
+                        />
+                        <SearchToggle value={search} onChange={setSearch} placeholder="搜尋遊戲名稱" />
+                    </>,
+                    toolSlot,
+                )
+            ) : (
+                <div className="ui-toolrow ui-stog-host cls-sticky">
+                    <SearchToggle value={search} onChange={setSearch} placeholder="搜尋遊戲名稱" />
+                    <SortButton
+                        fields={[{ key: 'score', label: sortLabel }]}
+                        field="score"
+                        reversed={low}
+                        directions={() => ['高→低', '低→高']}
+                        onChange={(_, r) => setLow(r)}
+                    />
+                </div>
+            )}
             {search.trim() && (
                 <p className="cls-count">
                     找到 {shown.length} / {scored.length} 款

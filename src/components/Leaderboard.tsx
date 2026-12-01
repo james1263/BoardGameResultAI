@@ -22,7 +22,7 @@ import PlayersBoard from './PlayersBoard'
 import RuleStatsBoard from './RuleStatsBoard'
 import '../styles/stats-chart.css'
 import InfoHint from './InfoHint'
-import SearchToggle from './SearchToggle'
+import WindowHead from './WindowHead'
 import SortButton from './SortButton'
 import '../styles/leaderboard-filter.css'
 import '../styles/leaderboard-search.css'
@@ -177,6 +177,8 @@ export default function Leaderboard({
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc')
   // 評分榜的最高／最低（對全部遊戲排名）
   const [ratingLow, setRatingLow] = useState(false)
+  // 標題列放工具圖示的位置：玩家榜自己管搜尋與排序，用 portal 放進來
+  const [headSlot, setHeadSlot] = useState<HTMLSpanElement | null>(null)
 
   // 排行榜自己讀一份人數：打開時才讀、每次打開都重讀，不影響主畫面
   const communityStats = useCommunityStats(isOpen)
@@ -473,16 +475,42 @@ export default function Leaderboard({
         <>
           <div className="mylist-backdrop" onClick={onClose} />
           <aside className="mylist-drawer club-leaderboard" role="dialog" aria-label="統計中心">
-            <div className="mylist-header">
-              <h2>統計中心</h2>
-              <button
-                className="mylist-close"
-                type="button"
-                aria-label="關閉"
-                onClick={onClose}
-              >
-                ×
-              </button>
+            <div className="mylist-header mh-whead">
+              <WindowHead
+                key={page}
+                title="統計中心"
+                search={
+                  page === 'games'
+                    ? { value: query, onChange: setQuery, placeholder: '搜尋遊戲名稱' }
+                    : undefined
+                }
+                filter={
+                  page === 'games' && !isRatingBoard
+                    ? {
+                      active: filterOpen || activeFilterCount > 0,
+                      dot: activeFilterCount > 0,
+                      onClick: () => setFilterOpen((value) => !value),
+                    }
+                    : undefined
+                }
+                sort={
+                  page === 'games' ? (
+                    <SortButton
+                      bare
+                      fields={[{ key: 'rank', label: '名次' }]}
+                      field="rank"
+                      reversed={isRatingBoard ? ratingLow : sortDir === 'asc'}
+                      directions={() =>
+                        isRatingBoard ? ['最高→最低', '最低→最高'] : ['由高到低', '由低到高']
+                      }
+                      onChange={(_, r) =>
+                        isRatingBoard ? setRatingLow(r) : setSortDir(r ? 'asc' : 'desc')
+                      }
+                    />
+                  ) : undefined
+                }
+                slotRef={page === 'players' ? setHeadSlot : undefined}
+              />
             </div>
 
             {(canSeePeople || isAdmin) && (
@@ -529,6 +557,7 @@ export default function Leaderboard({
                 <PlayersBoard
                   players={playerStats.players}
                   status={playerStats.status}
+                  toolSlot={headSlot}
                   isAdmin={isAdmin}
                   boardGames={boardGames}
                   renderCover={renderCover}
@@ -566,34 +595,7 @@ export default function Leaderboard({
 
                 <div className="lbs">
                   <div className="lbs-row">
-                  <InfoHint text={note} />
-                  <div className="lbs-bar ui-stog-host">
-                    <SearchToggle
-                      value={query}
-                      onChange={setQuery}
-                      placeholder="搜尋遊戲名稱"
-                    />
-                    <SortButton
-  fields={[{ key: 'rank', label: '名次' }]}
-  field="rank"
-  reversed={isRatingBoard ? ratingLow : sortDir === 'asc'}
-  directions={() => (isRatingBoard ? ['最高→最低', '最低→最高'] : ['由高到低', '由低到高'])}
-  onChange={(_, r) => (isRatingBoard ? setRatingLow(r) : setSortDir(r ? 'asc' : 'desc'))}
-/>
-                    {!isRatingBoard && (
-                      <button
-                        type="button"
-                        className={`ui-iconbtn${filterOpen || activeFilterCount > 0 ? ' is-on' : ''}${activeFilterCount > 0 ? ' has-dot' : ''}`}
-                        aria-label="篩選"
-                        aria-expanded={filterOpen}
-                        onClick={() => setFilterOpen((value) => !value)}
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
+                    <InfoHint text={note} />
                   </div>
 
                   {filterOpen && !isRatingBoard && (

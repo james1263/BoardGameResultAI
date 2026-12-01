@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { BoardGame } from '../data/boardGames.generated'
 import type { PlayerStat } from '../lib/usePlayerStats'
 import { rankGames } from '../lib/leaderboards'
@@ -45,6 +46,8 @@ type Props = {
   boardGames: BoardGame[]
   renderCover: (game: BoardGame) => ReactNode
   onOpenGame: (game: BoardGame) => void
+  // 視窗標題列的工具位置（WindowHead 的 slotRef）；搜尋與排序圖示放到那裡
+  toolSlot?: HTMLElement | null
 }
 
 export default function PlayersBoard({
@@ -54,6 +57,7 @@ export default function PlayersBoard({
   boardGames,
   renderCover,
   onOpenGame,
+  toolSlot = null,
 }: Props) {
   const [tab, setTabState] = useState<Tab>('played')
   const lastTab = useRef<Partial<Record<Group, Tab>>>({}) // 記住每一組最後選的子項目
@@ -224,24 +228,27 @@ export default function PlayersBoard({
         </div>
       )}
 
-      <div className="lbs">
-        <div className="lbs-bar ui-stog-host">
-          <SearchToggle
-            value={query}
-            onChange={setQuery}
-            placeholder={isCount ? '搜尋玩家暱稱' : '搜尋玩家或遊戲名稱'}
-          />
-          {!isCount && !isFav && (
-            <SortButton
-              fields={[{ key: 'score', label: '分數' }]}
-              field="score"
-              reversed={!highest}
-              directions={() => ['最高→最低', '最低→最高']}
-              onChange={(_, r) => setHighest(!r)}
+      {toolSlot &&
+        createPortal(
+          <>
+            {!isCount && !isFav && (
+              <SortButton
+                bare
+                fields={[{ key: 'score', label: '分數' }]}
+                field="score"
+                reversed={!highest}
+                directions={() => ['最高→最低', '最低→最高']}
+                onChange={(_, r) => setHighest(!r)}
+              />
+            )}
+            <SearchToggle
+              value={query}
+              onChange={setQuery}
+              placeholder={isCount ? '搜尋玩家暱稱' : '搜尋玩家或遊戲名稱'}
             />
-          )}
-        </div>
-      </div>
+          </>,
+          toolSlot,
+        )}
 
       <div className="lb-hintrow">
         <InfoHint text={hint} />
