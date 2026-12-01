@@ -12,7 +12,7 @@
   margin: 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 24px;
 }
 
@@ -218,7 +218,7 @@
 
 /* 搜尋欄＋排序列：排序放在搜尋欄正下方 */
 .hero-tools {
-  width: min(100%, 460px);
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -245,6 +245,12 @@
   padding-bottom: 8px;
 }
 
+/* 圖示列收起來時（只剩篩選標籤）縮小上下留白 */
+.hero.hero-slim {
+  padding-top: 8px;
+  padding-bottom: 0;
+}
+
 /* 2026-11-23：視窗縮放時搜尋區跟著縮、標題不斷行 */
 .hero h1 {
   white-space: nowrap;
@@ -256,10 +262,6 @@
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
-  }
-
-  .hero-tools {
-    width: 100%;
   }
 
   .hero h1 {
@@ -281,9 +283,4 @@
     margin: 0;
     line-height: 50px;
   }
-}
-
-/* 2026-11-27：拿掉標語，工具列置左 */
-.hero-inner {
-  justify-content: flex-start;
 }

@@ -281,3 +281,22 @@
 .ht-tip-gap {
   margin-top: 18px;
 }
+
+/* 屬性面板裡點開第二層的設定列（右邊顯示目前狀態與 ›） */
+.ht-prop-link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ht-prop-val {
+  opacity: 0.7;
+  white-space: nowrap;
+}

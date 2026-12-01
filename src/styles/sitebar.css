@@ -18,41 +18,6 @@
   padding: 10px 20px;
 }
 
-.sb-brand {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  color: var(--c-ink);
-  text-decoration: none;
-}
-
-.sb-logo {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border-radius: 12px;
-  background: rgba(69, 107, 80, 0.14);
-  font-size: 1.3rem;
-}
-
-.sb-brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.sb-brand-text strong {
-  font-size: 1.05rem;
-}
-
-.sb-brand-text small {
-  color: var(--c-ink-soft);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-}
-
 .sb-nav {
   display: flex;
   gap: 4px;
@@ -117,6 +82,23 @@
   gap: 8px;
 }
 
+/* 右上角「⋯」：展開／收回首頁圖示列（外觀沿用 home-toolbar.css 的 .ht-btn） */
+.sb-more {
+  --ht-size: 40px;
+  flex: none;
+}
+
+.sb-more-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--c-paper);
+  border-radius: 50%;
+  background: #d64545;
+}
+
 /* 帳號區的按鈕（暱稱、登入、登出）統一外觀 */
 .sb-account .player-chip,
 .sb-account .admin-link,
@@ -149,11 +131,7 @@
     padding: 8px 12px;
   }
 
-  .sb-brand-text small {
-    display: none;
-  }
-
-  .sb-account {
+  .sb-more {
     margin-left: auto;
   }
 

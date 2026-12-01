@@ -18,7 +18,7 @@ import {
   boardGames as fallbackGames,
 } from './data/boardGames.generated'
 import type { MyListMode } from './MyList'
-import { useIsAdmin } from './lib/useIsAdmin'
+import { useAdminCheck, useIsAdmin } from './lib/useIsAdmin'
 import { uploadCover } from './lib/uploadCover'
 import { usePersonalCollection } from './lib/usePersonalCollection'
 import { useGamePlaySessions, PLAYED_SYNC_EVENT } from './lib/useGamePlaySessions'
@@ -63,7 +63,7 @@ import { getPlayerSortValue, compareNullableNumbers } from './lib/gameFormat'
 import CoverImage from './components/CoverImage'
 import TopBar, { type NavPage } from './components/TopBar'
 import { useBackClose } from './lib/useBackClose'
-import { loadFilters, saveFilters } from './lib/filterStorage'
+import { loadFilters, saveFilters, type ToolIconKey } from './lib/filterStorage'
 import {
   isSortKeyAllowed,
   matchesCategories,
@@ -166,6 +166,7 @@ function Library({
   const [selectedGame, setSelectedGame] = useState<LibraryGame | null>(null)
   const [selectedTab, setSelectedTab] = useState<'overview' | 'ratings' | 'discussion' | 'history' | 'mine' | 'rules'>('overview')
   const isAdmin = useIsAdmin()
+  const { checked: adminChecked } = useAdminCheck()
   const personal = usePersonalCollection()
   const playSessions = useGamePlaySessions()
   const ratings = useGameRatings()
@@ -635,6 +636,11 @@ function Library({
     useState<NumericFilter>(saved.recommendPlayerCount)
   const [timeLimit, setTimeLimit] = useState<NumericFilter>(saved.timeLimit)
   const [showNew, setShowNew] = useState(saved.showNew)
+  // 首頁圖示列：常駐（屬性面板設定、存在這支瀏覽器）；沒常駐時由右上角「⋯」展開／收回
+  const [pinToolbar, setPinToolbar] = useState(saved.pinToolbar)
+  const [toolbarOpen, setToolbarOpen] = useState(false)
+  // 圖示列裡被隱藏的圖示（屬性面板設定）
+  const [hiddenToolIcons, setHiddenToolIcons] = useState<ToolIconKey[]>(saved.hiddenToolIcons)
 
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>(
     saved.ratingFilter,
@@ -723,6 +729,8 @@ function Library({
       extraSorts,
       showCardInfo,
       showNew,
+      pinToolbar,
+      hiddenToolIcons,
     })
   }, [
     selectedCategories,
@@ -741,6 +749,8 @@ function Library({
     extraSorts,
     showCardInfo,
     showNew,
+    pinToolbar,
+    hiddenToolIcons,
   ])
 
   const [viewMode, setViewMode] = useState<ViewMode>(loadViewMode)
@@ -1230,10 +1240,14 @@ function Library({
         clubAlert={todayTask.pending && vip.isVip && !isAdmin}
         canUseRules={vip.isVip || isAdmin}
         onCloseAdmin={() => setActivePage(null)}
+        showMore={activePage === null && !pinToolbar}
+        moreOpen={toolbarOpen}
+        moreDot={Boolean(boardBadge) || filterTags.length > 0 || searchText.trim() !== ''}
+        onToggleMore={() => setToolbarOpen((open) => !open)}
       />
 
       <main>
-        <section className="hero">
+        <section className={`hero${pinToolbar || toolbarOpen ? '' : ' hero-slim'}`}>
           <div className="hero-inner">
             <div className="hero-tools">
               <HomeToolbar
@@ -1260,6 +1274,16 @@ function Library({
                 onShowNewChange={setShowNew}
                 showCardInfo={showCardInfo}
                 onShowCardInfoChange={setShowCardInfo}
+                visible={pinToolbar || toolbarOpen}
+                ready={sessionReady && (!session || (vip.checked && adminChecked))}
+                hiddenIcons={hiddenToolIcons}
+                onHiddenIconsChange={setHiddenToolIcons}
+                pinToolbar={pinToolbar}
+                onPinToolbarChange={(value) => {
+                  setPinToolbar(value)
+                  // 關掉常駐時先維持展開，才不會把正在操作的屬性面板一起收掉
+                  setToolbarOpen(!value)
+                }}
                 viewMode={viewMode}
                 onViewModeChange={changeViewMode}
                 hiddenGroups={hiddenGroups}

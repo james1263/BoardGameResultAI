@@ -21,6 +21,7 @@ import {
   type ViewMode,
 } from '../lib/libraryTypes'
 import { useBackClose } from '../lib/useBackClose'
+import { TOOL_ICON_KEYS, type ToolIconKey } from '../lib/filterStorage'
 import ViewToggle from './ViewToggle'
 import '../styles/home-toolbar.css'
 import '../styles/filter-sheet.css'
@@ -185,6 +186,11 @@ export default function HomeToolbar({
   boardBadge,
   onOpenBoard,
   rightSlot,
+  visible = true,
+  pinToolbar = true,
+  onPinToolbarChange,
+  hiddenIcons = [],
+  onHiddenIconsChange,
 }: {
   searchText: string
   onSearchChange: (value: string) => void
@@ -218,9 +224,18 @@ export default function HomeToolbar({
   onOpenBoard?: () => void
   // 靠右的其他按鈕（小工具）
   rightSlot?: ReactNode
+  // 圖示列是否畫出來（沒常駐又沒按「⋯」展開時為 false）
+  visible?: boolean
+  pinToolbar?: boolean
+  onPinToolbarChange?: (value: boolean) => void
+  // 圖示列裡被隱藏的圖示（「屬性」固定顯示）
+  hiddenIcons?: ToolIconKey[]
+  onHiddenIconsChange?: (next: ToolIconKey[]) => void
 }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [panel, setPanel] = useState<'sort' | 'props' | null>(null)
+  // 屬性面板的第二層：main＝一般設定、icons＝挑圖示列要顯示哪些圖示（點開才看，面板不會太高）
+  const [propsPage, setPropsPage] = useState<'main' | 'icons'>('main')
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   // 手機長按圖示 0.45 秒顯示名字（電腦版靠 CSS 的滑鼠移上去）；長按後放開不會觸發點擊
@@ -309,6 +324,36 @@ export default function HomeToolbar({
     onExtraSortsChange([...activeExtras, { key: next.value, direction: 'asc' }])
   }
 
+  if (!visible) return null
+
+  const showIcon = (key: ToolIconKey) => !hiddenIcons.includes(key)
+  // 屬性面板裡列出的圖示（只列這個人看得到的）
+  const iconChoices: { key: ToolIconKey; label: string }[] = [
+    { key: 'search', label: '搜尋' },
+    { key: 'sort', label: '排序' },
+    { key: 'filter', label: '篩選' },
+    ...(hasSession
+      ? [
+          { key: 'want' as const, label: '只看想玩' },
+          { key: 'played' as const, label: '只看已玩' },
+        ]
+      : []),
+    ...(showBoard ? [{ key: 'board' as const, label: '留言板' }] : []),
+    { key: 'tools', label: '小工具' },
+  ]
+  const allIconsShown = iconChoices.every((c) => showIcon(c.key))
+  function toggleIcon(key: ToolIconKey) {
+    onHiddenIconsChange?.(
+      hiddenIcons.includes(key)
+        ? hiddenIcons.filter((k) => k !== key)
+        : [...hiddenIcons, key],
+    )
+  }
+  function setAllIcons(show: boolean) {
+    // 勾「全部顯示」＝全開；取消＝先全部隱藏，再自己勾想要的
+    onHiddenIconsChange?.(show ? [] : TOOL_ICON_KEYS.filter((k) => iconChoices.some((c) => c.key === k)))
+  }
+
   return (
     <div className="ht-wrap">
       <div
@@ -324,33 +369,39 @@ export default function HomeToolbar({
         }}
       >
         <div className="ht-icons">
-          <button
-            type="button"
-            className={`ht-btn ${searching ? 'on' : ''}`}
-            aria-label="搜尋"
-            aria-expanded={searching}
-            onClick={() => setSearchOpen((v) => !v)}
-          >
-            <SearchIcon />
-          </button>
-          <button
-            type="button"
-            className={`ht-btn ${sortCount > 1 || sortBy !== 'rankingEngine' ? 'on' : ''}`}
-            aria-label="排序"
-            onClick={() => setPanel('sort')}
-          >
-            <SortIcon />
-            {sortCount > 1 && <span className="ht-badge">{sortCount}</span>}
-          </button>
-          <button
-            type="button"
-            className={`ht-btn ${filterCount > 0 ? 'on' : ''}`}
-            aria-label={filterCount > 0 ? `篩選，已套用 ${filterCount} 項` : '篩選'}
-            onClick={onOpenFilter}
-          >
-            <FilterIcon />
-            {filterCount > 0 && <span className="ht-badge">{filterCount}</span>}
-          </button>
+          {showIcon('search') && (
+            <button
+              type="button"
+              className={`ht-btn ${searching ? 'on' : ''}`}
+              aria-label="搜尋"
+              aria-expanded={searching}
+              onClick={() => setSearchOpen((v) => !v)}
+            >
+              <SearchIcon />
+            </button>
+          )}
+          {showIcon('sort') && (
+            <button
+              type="button"
+              className={`ht-btn ${sortCount > 1 || sortBy !== 'rankingEngine' ? 'on' : ''}`}
+              aria-label="排序"
+              onClick={() => setPanel('sort')}
+            >
+              <SortIcon />
+              {sortCount > 1 && <span className="ht-badge">{sortCount}</span>}
+            </button>
+          )}
+          {showIcon('filter') && (
+            <button
+              type="button"
+              className={`ht-btn ${filterCount > 0 ? 'on' : ''}`}
+              aria-label={filterCount > 0 ? `篩選，已套用 ${filterCount} 項` : '篩選'}
+              onClick={onOpenFilter}
+            >
+              <FilterIcon />
+              {filterCount > 0 && <span className="ht-badge">{filterCount}</span>}
+            </button>
+          )}
           <button
             type="button"
             className="ht-btn"
@@ -361,31 +412,35 @@ export default function HomeToolbar({
           </button>
         </div>
 
-        {hasSession && (
+        {hasSession && (showIcon('want') || showIcon('played')) && (
           <div className="ht-mine" role="group" aria-label="只看想玩或已玩">
-            <button
-              type="button"
-              className={`ht-btn ht-mini ${isOnly('want') ? 'on' : ''}`}
-              aria-label="只看想玩"
-              aria-pressed={isOnly('want')}
-              onClick={() => toggleOnly('want')}
-            >
-              <HeartIcon filled={isOnly('want')} />
-            </button>
-            <button
-              type="button"
-              className={`ht-btn ht-mini ${isOnly('played') ? 'on' : ''}`}
-              aria-label="只看已玩"
-              aria-pressed={isOnly('played')}
-              onClick={() => toggleOnly('played')}
-            >
-              <CheckIcon />
-            </button>
+            {showIcon('want') && (
+              <button
+                type="button"
+                className={`ht-btn ht-mini ${isOnly('want') ? 'on' : ''}`}
+                aria-label="只看想玩"
+                aria-pressed={isOnly('want')}
+                onClick={() => toggleOnly('want')}
+              >
+                <HeartIcon filled={isOnly('want')} />
+              </button>
+            )}
+            {showIcon('played') && (
+              <button
+                type="button"
+                className={`ht-btn ht-mini ${isOnly('played') ? 'on' : ''}`}
+                aria-label="只看已玩"
+                aria-pressed={isOnly('played')}
+                onClick={() => toggleOnly('played')}
+              >
+                <CheckIcon />
+              </button>
+            )}
           </div>
         )}
 
         <div className="ht-right">
-          {showBoard && (
+          {showBoard && showIcon('board') && (
             <button
               type="button"
               className="ht-btn"
@@ -396,7 +451,7 @@ export default function HomeToolbar({
               {boardBadge ? <span className="ht-badge">{boardBadge}</span> : null}
             </button>
           )}
-          {rightSlot}
+          {showIcon('tools') && rightSlot}
         </div>
 
         {searching && (
@@ -499,7 +554,43 @@ export default function HomeToolbar({
       )}
 
       {panel === 'props' && (
-        <Sheet title="屬性" onClose={() => setPanel(null)}>
+        <Sheet
+          title={propsPage === 'icons' ? '圖示列顯示的圖示' : '屬性'}
+          onClose={() => {
+            setPanel(null)
+            setPropsPage('main')
+          }}
+        >
+          {propsPage === 'icons' ? (
+            <>
+              <button type="button" className="ht-add" onClick={() => setPropsPage('main')}>
+                ‹ 返回屬性
+              </button>
+              <label className="ht-prop-row">
+                <span>全部顯示</span>
+                <input
+                  type="checkbox"
+                  checked={allIconsShown}
+                  onChange={(event) => setAllIcons(event.target.checked)}
+                />
+              </label>
+              <label className="ht-prop-row">
+                <span>屬性（固定顯示）</span>
+                <input type="checkbox" checked disabled />
+              </label>
+              {iconChoices.map((choice) => (
+                <label className="ht-prop-row" key={choice.key}>
+                  <span>{choice.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={showIcon(choice.key)}
+                    onChange={() => toggleIcon(choice.key)}
+                  />
+                </label>
+              ))}
+            </>
+          ) : (
+          <>
           <div className="ht-prop-row">
             <span>版面</span>
             <ViewToggle viewMode={viewMode} onChange={onViewModeChange} />
@@ -520,6 +611,31 @@ export default function HomeToolbar({
               onChange={(event) => onShowCardInfoChange(event.target.checked)}
             />
           </label>
+          {onPinToolbarChange && (
+            <label className="ht-prop-row">
+              <span>圖示列常駐（關閉後收進右上角「⋯」）</span>
+              <input
+                type="checkbox"
+                checked={pinToolbar}
+                onChange={(event) => onPinToolbarChange(event.target.checked)}
+              />
+            </label>
+          )}
+          {onHiddenIconsChange && (
+            <button
+              type="button"
+              className="ht-prop-row ht-prop-link"
+              onClick={() => setPropsPage('icons')}
+            >
+              <span>圖示列顯示的圖示</span>
+              <span className="ht-prop-val">
+                {allIconsShown
+                  ? '全部'
+                  : `${iconChoices.filter((c) => showIcon(c.key)).length + 1} 個`}{' '}
+                ›
+              </span>
+            </button>
+          )}
 
           {hasSession && (
             <>
@@ -568,6 +684,8 @@ export default function HomeToolbar({
                 ))}
               </div>
             </>
+          )}
+          </>
           )}
         </Sheet>
       )}

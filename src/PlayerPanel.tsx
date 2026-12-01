@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './lib/supabase'
 import { useSession, useSessionReady } from './lib/useSession'
@@ -43,7 +43,8 @@ function writeNickHint(value: NickHint | null) {
   }
 }
 
-export default function PlayerPanel() {
+// after：接在暱稱按鈕右邊的東西（例如 VIP 標籤）；暱稱按鈕還沒畫出來時也不畫，避免標籤先單獨出現
+export default function PlayerPanel({ after }: { after?: ReactNode } = {}) {
   const session = useSession()
   const sessionReady = useSessionReady()
   const { isAdmin, checked } = useAdminCheck()
@@ -247,17 +248,20 @@ export default function PlayerPanel() {
   }
   // 確認登入前的暱稱提示：外觀跟正式按鈕一樣（不用 disabled，免得被全站的 disabled 樣式變暗），只是點了沒反應
   const hintChip = (label: string) => (
-    <div className="account-menu">
-      <button
-        className="player-chip"
-        type="button"
-        aria-disabled="true"
-        tabIndex={-1}
-        onClick={(event) => event.preventDefault()}
-      >
-        {label} ▾
-      </button>
-    </div>
+    <>
+      <div className="account-menu">
+        <button
+          className="player-chip"
+          type="button"
+          aria-disabled="true"
+          tabIndex={-1}
+          onClick={(event) => event.preventDefault()}
+        >
+          {label} ▾
+        </button>
+      </div>
+      {after}
+    </>
   )
   // 確認登入狀態前：上次登入過就先畫名字（不能按），沒有就先不畫，避免先閃出登入按鈕
   if (!session && !sessionReady) {
@@ -285,6 +289,9 @@ export default function PlayerPanel() {
       : nickHint && nickHint.userId === userId
         ? nickHint.nickname
         : ''
+
+  // 名字還沒有就先不畫，不要只露出一個「▾」
+  if (chipLabel === '') return null
 
   return (
     <>
@@ -326,6 +333,7 @@ export default function PlayerPanel() {
           </>
         )}
       </div>
+      {after}
 
       {isOpen &&
         createPortal(

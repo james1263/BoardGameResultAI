@@ -22,6 +22,10 @@ export default function TopBar({
   clubAlert,
   canUseRules,
   onCloseAdmin,
+  showMore = false,
+  moreOpen = false,
+  moreDot = false,
+  onToggleMore,
 }: {
   // 「聚會」圖示上的紅色數字：還沒看過的新未來聚會（0 就不顯示）
   loyaltyBadge: number
@@ -36,6 +40,12 @@ export default function TopBar({
   clubAlert: boolean
   canUseRules: boolean
   onCloseAdmin: () => void
+  // 右上角「⋯」：首頁圖示列沒常駐時才顯示，按一下展開／收回圖示列
+  showMore?: boolean
+  moreOpen?: boolean
+  // 收起來時，還有套用中的篩選／搜尋或未讀留言就顯示小圓點
+  moreDot?: boolean
+  onToggleMore?: () => void
 }) {
   const isAdmin = useIsAdmin()
   const vip = useVip()
@@ -46,27 +56,12 @@ export default function TopBar({
   const showJoinVip = vip.loggedIn && vip.checked && !vip.isVip && !isAdmin
   const showVipTag = vip.isVip && !isAdmin
 
-  function scrollToTop() {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
   return (
     <header className="sitebar">
       <div className="sb-inner">
-        <a
-          className="sb-brand"
-          href="#"
-          aria-label="玩桌遊，回首頁"
-          onClick={(event) => {
-            event.preventDefault()
-            onGoHome()
-            scrollToTop()
-          }}
-        >
-          <span className="sb-brand-text">
-            <strong>玩桌遊</strong>
-          </span>
-        </a>
+        <div className="sb-account">
+          <PlayerPanel after={showVipTag ? <span className="vip-tag">VIP</span> : null} />
+        </div>
 
         <nav className="sb-nav" aria-label="主要導覽">
           <button
@@ -174,10 +169,28 @@ export default function TopBar({
           )}
         </nav>
 
-        <div className="sb-account">
-          {showVipTag && <span className="vip-tag">VIP</span>}
-          <PlayerPanel />
-        </div>
+        {showMore && (
+          <button
+            type="button"
+            className={`ht-btn sb-more ${moreOpen ? 'on' : ''}`}
+            aria-label={moreOpen ? '收起圖示列' : '展開圖示列'}
+            aria-expanded={moreOpen}
+            onClick={onToggleMore}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <circle cx="5" cy="12" r="1.8" />
+              <circle cx="12" cy="12" r="1.8" />
+              <circle cx="19" cy="12" r="1.8" />
+            </svg>
+            {moreDot && !moreOpen && <span className="sb-more-dot" aria-hidden="true" />}
+          </button>
+        )}
       </div>
 
       {isVipDialogOpen && (

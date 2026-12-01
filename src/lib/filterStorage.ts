@@ -8,6 +8,10 @@ import type {
   SortKey,
 } from './libraryTypes'
 
+// 首頁圖示列可以個別隱藏的圖示（「屬性」固定顯示，不在這裡，否則關掉就找不到設定）
+export const TOOL_ICON_KEYS = ['search', 'sort', 'filter', 'want', 'played', 'board', 'tools'] as const
+export type ToolIconKey = (typeof TOOL_ICON_KEYS)[number]
+
 // 主畫面篩選記憶：只存在這支瀏覽器的 localStorage，換裝置不同步
 export const FILTERS_STORAGE_KEY = 'boardgame-filters'
 const FILTERS_VERSION = 1
@@ -33,6 +37,10 @@ export type SavedFilters = {
   showCardInfo: boolean
   // 顯示「新加入桌遊」那一排（預設打勾；舊的「只看新遊戲」值已不使用）
   showNew: boolean
+  // 首頁圖示列常駐：true＝一直顯示；false＝收進右上角「⋯」按了才展開（沒存過時：電腦常駐、手機收縮）
+  pinToolbar: boolean
+  // 圖示列裡被隱藏的圖示（空陣列＝全部顯示）
+  hiddenToolIcons: ToolIconKey[]
 }
 
 export const DEFAULT_FILTERS: SavedFilters = {
@@ -52,6 +60,8 @@ export const DEFAULT_FILTERS: SavedFilters = {
   extraSorts: [],
   showCardInfo: true,
   showNew: true,
+  pinToolbar: true,
+  hiddenToolIcons: [],
 }
 
 const SORT_KEYS: SortKey[] = [
@@ -105,15 +115,24 @@ function loadExtraSorts(value: unknown): ExtraSort[] {
   return result
 }
 
+function defaultPinToolbar(): boolean {
+  try {
+    return window.matchMedia('(min-width: 761px)').matches
+  } catch {
+    return true
+  }
+}
+
 // 讀取失敗、版本不對、欄位不合，都退回預設值，不影響使用
 export function loadFilters(): SavedFilters {
+  const fallback: SavedFilters = { ...DEFAULT_FILTERS, pinToolbar: defaultPinToolbar() }
   try {
     const text = localStorage.getItem(FILTERS_STORAGE_KEY)
-    if (!text) return DEFAULT_FILTERS
+    if (!text) return fallback
     const raw = JSON.parse(text) as Record<string, unknown> | null
-    if (!raw || raw.version !== FILTERS_VERSION) return DEFAULT_FILTERS
+    if (!raw || raw.version !== FILTERS_VERSION) return fallback
     const f = raw.filters as Record<string, unknown> | null
-    if (!f || typeof f !== 'object') return DEFAULT_FILTERS
+    if (!f || typeof f !== 'object') return fallback
 
     return {
       selectedCategories: asStringArray(f.selectedCategories),
@@ -153,9 +172,14 @@ export function loadFilters(): SavedFilters {
       extraSorts: loadExtraSorts(f.extraSorts),
       showCardInfo: f.showCardInfo !== false,
       showNew: f.showNew !== false,
+      pinToolbar:
+        typeof f.pinToolbar === 'boolean' ? f.pinToolbar : fallback.pinToolbar,
+      hiddenToolIcons: asStringArray(f.hiddenToolIcons).filter((v): v is ToolIconKey =>
+        (TOOL_ICON_KEYS as readonly string[]).includes(v),
+      ),
     }
   } catch {
-    return DEFAULT_FILTERS
+    return fallback
   }
 }
 
