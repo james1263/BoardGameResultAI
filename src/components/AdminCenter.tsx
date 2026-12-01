@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import MemberAdmin from './MemberAdmin'
 import LoyaltyAdmin from '../LoyaltyAdmin'
@@ -76,7 +76,35 @@ export default function AdminCenter({
   pendingCount?: number
 }) {
   const [tab, setTab] = useState<Tab>('members')
-  // 目前分頁的搜尋／篩選圖示放在標題列這個位置（成員分頁用）
+  // 先閃「讀取中…」的解法（〔使用者決定 2026-12-01，照建議〕）：
+  // ① 登入後閒置約 6 秒，在背景把四個分頁都先載好（warm）；
+  // ② 關掉管理中心後內容不拆掉，只是藏起來，下次打開直接看到；
+  // ③ 關掉時在背景重新載入一次（epoch），並且打開時如果資料超過 2 分鐘沒更新，也會重載，避免看到舊資料。
+  const [warm, setWarm] = useState(false)
+  const [visited, setVisited] = useState<Set<Tab>>(() => new Set<Tab>(['members']))
+  const [epoch, setEpoch] = useState(0)
+  const loadedAt = useRef(Date.now())
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setWarm(true)
+      loadedAt.current = Date.now()
+    }, 6000)
+    return () => window.clearTimeout(timer)
+  }, [])
+  useEffect(() => {
+    if (isOpen) {
+      if (Date.now() - loadedAt.current > 120_000) {
+        loadedAt.current = Date.now()
+        setEpoch((n) => n + 1)
+      }
+    } else if (wasOpen.current) {
+      loadedAt.current = Date.now()
+      setEpoch((n) => n + 1)
+    }
+    wasOpen.current = isOpen
+  }, [isOpen])
+  // 目前分頁的搜尋／篩選圖示放在標題列這個位置（成員、上傳檔案分頁用）
   const [headSlot, setHeadSlot] = useState<HTMLSpanElement | null>(null)
   // 手機：返回鍵與點背景關閉；電腦：另有標題列 ✕
   useBackClose(onClose, isOpen)
@@ -107,16 +135,20 @@ export default function AdminCenter({
         )}
       </button>
 
-      {isOpen &&
+      {(isOpen || warm) &&
         createPortal(
-          <div className="ma-backdrop" onClick={onClose}>
+          <div
+            className="ma-backdrop"
+            style={isOpen ? undefined : { display: 'none' }}
+            onClick={onClose}
+          >
             <div className="ac-modal" onClick={(event) => event.stopPropagation()}>
               <div className="ac-head ac-whead">
                 <WindowHead
                   key={tab}
                   title="管理中心"
                   onClose={onClose}
-                  slotRef={tab === 'members' ? setHeadSlot : undefined}
+                  slotRef={tab === 'members' || tab === 'rulebooks' ? setHeadSlot : undefined}
                 />
               </div>
 
@@ -128,7 +160,10 @@ export default function AdminCenter({
                     role="tab"
                     aria-selected={tab === item.key}
                     className={`ac-tab ${tab === item.key ? 'active' : ''}`}
-                    onClick={() => setTab(item.key)}
+                    onClick={() => {
+                      setTab(item.key)
+                      setVisited((cur) => (cur.has(item.key) ? cur : new Set(cur).add(item.key)))
+                    }}
                   >
                     <span className="ac-tab-ico" aria-hidden="true">
                       {item.icon}
@@ -142,9 +177,25 @@ export default function AdminCenter({
               </div>
 
               <div className="ac-body">
-                {tab === 'members' && <MemberAdmin toolSlot={headSlot} />}
-                {tab === 'gatherings' && <LoyaltyAdmin />}
-                {tab === 'rulebooks' && <RulebookBatchUpload pendingErrata={pendingCount} />}
+                {/* 沒在看的分頁只用 display 藏起來（display: contents 讓版面跟原本一樣），不拆掉，資料才不用重抓 */}
+                {(warm || visited.has('members')) && (
+                  <div key={`members-${epoch}`} style={{ display: tab === 'members' ? 'contents' : 'none' }}>
+                    <MemberAdmin toolSlot={tab === 'members' ? headSlot : null} />
+                  </div>
+                )}
+                {(warm || visited.has('gatherings')) && (
+                  <div key={`gatherings-${epoch}`} style={{ display: tab === 'gatherings' ? 'contents' : 'none' }}>
+                    <LoyaltyAdmin />
+                  </div>
+                )}
+                {(warm || visited.has('rulebooks')) && (
+                  <div key={`rulebooks-${epoch}`} style={{ display: tab === 'rulebooks' ? 'contents' : 'none' }}>
+                    <RulebookBatchUpload
+                      pendingErrata={pendingCount}
+                      toolSlot={tab === 'rulebooks' ? headSlot : null}
+                    />
+                  </div>
+                )}
                 {tab === 'data' && (
                   <div className="ac-data">
                     <SectionHelp
