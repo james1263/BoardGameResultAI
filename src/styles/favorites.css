@@ -23,7 +23,7 @@
   margin-bottom: 3px;
   overflow: hidden;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(255, 255, 255, 0.08);
 }
 .fv-pod-cover > img { animation: fv-fade 0.25s ease-out; }
 @keyframes fv-fade { from { opacity: 0; } to { opacity: 1; } }
