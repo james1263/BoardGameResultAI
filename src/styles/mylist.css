@@ -362,7 +362,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .club-menu-text small {
@@ -416,13 +416,22 @@
 }
 
 .club-more {
-  margin-top: 18px;
+  margin-top: 8px;
+}
+
+.club-body .club-more:first-of-type {
+  margin-top: 12px;
 }
 
 .club-menu-single {
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 14px;
   background: #fff;
+}
+
+.club-menu-item.club-menu-single {
+  margin: 0;
+  padding: 10px 14px;
 }
 
 .club-voucher {
@@ -542,7 +551,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 16px 20px 0;
+  margin: 12px 20px 0;
   padding: 12px 14px;
   border: 1px solid var(--c-caramel, #b78a5a);
   border-radius: 12px;
