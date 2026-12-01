@@ -47,15 +47,6 @@
     min-width: 0;
 }
 
-.ma-tools input,
-.ma-tools select,
-.ma-code-row input {
-    padding: 9px 10px;
-    border: 1px solid #d9d2bf;
-    border-radius: 9px;
-    background: #fff;
-}
-
 .ma-list {
     margin: 0;
     padding: 0;
@@ -125,53 +116,6 @@
     min-width: 0;
 }
 
-.ac-modal {
-    width: min(980px, 100%);
-    max-height: calc(100vh - 32px);
-    overflow-y: auto;
-    padding: 20px 22px 26px;
-    border-radius: 16px;
-    background: #fbf7ec;
-    color: #34463c;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
-}
-
-.ac-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.ac-head h2 {
-    flex: 1;
-    margin: 0;
-    font-size: 20px;
-}
-
-.ac-tabs {
-    display: flex;
-    gap: 4px;
-    margin: 14px 0 16px;
-    border-bottom: 2px solid #e8e1cf;
-    overflow-x: auto;
-}
-
-.ac-tab {
-    padding: 9px 14px;
-    margin-bottom: -2px;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    background: transparent;
-    color: #6b766e;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.ac-tab.active {
-    color: #456b50;
-    border-bottom-color: #456b50;
-}
-
 .ac-data h3 {
     margin: 16px 0 6px;
     font-size: 15px;
@@ -189,6 +133,7 @@
 }
 
 /* 嵌在管理中心裡的「聚會與集點」：拿掉原本視窗的外框 */
+
 .loy-admin.lga-embedded {
     width: 100%;
     max-width: none;
@@ -393,6 +338,7 @@
 }
 
 /* 密碼視窗要在「我的桌遊」抽屜、報到視窗之上 */
+
 .modal-backdrop.vip-join-backdrop {
     z-index: 1300;
 }
@@ -431,35 +377,14 @@
 /* ===== 管理中心改版：分頁、手機版加寬、成員列不再被擠壓、月份分組、就地展開 ===== */
 
 .ac-head h2 {
+    flex: 1;
+    margin: 0;
+    font-size: 20px;
     color: #34463c;
     opacity: 1;
 }
 
 /* 大分頁：三等分、圖示在上、字在下 */
-.ac-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-    margin: 10px 0 14px;
-    padding: 4px;
-    border: 0;
-    border-radius: 12px;
-    background: #efe8d4;
-    overflow: visible;
-}
-
-.ac-tab {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    margin: 0;
-    padding: 7px 4px;
-    border: 0;
-    border-radius: 9px;
-    font-size: 12px;
-    line-height: 1.2;
-}
 
 .ac-tab.active {
     background: #fff;
@@ -473,6 +398,7 @@
 }
 
 /* 小分頁（聚會設定／集點狀況／免費券紀錄）：三等分 */
+
 .loy-tabs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -495,15 +421,21 @@
 }
 
 /* 搜尋框與下拉：iPhone 預設會變藍字、字太小 */
+
 .ma-tools input,
 .ma-tools select,
 .ma-code-row input {
+    padding: 9px 10px;
+    border: 1px solid #d9d2bf;
+    border-radius: 9px;
+    background: #fff;
     color: #34463c;
     font: inherit;
     font-size: 16px;
 }
 
 /* 月份分組 */
+
 .lga-month {
     margin-top: 10px;
 }
@@ -543,6 +475,7 @@
 }
 
 /* 點開的聚會詳情：直接接在那一列下面，左邊一條綠線表示是同一組 */
+
 .lga-list>li>.lga-detail {
     margin: 8px 0 6px 10px;
     border-left: 4px solid #456b50;
@@ -550,12 +483,12 @@
 }
 
 /* 手機：視窗加寬、成員列換行 */
+
 @media (max-width: 520px) {
     .ma-backdrop {
         padding: 8px;
     }
 
-    .ac-modal,
     .st-modal {
         max-height: calc(100vh - 16px);
         max-height: calc(100dvh - 16px);
@@ -587,11 +520,13 @@
 }
 
 /* iPhone 的按鈕預設文字是藍色：沒指定顏色的按鈕改成跟隨上層文字色 */
+
 :where(button:not(:disabled)) {
     color: inherit;
 }
 
 /* 強制淺色：手機開深色模式時，沒指定顏色的文字（例如各視窗標題）會變成淡白色 */
+
 :root {
     color-scheme: light;
 }
@@ -601,6 +536,7 @@ body {
 }
 
 /* 規則助手 */
+
 .ra {
     display: flex;
     flex-direction: column;
@@ -695,6 +631,7 @@ body {
 }
 
 /* 詳細視窗：固定大小，切換分頁不再忽大忽小 */
+
 .game-modal.has-tabs {
     width: min(100%, 460px);
     height: min(720px, calc(100dvh - 40px));
@@ -708,6 +645,7 @@ body {
 }
 
 /* 規則助手頁 */
+
 .ra-backdrop {
     position: fixed;
     inset: 0;
@@ -841,85 +779,6 @@ body {
 /* ===== 第 2 批：管理中心「規則書」分頁 ===== */
 
 /* 管理中心分頁從 3 顆變 4 顆 */
-.ac-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.rb {
-    padding: 4px 2px 16px;
-    color: var(--c-ink, #34463c);
-}
-
-.rb h3 {
-    margin: 4px 0 6px;
-    color: var(--c-ink, #34463c);
-}
-
-.rb-hint {
-    margin: 0 0 12px;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    color: var(--c-ink-soft, #5f6f65);
-}
-
-.rb-pick {
-    display: grid;
-    gap: 6px;
-    margin-bottom: 12px;
-    font-size: 0.9rem;
-}
-
-.rb-list {
-    list-style: none;
-    margin: 0 0 12px;
-    padding: 0;
-    display: grid;
-    gap: 10px;
-}
-
-.rb-row {
-    border: 1px solid var(--c-line, #ddd3bf);
-    border-radius: var(--radius-m, 12px);
-    background: var(--c-paper, #fbf7ec);
-    padding: 10px 12px;
-}
-
-.rb-row.rb-done {
-    border-color: var(--c-forest, #456b50);
-}
-
-.rb-row.rb-error {
-    border-color: var(--c-danger, #b3402f);
-}
-
-.rb-row-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.rb-file {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-weight: 600;
-    font-size: 0.9rem;
-}
-
-.rb-file small {
-    font-weight: 400;
-    color: var(--c-ink-soft, #5f6f65);
-}
-
-.rb-chip {
-    flex: none;
-    font-size: 0.75rem;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--c-cream, #f5f0e5);
-    border: 1px solid var(--c-line, #ddd3bf);
-}
 
 .rb-done .rb-chip {
     background: var(--c-forest, #456b50);
@@ -932,21 +791,6 @@ body {
     color: var(--c-danger, #b3402f);
 }
 
-.rb-x {
-    flex: none;
-    border: 0;
-    background: transparent;
-    font-size: 1rem;
-    cursor: pointer;
-    color: var(--c-ink-soft, #5f6f65);
-}
-
-.rb-fields {
-    display: grid;
-    gap: 6px;
-    margin-top: 8px;
-}
-
 .rb-fields input,
 .rb-fields select {
     width: 100%;
@@ -956,28 +800,14 @@ body {
     /* 避免 iPhone 點擊時自動放大 */
 }
 
-.rb-missing {
-    border-color: var(--c-caramel, #b78a5a);
-}
-
-.rb-guess {
-    color: var(--c-caramel, #b78a5a);
-}
-
-.rb-msg {
-    margin: 6px 0 0;
-    font-size: 0.85rem;
-}
-
-.rb-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
 /* ===== 管理中心：固定大小、4 顆分頁、規則書分頁 ===== */
+
 .ac-modal {
+    padding: 20px 22px 26px;
+    border-radius: 16px;
+    background: #fbf7ec;
+    color: #34463c;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
     width: min(560px, calc(100vw - 24px));
     height: min(720px, calc(100dvh - 40px));
     max-height: none;
@@ -986,11 +816,26 @@ body {
     overflow: hidden;
 }
 
+@media (max-width: 520px) {
+    .ac-modal {
+        padding: 14px 12px 22px;
+    }
+}
+
 .ac-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     flex: 0 0 auto;
 }
 
 .ac-tabs {
+    margin: 10px 0 14px;
+    padding: 4px;
+    border: 0;
+    border-radius: 12px;
+    background: #efe8d4;
+    overflow: visible;
     flex: 0 0 auto;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -998,6 +843,19 @@ body {
 }
 
 .ac-tab {
+    background: transparent;
+    color: #6b766e;
+    font-weight: 700;
+    white-space: nowrap;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+    border: 0;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.2;
     min-width: 0;
     padding: 8px 2px;
 }
@@ -1023,6 +881,7 @@ body {
 }
 
 .rb {
+    padding: 4px 2px 16px;
     display: grid;
     gap: 12px;
     color: var(--c-ink, #34463c);
@@ -1088,6 +947,7 @@ body {
 }
 
 .rb-row.rb-done {
+    border-color: var(--c-forest, #456b50);
     opacity: 0.75;
 }
 
@@ -1098,6 +958,7 @@ body {
 }
 
 .rb-file {
+    font-weight: 600;
     flex: 1;
     min-width: 0;
     font-size: 14px;
@@ -1105,10 +966,13 @@ body {
 }
 
 .rb-file small {
+    font-weight: 400;
     color: var(--c-ink-soft, #5f6f64);
 }
 
 .rb-chip {
+    flex: none;
+    border: 1px solid var(--c-line, #ddd3bf);
     font-size: 12px;
     padding: 2px 8px;
     border-radius: 999px;
@@ -1117,6 +981,8 @@ body {
 }
 
 .rb-x {
+    flex: none;
+    color: var(--c-ink-soft, #5f6f65);
     border: 0;
     background: none;
     cursor: pointer;
@@ -1153,6 +1019,8 @@ body {
 }
 
 .rb-pick {
+    margin-bottom: 12px;
+    font-size: 0.9rem;
     display: grid;
     gap: 6px;
 }
@@ -1173,6 +1041,7 @@ body {
 }
 
 /* 遊戲選擇：輸入後直接列出符合的遊戲 */
+
 .rb-combo {
     display: grid;
     gap: 6px;
@@ -1222,6 +1091,7 @@ body {
 }
 
 /* ===== 手機：底部導覽永遠看得到，視窗與抽屜停在導覽列上方 ===== */
+
 @media (max-width: 760px) {
     :root {
         --nav-h: calc(64px + env(safe-area-inset-bottom, 0px));
@@ -1245,6 +1115,7 @@ body {
 }
 
 /* 規則助手頁：手機也停在底部導覽上方（接在 vip-append-3.css 之後） */
+
 @media (max-width: 760px) {
     .ra-backdrop .ra-page {
         max-height: 100%;
@@ -1319,9 +1190,6 @@ body {
 }
 
 /* 詳細視窗要能疊在規則助手頁上面（兩者原本都是 1100） */
-.modal-backdrop {
-    z-index: 1150;
-}
 
 .ra-rules-link {
     margin-bottom: 10px;
@@ -1334,6 +1202,7 @@ body {
 }
 
 /* ===== 我的場次 ===== */
+
 .mg-muted {
     margin: 8px 0;
     font-size: 13px;
@@ -1472,6 +1341,7 @@ body {
 }
 
 /* ===== 我的場次 v2：月份摺疊、場次內記錄、補記遊玩 ===== */
+
 .mg-month {
     display: flex;
     align-items: center;
@@ -1564,6 +1434,7 @@ body {
 }
 
 /* ===== 我的俱樂部：集點小字、清單搜尋與排序 ===== */
+
 .club-pts-line {
     margin: 2px 0 0;
     font-size: 12px;
@@ -1611,6 +1482,7 @@ body {
 }
 
 /* ===== 場次心得頁（第三批） ===== */
+
 .mg-quiet {
     margin-left: 6px;
     font-size: 11px;
@@ -1812,6 +1684,7 @@ body {
 }
 
 /* ===== 聚會詳情（資訊＋遊戲＋心得合併） ===== */
+
 .gn3-summary {
     margin: 4px 0 10px;
 }
@@ -1948,24 +1821,6 @@ body {
     margin-left: 5px;
 }
 
-.info-hint-btn {
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    border-radius: 50%;
-    border: 1px solid #B78A5A;
-    background: #FBF7EC;
-    color: #8a6a3d;
-    font-size: 11px;
-    font-weight: 700;
-    font-style: italic;
-    line-height: 1;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .info-hint-bubble {
     display: none;
     position: absolute;
@@ -2005,38 +1860,14 @@ body {
 }
 
 /* ===== 我的統計／俱樂部精簡（2026-10-29 傍晚） ===== */
+
 .mylist-header h2 {
     color: #34463c;
     opacity: 1;
 }
 
-.mystat-title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
 .mystat-title-row .mystat-title {
     margin: 0;
-}
-
-.mystat-topn {
-    display: inline-flex;
-    gap: 4px;
-}
-
-.mystat-topn-btn {
-    min-width: 32px;
-    height: 28px;
-    padding: 0 8px;
-    border: 1px solid rgba(69, 107, 80, 0.25);
-    border-radius: 999px;
-    background: transparent;
-    color: #456b50;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
 }
 
 .mystat-topn-btn.active {
@@ -2054,22 +1885,6 @@ body {
     color: inherit;
     text-align: left;
     cursor: pointer;
-}
-
-.mystat-i {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 13px;
-    height: 13px;
-    margin-left: 4px;
-    border-radius: 50%;
-    background: rgba(183, 138, 90, 0.16);
-    color: #9a7448;
-    font-size: 9px;
-    font-style: normal;
-    font-weight: 700;
-    vertical-align: 1px;
 }
 
 .cls-searchbox {
@@ -2102,6 +1917,7 @@ body {
 /* ===== 第二批：管理中心手機版、小「i」縮小、搜尋欄內篩選鈕 ===== */
 
 /* 管理中心手機版：視窗高度要跟著遮罩（已扣掉底部導覽列），上下才不會被切掉 */
+
 @media (max-width: 760px) {
     .ma-backdrop .ac-modal {
         height: 100%;
@@ -2110,7 +1926,9 @@ body {
 }
 
 /* 說明用小「i」：縮小、淺底色、低調 */
+
 .info-hint-btn {
+    cursor: pointer;
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -2138,12 +1956,8 @@ body {
     inset: -9px;
 }
 
-.mystat-i {
-    width: 14px;
-    height: 14px;
-}
-
 /* 排行榜說明列（只放一顆小 i） */
+
 .lb-hintrow {
     display: flex;
     align-items: center;
@@ -2152,6 +1966,7 @@ body {
 }
 
 /* 搜尋欄裡的「篩選」鈕（取代原本的「搜尋」小標籤） */
+
 .search-filter-btn {
     display: inline-flex;
     align-items: center;
@@ -2175,12 +1990,6 @@ body {
 }
 
 /* ===== 第三批：統計排序列、TOP 按鈕縮小、管理中心搜尋欄 ===== */
-.mystat-topn-btn {
-    min-width: 26px;
-    height: 24px;
-    padding: 0 6px;
-    font-size: 12px;
-}
 
 .mystat-topn-btn:focus:not(:focus-visible) {
     outline: none;
@@ -2214,6 +2023,7 @@ body {
 }
 
 /* ===== 第四批：排序併進搜尋欄，樣式和主畫面「篩選」鈕一致 ===== */
+
 .cls-searchbox .cls-sort-field,
 .cls-searchbox .cls-sort-dir {
     flex: none;
@@ -2245,6 +2055,7 @@ body {
 }
 
 /* ===== 第五批：我的紀錄分頁，各場次的私人心得 ===== */
+
 .gn-mine {
     margin-top: 12px;
     padding-top: 10px;
@@ -2288,14 +2099,6 @@ body {
     background: #fffdf7;
 }
 
-.gn-mine-head {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    font-size: 13px;
-    color: #6b7a70;
-}
-
 .gn-mine-head b {
     color: #34463c;
 }
@@ -2310,11 +2113,17 @@ body {
 }
 
 /* ===== 第六批：遊戲視窗頂端沒有標題後，✕ 靠右；場次心得的「查看聚會」 ===== */
+
 .modal-topbar {
     justify-content: flex-end;
 }
 
 .gn-mine-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+    color: #6b7a70;
     flex-wrap: wrap;
 }
 
@@ -2331,6 +2140,7 @@ body {
 }
 
 /* 遊戲視窗標題：固定深色，不跟著系統深色模式變 */
+
 .game-modal .modal-head-info h2,
 #modal-title {
     color: #34463c !important;
@@ -2369,6 +2179,7 @@ body {
 }
 
 /* 遊戲留言板 */
+
 .gb-board {
     margin-top: 4px;
 }
@@ -2443,6 +2254,7 @@ body {
 }
 
 /* 留言板：我的留言 */
+
 .gb-mine-box {
     margin: 8px 0 10px;
     padding: 10px 12px;
@@ -2498,6 +2310,7 @@ body {
 }
 
 /* 寫心得提示（不擋畫面的小提示條） */
+
 .np-toast {
     position: fixed;
     left: 12px;
@@ -2546,6 +2359,7 @@ body {
 }
 
 /* 標題顏色：只有「我的俱樂部」首頁深綠底用白字；其他抽屜頁（淺底）固定深墨綠 */
+
 .mylist-drawer .mylist-header h2 {
     color: #34463c !important;
 }
@@ -2555,6 +2369,7 @@ body {
 }
 
 /* 我的統計：概況頁間距 */
+
 .mystat-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -2564,15 +2379,27 @@ body {
 }
 
 .mystat-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     margin: 24px 0 10px;
 }
 
 .mystat-topn {
+    display: inline-flex;
     gap: 6px;
     flex-shrink: 0;
 }
 
 .mystat-topn-btn {
+    border: 1px solid rgba(69, 107, 80, 0.25);
+    border-radius: 999px;
+    background: transparent;
+    color: #456b50;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0 6px;
     min-width: 30px;
     height: 28px;
     font-size: 13px;
@@ -2583,6 +2410,18 @@ body {
 }
 
 .mystat-i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(183, 138, 90, 0.16);
+    color: #9a7448;
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 700;
+    vertical-align: 1px;
+    width: 14px;
+    height: 14px;
     margin-left: 3px;
 }
 
@@ -2596,6 +2435,7 @@ body {
 }
 
 /* 關掉 iPhone 的雙擊放大偵測，快點按鈕才不會被吃掉或送錯 */
+
 html,
 body,
 button,
@@ -2607,30 +2447,38 @@ a,
 }
 
 /* club home: tighter spacing (light) v3 */
+
 .mylist-drawer .club-card {
   padding: 14px 20px 14px;
 }
+
 .mylist-drawer .club-who {
   margin: 10px 0 8px;
   gap: 12px;
 }
+
 .mylist-drawer .club-avatar {
   width: 44px;
   height: 44px;
 }
+
 .mylist-drawer .club-body .club-more {
   margin-top: 8px;
 }
+
 .mylist-drawer .club-body .club-more:first-of-type {
   margin-top: 12px;
 }
+
 .mylist-drawer .club-body .club-menu-item.club-menu-single {
   padding: 10px 14px;
   margin: 0;
 }
+
 .mylist-drawer .club-body .club-menu-text {
   gap: 1px;
 }
+
 .mylist-drawer .club-body .club-today {
   margin-top: 12px;
 }
