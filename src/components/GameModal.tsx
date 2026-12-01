@@ -197,6 +197,8 @@ export default function GameModal({
   // 標題列「我要投稿」按下後通知彈窗裡的元件打開投稿視窗（處理完歸零）
   const [submitReq, setSubmitReq] = useState(false)
   const clearSubmitReq = useCallback(() => setSubmitReq(false), [])
+  // 規則分頁（官方 FAQ・BGG 討論・玩錯紀錄）的搜尋／篩選圖示放在標題列這個位置（GameQa 用 portal 放進來）
+  const [qaSlot, setQaSlot] = useState<HTMLElement | null>(null)
   const docsApi = useGameDocuments(game.bggName)
   const vip = useVip()
   // 入口卡片的數量與底部彈窗共用同一份資料（只讀一次）
@@ -843,7 +845,23 @@ export default function GameModal({
                 >
                   <FilterIcon />
                 </button>
-              ) : (sheet === 'rules' && canSubmitLink) || (sheet === 'errata' && canSeeErrata) ? (
+              ) : sheet === 'errata' ? (
+                <>
+                  {canSeeErrata && (
+                    <button
+                      type="button"
+                      className="ui-iconbtn"
+                      aria-label={isAdmin ? '新增' : '我要投稿'}
+                      onClick={() => setSubmitReq(true)}
+                    >
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  )}
+                  <span ref={setQaSlot} className="gqa-head-slot" />
+                </>
+              ) : sheet === 'rules' && canSubmitLink ? (
                 <button
                   type="button"
                   className="ui-iconbtn"
@@ -927,6 +945,7 @@ export default function GameModal({
                 errataApi={errataApi}
                 showErrata={canSeeErrata}
                 includeUnofficial
+                toolSlot={qaSlot}
                 openRequest={sheet === 'errata' && submitReq}
                 onOpenHandled={clearSubmitReq}
               />

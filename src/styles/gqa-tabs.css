@@ -15,7 +15,7 @@ body .gqa {
   min-height: 76dvh;
 }
 
-/* 頂列：放大鏡＋分頁（或搜尋框），固定在捲動區頂端（不用 backdrop-filter／transform／filter，不加向上陰影） */
+/* 頂列：分頁（或搜尋框；搜尋與篩選圖示在彈窗標題列），固定在捲動區頂端（不用 backdrop-filter／transform／filter，不加向上陰影） */
 body .gqa .gqa-bar {
   position: sticky;
   top: 0;
@@ -27,25 +27,6 @@ body .gqa .gqa-bar {
   padding: 4px 0 0;
   background: var(--gm-bg, var(--gm-card, #1b2620));
   border-bottom: 1px solid var(--gm-line, rgba(128, 128, 128, 0.35));
-}
-
-body .gqa .gqa-sbtn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  padding: 0;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: var(--gm-caramel, #b8864b);
-  cursor: pointer;
-}
-
-body .gqa .gqa-sbtn:disabled {
-  opacity: 0.3;
-  cursor: default;
 }
 
 body .gqa .gqa-searchbox {
@@ -311,4 +292,9 @@ body .gqa .gfaq.gfaq-u .gfaq-card {
 
 body .gqa .gfaq.gfaq-u .gfaq-note a {
   color: var(--gm-caramel, #b8864b);
+}
+
+/* 標題列裡放搜尋／篩選圖示的位置（沒有自己的外框，圖示直接排進標題列） */
+.gqa-head-slot {
+  display: contents;
 }

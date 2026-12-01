@@ -96,7 +96,7 @@ const TIP_BGG = '非官方：玩家製作的教學筆記與 BGG 討論整理，�
 // 「官方 FAQ・BGG 討論・玩錯紀錄（含我的AI回覆）」：最多三個分頁，一次只看一種資料。
 // 分頁順序＝重要性：官方 FAQ → BGG 討論 → 玩錯紀錄。沒有資料的分頁不顯示（玩錯紀錄在讀取中、或你有待審／被退回的投稿時仍會顯示）。
 // 「我要投稿」按鈕在彈窗標題列（GameModal），按下去用 openRequest 通知這裡切到玩錯紀錄並打開投稿視窗。
-// 搜尋：分頁列最左邊一個放大鏡，按下去分頁列變搜尋框，搜的是目前所在的分頁（目前只有官方 FAQ、BGG 討論）。
+// 搜尋與篩選：圖示放在彈窗標題列右側（＋ 的右邊、✕ 的左邊，經 toolSlot 傳進來）；按搜尋，分頁列變搜尋框，搜的是目前所在的分頁（目前只有官方 FAQ、BGG 討論）。
 // 說明文字：手機長按分頁標籤、電腦滑鼠停在標籤上才會跳出氣泡。
 export default function GameQa({
   bggName,
@@ -106,6 +106,7 @@ export default function GameQa({
   includeUnofficial = false,
   openRequest = false,
   onOpenHandled,
+  toolSlot,
 }: {
   bggName: string
   isAdmin: boolean
@@ -117,6 +118,8 @@ export default function GameQa({
   // 標題列「我要投稿」按下後為 true；這裡處理完會呼叫 onOpenHandled
   openRequest?: boolean
   onOpenHandled?: () => void
+  // 標題列放搜尋／篩選圖示的位置（GameModal 提供）；沒傳（undefined）就放在分頁列最前面
+  toolSlot?: HTMLElement | null
 }) {
   const faqData = getGameFaq(bggName)
   const unofficialData = includeUnofficial ? getUnofficialFaq(bggName) : null
@@ -259,6 +262,34 @@ export default function GameQa({
     setQuery('')
   }
 
+  const toolButtons = (
+    <>
+      <button
+        type="button"
+        className={`ui-iconbtn${filterOpen || hasFilter ? ' is-on' : ''}${hasFilter ? ' has-dot' : ''}`}
+        aria-label="篩選"
+        aria-expanded={filterOpen}
+        disabled={!canFilter}
+        onClick={() => setFilterOpen((open) => !open)}
+      >
+        <FilterIcon />
+      </button>
+      <button
+        type="button"
+        className={`ui-iconbtn${searching && canSearch ? ' is-on' : ''}`}
+        aria-label="搜尋"
+        aria-expanded={searching && canSearch}
+        disabled={!canSearch}
+        onClick={() => (searching ? closeSearch() : setSearching(true))}
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+    </>
+  )
+
   const searchPlaceholder =
     active === 'bgg' ? '搜尋 BGG 討論（例如：太陽能板、維護費）' : '搜尋官方 FAQ（例如：忠誠、切腹）'
 
@@ -293,28 +324,7 @@ export default function GameQa({
             </div>
           ) : (
             <>
-              <button
-                type="button"
-                className="gqa-sbtn"
-                aria-label="搜尋"
-                disabled={!canSearch}
-                onClick={() => setSearching(true)}
-              >
-                <svg className="gqa-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-                  <path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className={`gqa-fbtn${filterOpen || hasFilter ? ' is-on' : ''}${hasFilter ? ' has-dot' : ''}`}
-                aria-label="篩選"
-                aria-expanded={filterOpen}
-                disabled={!canFilter}
-                onClick={() => setFilterOpen((open) => !open)}
-              >
-                <FilterIcon className="gqa-ico" />
-              </button>
+              {toolSlot === undefined && toolButtons}
               <div className="gqa-tabs" role="tablist" aria-label="資料類型">
                 {tabs.map((t) => (
                   <button
@@ -413,6 +423,7 @@ export default function GameQa({
           )}
         </div>
       )}
+      {toolSlot ? createPortal(toolButtons, toolSlot) : null}
       {filterOpen && canFilter && !(searching && canSearch) && (
         <FilterSheet
           groups={filterGroups}
