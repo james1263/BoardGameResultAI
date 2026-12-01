@@ -148,23 +148,8 @@ body .gqa-tip {
 }
 .gm-v2 .gm-sheet-head .gm-sheet-extra {
   flex: none;
-  margin-left: auto;
+  
   margin-right: 8px;
-}
-.gm-v2 .gm-sheet-head .gm-sheet-filterbtn {
-  padding: 6px 12px;
-  border: 1px solid rgba(128, 128, 128, 0.5);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.gm-v2 .gm-sheet-head .gm-sheet-filterbtn.is-on {
-  border-color: var(--gm-caramel, #b8864b);
-  color: var(--gm-caramel, #b8864b);
 }
 
 /* ---------- 全螢幕閱讀（2026-11-23）：快速複習、FAQ 彈窗標題列的切換鈕與全螢幕版面 ---------- */
@@ -190,8 +175,8 @@ body .gqa-tip {
   opacity: 1;
 }
 /* 沒有 headerExtra 時，切換鈕自己靠右 */
-.gm-v2 .gm-sheet-head .gm-sheet-title-click + .gm-sheet-fullbtn,
-.gm-v2 .gm-sheet-head h3 + .gm-sheet-fullbtn {
+.gm-v2 .gm-sheet-head h3 + .gm-sheet-fullbtn,
+.gm-v2 .gm-sheet-head h3 + .gm-sheet-extra {
   margin-left: auto;
 }
 

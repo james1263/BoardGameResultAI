@@ -527,7 +527,7 @@ export default function MyNotes({
           {composer && (
             <button
               type="button"
-              className="mh-add mh-add-head"
+              className="mh-add mh-add-head" aria-label="寫心得／留言"
               aria-expanded={compose !== null}
               onClick={() =>
                 compose
@@ -541,7 +541,7 @@ export default function MyNotes({
                     })
               }
             >
-              ＋ 寫心得／留言
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
           )}
             <DesktopClose onClick={onBack ?? onClose} />
@@ -817,7 +817,7 @@ export default function MyNotes({
                   {shown.length === 0 ? (
                     <p className="mylist-empty">
                       {items.length === 0
-                        ? '還沒有紀錄。按右上角的「寫心得／留言」開始寫。'
+                        ? '還沒有紀錄。按右上角的「＋」開始寫。'
                         : '沒有符合的紀錄。'}
                     </p>
                   ) : selectMode ? (

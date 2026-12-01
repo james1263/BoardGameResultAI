@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './lib/supabase'
-import { useSession } from './lib/useSession'
+import { useSession, useSessionReady } from './lib/useSession'
 import { PROFILE_SAVED_EVENT, signInWithGoogle } from './lib/googleLogin'
 import { useAdminCheck } from './lib/useIsAdmin'
 import { useBackClose } from './lib/useBackClose'
@@ -16,12 +16,48 @@ import {
 
 type Profile = { nickname: string; public_id: string }
 
+// 上次登入的暱稱：只當畫面提示，重新整理後在確認登入前先畫出名字，不要先閃出「用 Google 登入」
+// 真正的登入狀態仍由 Supabase 判斷，確認後會覆寫或清掉
+const NICK_HINT_KEY = 'boardgame-nick-hint'
+type NickHint = { userId: string; nickname: string }
+
+function readNickHint(): NickHint | null {
+  try {
+    const raw = window.localStorage.getItem(NICK_HINT_KEY)
+    if (!raw) return null
+    const v = JSON.parse(raw) as Partial<NickHint>
+    return typeof v.userId === 'string' && typeof v.nickname === 'string'
+      ? { userId: v.userId, nickname: v.nickname }
+      : null
+  } catch {
+    return null
+  }
+}
+
+function writeNickHint(value: NickHint | null) {
+  try {
+    if (value) window.localStorage.setItem(NICK_HINT_KEY, JSON.stringify(value))
+    else window.localStorage.removeItem(NICK_HINT_KEY)
+  } catch {
+    // 瀏覽器不讓存就算了，只是會多閃一下
+  }
+}
+
 export default function PlayerPanel() {
   const session = useSession()
+  const sessionReady = useSessionReady()
   const { isAdmin, checked } = useAdminCheck()
   const userId = session?.user?.id ?? null
+  const nickHint = readNickHint()
+
+  // 確認過「真的沒登入」才清掉提示（登出也走這裡）
+  useEffect(() => {
+    if (sessionReady && !session) writeNickHint(null)
+  }, [sessionReady, session])
 
   const [profile, setProfile] = useState<Profile | null>(null)
+  // 暱稱資料是不是已經查回來（沒查回來前，null 不代表還沒設定暱稱）
+  const [profileLoaded, setProfileLoaded] = useState(false)
   const [contact, setContact] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -40,6 +76,7 @@ export default function PlayerPanel() {
     if (!userId || !checked) {
       setProfile(null)
       setContact('')
+      setProfileLoaded(false)
       return
     }
 
@@ -66,6 +103,8 @@ export default function PlayerPanel() {
 
       setProfile(found)
       setContact(contactName)
+      setProfileLoaded(true)
+      if (found) writeNickHint({ userId, nickname: found.nickname })
 
       // 第一次登入，或還沒填聯絡方式：自動跳出設定視窗（可以按「稍後再說」）
       // 讀取聯絡方式失敗時（例如資料表還沒建立）不打擾玩家
@@ -194,6 +233,7 @@ export default function PlayerPanel() {
 
     // 暱稱已經存好了，所以先更新畫面；聯絡方式失敗就留在視窗讓玩家重試
     setProfile(profileResult.data as Profile)
+    writeNickHint({ userId, nickname: (profileResult.data as Profile).nickname })
 
     if (contactResult.error) {
       setMessage('暱稱已儲存，但聯絡方式儲存失敗：' + contactResult.error.message)
@@ -206,6 +246,17 @@ export default function PlayerPanel() {
     window.dispatchEvent(new Event(PROFILE_SAVED_EVENT))
   }
 
+  // 確認登入狀態前：上次登入過就先畫名字（不能按），沒有就先不畫，避免先閃出登入按鈕
+  if (!session && !sessionReady) {
+    return nickHint ? (
+      <div className="account-menu">
+        <button className="player-chip" type="button" disabled>
+          {nickHint.nickname} ▾
+        </button>
+      </div>
+    ) : null
+  }
+
   if (!session) {
     return (
       <button className="admin-link" type="button" onClick={handleGoogleLogin}>
@@ -214,8 +265,25 @@ export default function PlayerPanel() {
     )
   }
 
-  // 還在檢查身分
-  if (!checked) return null
+  // 還在檢查身分：同一個帳號先用上次的暱稱，其餘先不畫
+  if (!checked) {
+    return nickHint && nickHint.userId === userId ? (
+      <div className="account-menu">
+        <button className="player-chip" type="button" disabled>
+          {nickHint.nickname} ▾
+        </button>
+      </div>
+    ) : null
+  }
+
+  // 暱稱還沒查回來：同一個帳號先用上次的名字，不要先閃出「設定暱稱」
+  const chipLabel = profile
+    ? profile.nickname
+    : profileLoaded
+      ? '設定暱稱'
+      : nickHint && nickHint.userId === userId
+        ? nickHint.nickname
+        : ''
 
   return (
     <>
@@ -227,7 +295,7 @@ export default function PlayerPanel() {
           aria-expanded={isMenuOpen}
           onClick={() => setIsMenuOpen((open) => !open)}
         >
-          {profile ? profile.nickname : '設定暱稱'} ▾
+          {chipLabel} ▾
         </button>
 
         {isMenuOpen && (
