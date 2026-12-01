@@ -11,6 +11,7 @@
   --ht-size: 44px;
   position: relative;
   display: flex;
+  flex-direction: row-reverse; /* 圖示靠右，由右到左：搜尋、排序、篩選、屬性、想玩、已玩、留言板、小工具 */
   flex-wrap: nowrap;
   align-items: center;
   gap: 4px 8px;
@@ -19,13 +20,15 @@
 .ht-icons,
 .ht-mine {
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: 2px;
 }
 
-/* 留言板、小工具緊接在 ♡ ✓ 右邊 */
+/* 留言板、小工具接在 ♡ ✓ 左邊（整排靠右，右到左排列） */
 .ht-right {
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: 2px;
   margin-left: 0;
@@ -90,12 +93,12 @@
   text-align: center;
 }
 
-/* 搜尋框：蓋在搜尋圖示右邊，暫時遮住其他按鈕 */
+/* 搜尋框：蓋在搜尋圖示左邊（搜尋圖示在最右），暫時遮住其他按鈕 */
 .ht-search {
   position: absolute;
   top: 0;
-  right: 0;
-  left: var(--ht-size);
+  right: var(--ht-size);
+  left: 0;
   z-index: 2;
   display: flex;
   align-items: center;
