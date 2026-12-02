@@ -58,6 +58,9 @@
   box-sizing: border-box;
   background: rgba(0, 0, 0, 0.5);
 }
+.gt-backdrop.gt-root.gt-backdrop-full {
+  padding: 0;
+}
 .gt-root.gt-root .gt-sheet {
   position: relative;
   display: flex;
@@ -75,7 +78,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: #2f5d3a;
   color: #ffffff;
 }
@@ -83,13 +86,13 @@
   flex: 1;
   padding-left: 4px;
   text-align: left;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
   color: #ffffff;
 }
 .gt-root.gt-root .gt-back,
 .gt-root.gt-root .gt-close {
-  min-width: 72px;
+  min-width: 56px;
   padding: 6px 8px;
   border: 0;
   border-radius: 8px;

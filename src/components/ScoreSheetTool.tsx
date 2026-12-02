@@ -569,6 +569,9 @@ export function PlayView({
   const [confirmReset, setConfirmReset] = useState(false)
   const fresh = useRef(true)
   const resetTimer = useRef<number | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const refocus = useRef(false)
+  const [typing, setTyping] = useState(false)
   const [, setTick] = useState(0)
 
   // 資源計數器的數字一變，連動的計分列就重新算
@@ -608,8 +611,13 @@ export function PlayView({
   )
 
   useEffect(() => {
+    const wantFocus = refocus.current
+    refocus.current = false
     if (!active || tab !== 'input') return
-    document.querySelector('[data-ss-active="1"]')?.scrollIntoView({ block: 'nearest' })
+    const el = rootRef.current?.querySelector('[data-ss-active="1"]')
+    el?.scrollIntoView({ block: 'nearest' })
+    // 在輸入框按 Enter（手機鍵盤的「下一個」）：移到下一格並直接開始輸入
+    if (wantFocus) el?.querySelector<HTMLInputElement>('input.ss-val')?.focus()
   }, [sel, tab, active])
 
   // 連動的列：資源還在 → 用資源換算的數字（不能手動改）；資源不在 → 手動輸入
@@ -658,13 +666,6 @@ export function PlayView({
     const base = fresh.current ? 0 : (valueOf(sel.p, row.id) ?? 0)
     fresh.current = false
     setVal(sel.p, row.id, Math.floor(base / 10))
-  }
-
-  function clearCell() {
-    const row = rows[sel.i]
-    if (!row || isLive(row, sel.p)) return
-    fresh.current = false
-    setVal(sel.p, row.id, 0)
   }
 
   function next() {
@@ -753,7 +754,7 @@ export function PlayView({
   const currentName = names[sel.p] ?? ''
 
   return (
-    <div className="ss-root">
+    <div className="ss-root" ref={rootRef}>
       <div className="ss-bar">
         <span className="ss-bar-title">{tpl.title}</span>
         {!isRes && (
@@ -819,7 +820,11 @@ export function PlayView({
             </span>
           </div>
 
-          <div className="ss-scroll ss-play-scroll">
+          <div
+            className={`ss-scroll ss-play-scroll${typing ? ' ss-typing' : ''}`}
+            onFocus={(event) => setTyping(event.target instanceof HTMLInputElement)}
+            onBlur={() => setTyping(false)}
+          >
             <ul className="ss-rows">
               {rows.map((row, i) => {
                 const v = valueOf(sel.p, row.id)
@@ -858,7 +863,39 @@ export function PlayView({
                         −
                       </button>
                     )}
-                    <span className={`ss-val${isLive(row, sel.p) ? ' ss-live' : ''}`}>{v === undefined ? '–' : v}</span>
+                    {isLive(row, sel.p) ? (
+                      <span className="ss-val ss-live">{v === undefined ? '–' : v}</span>
+                    ) : (
+                      <input
+                        className="ss-val"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        enterKeyHint="next"
+                        placeholder="–"
+                        aria-label={`${row.name}數量`}
+                        value={v === undefined ? '' : String(v)}
+                        onFocus={(event) => {
+                          goto(sel.p, i)
+                          event.currentTarget.select()
+                        }}
+                        onChange={(event) => {
+                          const digits = event.target.value.replace(/\D/g, '')
+                          setVal(sel.p, row.id, digits === '' ? 0 : Math.min(MAX_VALUE, parseInt(digits, 10)))
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Enter') return
+                          event.preventDefault()
+                          const last = sel.i === rows.length - 1 && sel.p === np - 1
+                          if (last && isRes) {
+                            event.currentTarget.blur()
+                            return
+                          }
+                          refocus.current = true
+                          next()
+                        }}
+                      />
+                    )}
                     {row.kind === 'count' && (
                       <button
                         type="button"
@@ -883,38 +920,6 @@ export function PlayView({
             </button>
           </div>
 
-          <div className="ss-keypad" onMouseDown={noFocus}>
-            {[7, 8, 9].map((d) => (
-              <button key={d} type="button" onClick={() => press(d)}>
-                {d}
-              </button>
-            ))}
-            <button type="button" className="ss-key-side ss-key-prev" onClick={prev}>
-              上一格
-            </button>
-            {[4, 5, 6].map((d) => (
-              <button key={d} type="button" onClick={() => press(d)}>
-                {d}
-              </button>
-            ))}
-            {[1, 2, 3].map((d) => (
-              <button key={d} type="button" onClick={() => press(d)}>
-                {d}
-              </button>
-            ))}
-            <button type="button" className="ss-key-side" aria-label="退格" onClick={backspace}>
-              ⌫
-            </button>
-            <button type="button" onClick={() => press(0)}>
-              0
-            </button>
-            <button type="button" className="ss-key-side" onClick={clearCell}>
-              清除
-            </button>
-            <button type="button" className="ss-key-next" onClick={next}>
-              下一格
-            </button>
-          </div>
         </>
       ) : (
         <div className="ss-scroll">

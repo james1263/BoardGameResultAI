@@ -30,7 +30,7 @@ export default function PlayersSetup({
             )}
           </select>
         </span>
-        <HelpNote text="名字可以改，之後加入的工具都沿用這份名單。" />
+        <HelpNote text="名字只用在這次，關掉就不保留，也不會存進歷史工具。" />
       </div>
 
       <div className="gt-names">

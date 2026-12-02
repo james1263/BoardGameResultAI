@@ -3,3 +3,4 @@
 .gt-root.gt-root .th-head .ss-link { margin-left: auto; }
 .gt-root.gt-root .ss-savebox { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .gt-root.gt-root .ss-savebox .ss-section { margin: 0; }
+.gt-root.gt-root .th-title { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }

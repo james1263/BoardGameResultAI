@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { askConfirm } from '../lib/askConfirm'
+import { useBackClose } from '../lib/useBackClose'
+import { WS_INFO, type WsKind } from '../lib/toolWorkspace'
 import {
   checkVip,
   deleteTemplate,
@@ -22,24 +24,34 @@ function groupKey(t: SheetTemplate): string {
 }
 
 export default function ToolHistory({
+  kind,
   onApply,
   onClose,
 }: {
+  // 只顯示目前這種工具的歷史（資源計數器只看資源計數器，計分表只看計分表）
+  kind: WsKind
   onApply: (tpl: SheetTemplate) => void
   onClose: () => void
 }) {
   const [list, setList] = useState<SheetTemplate[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'novip'>('loading')
   const alive = useRef(true)
+  const supported = kind === 'resource' || kind === 'score'
+  // 手機返回鍵只關歷史工具，回到上一個設定階段
+  useBackClose(onClose, true)
 
   const refresh = useCallback(async () => {
+    if (!supported) {
+      setStatus('ready')
+      return
+    }
     const vip = await checkVip()
     if (!alive.current) return
     if (!vip) {
       setStatus('novip')
       return
     }
-    const res = await loadTemplates()
+    const res = await loadTemplates(kind === 'resource' ? 'resource' : 'score')
     if (!alive.current) return
     if (res === null) {
       setStatus('error')
@@ -47,7 +59,7 @@ export default function ToolHistory({
     }
     setList(res)
     setStatus('ready')
-  }, [])
+  }, [supported, kind])
 
   useEffect(() => {
     alive.current = true
@@ -89,7 +101,13 @@ export default function ToolHistory({
   return (
     <div className="tw-setup th-root">
       <div className="th-head">
-        <b>🕘 歷史工具</b>
+        <b className="th-title">
+          <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          {WS_INFO[kind].name}・歷史工具
+        </b>
         <span className="gt-hint">自訂名稱 {customUsed}/{MAX_CUSTOM}</span>
         <button type="button" className="ss-link" onClick={onClose}>
           ‹ 回到工作畫面
@@ -106,7 +124,10 @@ export default function ToolHistory({
           </button>
         </p>
       )}
-      {status === 'ready' && list.length === 0 && (
+      {status === 'ready' && !supported && (
+        <p className="gt-hint">「{WS_INFO[kind].name}」的歷史工具還沒開放，之後會加入。</p>
+      )}
+      {status === 'ready' && supported && list.length === 0 && (
         <p className="gt-hint">還沒有儲存過的工具。設定工具按「下一步」時，可以選擇儲存。</p>
       )}
 

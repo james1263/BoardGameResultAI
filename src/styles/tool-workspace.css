@@ -137,6 +137,12 @@
   height: min(86vh, 700px);
   max-height: none;
 }
+.gt-root.gt-root .gt-sheet.tw-sheet.tw-full {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+}
 .gt-root.gt-root .gt-body.tw-body {
   display: flex;
   flex-direction: column;

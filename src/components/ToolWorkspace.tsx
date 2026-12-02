@@ -159,9 +159,13 @@ export function DiceSetup({ onNext }: { onNext: (cfg: DiceConfig) => void }) {
 export default function ToolWorkspace({
   initialKind,
   onExitToGrid,
+  full = false,
+  onToggleFull,
 }: {
   initialKind: WsKind
   onExitToGrid: () => void
+  full?: boolean
+  onToggleFull?: () => void
 }) {
   const [tools, setTools] = useState<Tool[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -335,7 +339,7 @@ export default function ToolWorkspace({
       return (
         <div className="tw-setup-body">
           <HelpNote
-            text={kind === 'ladder' ? '爬梯子用這份玩家名單。' : '先設定玩家，之後加入的工具都沿用這份名單。'}
+            text={kind === 'ladder' ? '爬梯子用這份玩家名單。' : '先設定玩家（人數與名字只用在這次，不會儲存），之後加入的工具都沿用這份名單。'}
           />
           <PlayersSetup names={players} onChange={setPlayers} />
           <div className="gt-actions">
@@ -416,6 +420,20 @@ export default function ToolWorkspace({
               <ToolPlusIcon />
             </button>
           )}
+          {onToggleFull && (
+            <button
+              type="button"
+              className="gt-plus"
+              aria-label={full ? '縮小視窗' : '全螢幕'}
+              aria-pressed={full}
+              title={full ? '縮小視窗' : '全螢幕'}
+              onClick={onToggleFull}
+            >
+              <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+              </svg>
+            </button>
+          )}
           <button
             type="button"
             className="gt-close"
@@ -436,7 +454,13 @@ export default function ToolWorkspace({
               ))}
             </div>
           )}
-          {historyOpen && <ToolHistory onApply={applyHistory} onClose={() => setHistoryOpen(false)} />}
+          {historyOpen && (
+            <ToolHistory
+              kind={(setup ? kind : activeTool?.kind) ?? kind}
+              onApply={applyHistory}
+              onClose={() => setHistoryOpen(false)}
+            />
+          )}
           {setup && (
             <HelpScope api={helpApi}>
               <div className="tw-setup" style={historyOpen ? { display: 'none' } : undefined}>

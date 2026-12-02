@@ -24,6 +24,10 @@
   min-height: 160px;
   padding-bottom: 8px;
 }
+/* 手機內建數字鍵盤打開時，多留空間讓正在輸入的那列能捲到鍵盤上方 */
+.gt-root.gt-root .ss-play-scroll.ss-typing {
+  padding-bottom: 45vh;
+}
 
 /* 上方列 */
 .gt-root.gt-root .ss-bar {
@@ -262,17 +266,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 64px;
-  padding: 4px 10px;
+  min-width: 56px;
+  padding: 3px 8px;
   border: 1px solid #b9c0a6;
   border-radius: 10px;
   background: #ffffff;
   color: #26331f;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
 }
 .gt-root.gt-root .ss-chip b {
-  font-size: 16px;
+  font-size: 14px;
   color: #2f5d3a;
 }
 .gt-root.gt-root .ss-chip.on {
@@ -297,7 +301,7 @@
   align-items: center;
   gap: 6px;
   color: #26331f;
-  font-size: 13px;
+  font-size: 12px;
 }
 .gt-root.gt-root .ss-count b {
   min-width: 14px;
@@ -313,9 +317,9 @@
 .gt-root.gt-root .ss-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  padding: 6px 8px;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 4px 6px;
   border: 2px solid transparent;
   border-radius: 12px;
   background: #ffffff;
@@ -327,9 +331,9 @@
 }
 .gt-root.gt-root .ss-ico {
   flex: none;
-  width: 30px;
+  width: 24px;
   text-align: center;
-  font-size: 24px;
+  font-size: 18px;
 }
 .gt-root.gt-root .ss-name {
   flex: 1;
@@ -338,12 +342,12 @@
   flex-direction: column;
   overflow-wrap: anywhere;
   color: #26331f;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 .gt-root.gt-root .ss-name small {
   color: #6b7560;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
 }
 .gt-root.gt-root .ss-name small.neg {
@@ -351,27 +355,43 @@
 }
 .gt-root.gt-root .ss-step {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border: 1px solid #2f5d3a;
   border-radius: 50%;
   background: #ffffff;
   color: #2f5d3a;
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
 }
 .gt-root.gt-root .ss-val {
   flex: none;
+  box-sizing: border-box;
+  width: 56px;
   min-width: 44px;
-  padding: 4px 6px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
   border-radius: 8px;
   background: #f4f1e6;
   color: #26331f;
-  font-size: 20px;
+  font: inherit;
+  font-size: 16px;
   font-weight: 800;
   text-align: center;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.gt-root.gt-root span.ss-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gt-root.gt-root input.ss-val:focus {
+  outline: 2px solid #2f5d3a;
+  outline-offset: 0;
 }
 .gt-root.gt-root .ss-row.on .ss-val {
   background: #2f5d3a;
@@ -379,9 +399,9 @@
 }
 .gt-root.gt-root .ss-sub {
   flex: none;
-  min-width: 36px;
+  min-width: 32px;
   color: #2f5d3a;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   text-align: right;
 }
@@ -389,51 +409,6 @@
   margin-top: 6px;
   color: #9a3b2a;
   font-size: 13px;
-}
-
-/* 自訂數字鍵盤（固定在底部，不叫出系統鍵盤） */
-.gt-root.gt-root .ss-keypad {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(4, 46px);
-  gap: 6px;
-  padding: 8px 10px 10px;
-  border-top: 1px solid #cfd6bd;
-  background: #e9efd9;
-}
-.gt-root.gt-root .ss-keypad button {
-  border: 0;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #26331f;
-  font-size: 22px;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.gt-root.gt-root .ss-keypad button:active {
-  background: #cfe3b8;
-}
-.gt-root.gt-root .ss-keypad .ss-key-side {
-  background: #d9dec9;
-  font-size: 15px;
-}
-.gt-root.gt-root .ss-keypad .ss-key-prev {
-  grid-column: 4;
-  grid-row: 1;
-}
-.gt-root.gt-root .ss-keypad .ss-key-next {
-  grid-column: 4;
-  grid-row: 2 / 5;
-  background: #2f5d3a;
-  color: #ffffff;
-  font-size: 18px;
-}
-.gt-root.gt-root .ss-keypad .ss-key-next:active {
-  background: #244a2d;
 }
 
 /* 總分 */
@@ -609,19 +584,9 @@
   background: #3b7a49;
   color: #ffffff;
 }
+:root[data-theme="dark"] .gt-root.gt-root input.ss-val:focus { outline-color: #6fa57c; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-sub { color: #9fd0a8; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-reset { color: #ff9a86; }
-:root[data-theme="dark"] .gt-root.gt-root .ss-keypad {
-  border-top-color: #3f5143;
-  background: #263229;
-}
-:root[data-theme="dark"] .gt-root.gt-root .ss-keypad button {
-  background: #2a372d;
-  color: #e8efe0;
-}
-:root[data-theme="dark"] .gt-root.gt-root .ss-keypad button:active { background: #3f5a45; }
-:root[data-theme="dark"] .gt-root.gt-root .ss-keypad .ss-key-side { background: #34463a; }
-:root[data-theme="dark"] .gt-root.gt-root .ss-keypad .ss-key-next { background: #3b7a49; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-rank-head { color: #e8efe0; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-rank-total { color: #9fd0a8; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-detail {

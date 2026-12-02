@@ -440,10 +440,14 @@ export default function GameTools({
   onOpenPicker: () => void
 }) {
   useBackClose(onClose, view !== null)
+  const [full, setFull] = useState(false)
 
-  // 關掉小工具視窗就清掉資源數量（只放記憶體）
+  // 關掉小工具視窗就清掉資源數量（只放記憶體），全螢幕也一起收回
   useEffect(() => {
-    if (view === null) clearResourceSnapshot()
+    if (view === null) {
+      clearResourceSnapshot()
+      setFull(false)
+    }
   }, [view])
 
   if (view === null) return null
@@ -463,9 +467,9 @@ export default function GameTools({
   }
 
   return (
-    <div className="gt-root gt-backdrop" onClick={onClose}>
+    <div className={`gt-root gt-backdrop${full && kind !== null ? ' gt-backdrop-full' : ''}`} onClick={onClose}>
       <div
-        className={kind === null ? 'gt-sheet' : 'gt-sheet tw-sheet'}
+        className={kind === null ? 'gt-sheet' : `gt-sheet tw-sheet${full ? ' tw-full' : ''}`}
         role="dialog"
         aria-label="小工具"
         onClick={(event) => event.stopPropagation()}
@@ -485,7 +489,13 @@ export default function GameTools({
             </div>
           </>
         ) : (
-          <ToolWorkspace key={view} initialKind={kind} onExitToGrid={() => onViewChange('grid')} />
+          <ToolWorkspace
+            key={view}
+            initialKind={kind}
+            onExitToGrid={() => onViewChange('grid')}
+            full={full}
+            onToggleFull={() => setFull((v) => !v)}
+          />
         )}
       </div>
     </div>
