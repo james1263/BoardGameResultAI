@@ -488,9 +488,10 @@ export default function ToolWorkspace({
       return (
         <TimerSetup
           key="timer"
+          askSave
           nextLabel={nextLabel}
           onPrev={goPrev}
-          onNext={(cfg) => finish({ kind, tpl: null, dice: null, timer: cfg })}
+          onNext={(cfg, savedId) => finish({ kind, tpl: null, dice: null, timer: cfg, saved: Boolean(savedId) })}
         />
       )
     }

@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { checkVip, saveWithGame } from '../lib/scoreSheet'
 import { DEFAULT_TIMER, type TimerConfig, type TimerMode } from '../lib/toolWorkspace'
 import '../styles/timer-tool.css'
 
 // 倒數計時器設定頁（單機版）：選模式、填秒數，按「下一步」進工作畫面
+// askSave＝按「下一步」後，VIP 會被問要不要儲存（可輸入名稱與自訂遊戲名稱、可分享），和骰子一樣
 
 const MODES: { id: TimerMode; label: string }[] = [
   { id: 'single', label: '單次倒數' },
@@ -21,13 +23,16 @@ const HINTS: Record<TimerMode, string> = {
 export default function TimerSetup({
   initial,
   nextLabel,
+  askSave = false,
   onPrev,
   onNext,
 }: {
   initial?: TimerConfig | null
   nextLabel: string
+  askSave?: boolean
   onPrev: () => void
-  onNext: (cfg: TimerConfig) => void
+  // savedId：這次有儲存就是範本 id，沒儲存是 null
+  onNext: (cfg: TimerConfig, savedId?: string | null) => void
 }) {
   const base = initial ?? DEFAULT_TIMER
   const [mode, setMode] = useState<TimerMode>(base.mode)
@@ -38,6 +43,24 @@ export default function TimerSetup({
   const [byoSec, setByoSec] = useState(String(base.byoSec))
   const [periods, setPeriods] = useState(String(base.periods))
   const [error, setError] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [pending, setPending] = useState<TimerConfig | null>(null)
+  const [isVip, setIsVip] = useState(false)
+  const [title, setTitle] = useState('')
+  const [customName, setCustomName] = useState('')
+  const [shareIt, setShareIt] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!askSave) return
+    let alive = true
+    void checkVip().then((v) => {
+      if (alive) setIsVip(v)
+    })
+    return () => {
+      alive = false
+    }
+  }, [askSave])
 
   function next() {
     const sm = Number(singleMin)
@@ -60,21 +83,58 @@ export default function TimerSetup({
       if (!Number.isInteger(pe) || pe < 0 || pe > 10) return setError('讀秒次數請填 0～10。')
     }
     setError('')
-    onNext({
+    const cfg: TimerConfig = {
       mode,
       singleSec: Number.isInteger(sm) && Number.isInteger(ss) ? sm * 60 + ss : base.singleSec,
       turnSec: Number.isInteger(t) ? t : base.turnSec,
       poolSec: Number.isInteger(pm) ? pm * 60 : base.poolSec,
       byoSec: Number.isInteger(b) ? b : base.byoSec,
       periods: Number.isInteger(pe) ? pe : base.periods,
+    }
+    if (askSave && isVip) {
+      setPending(cfg)
+      setAsking(true)
+      return
+    }
+    onNext(cfg, null)
+  }
+
+  async function persist() {
+    if (!pending) return
+    setBusy(true)
+    setError('')
+    const res = await saveWithGame({
+      tpl: {
+        id: null,
+        title: title.trim() || '倒數計時',
+        customName: customName.trim().slice(0, 40) || null,
+        bggName: null,
+        isOfficial: false,
+        isShared: shareIt,
+        mine: true,
+        rows: [],
+        timerConfig: pending,
+        tool: 'timer',
+      },
+      gameBgg: null,
+      gameName: '',
+      all: [],
+      askBind: false,
+      askShare: false,
     })
+    setBusy(false)
+    if (!res.tpl) {
+      setError(res.message || '儲存失敗，請稍後再試。')
+      return
+    }
+    onNext(pending, res.tpl.id)
   }
 
   return (
     <div className="tt-root tt-setup">
       <div className="tt-modes">
         {MODES.map((m) => (
-          <button key={m.id} type="button" className={mode === m.id ? 'on' : ''} onClick={() => setMode(m.id)}>
+          <button key={m.id} type="button" className={mode === m.id ? 'on' : ''} disabled={asking} onClick={() => setMode(m.id)}>
             {m.label}
           </button>
         ))}
@@ -120,13 +180,48 @@ export default function TimerSetup({
 
       {error && <p className="tt-error">{error}</p>}
 
+      {asking && pending && (
+        <div className="ss-savebox">
+          <p className="ss-section">要儲存這個計時器嗎？</p>
+          <p className="gt-hint">儲存後，下次在小工具右上角的時鐘可以快速帶入（自訂名稱最多 5 份）。</p>
+          <input
+            className="gt-input"
+            value={title}
+            maxLength={40}
+            placeholder="名稱（例：每回合 60 秒）"
+            aria-label="名稱"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <input
+            className="gt-input"
+            value={customName}
+            maxLength={40}
+            placeholder="遊戲名稱（選填）"
+            aria-label="遊戲名稱"
+            onChange={(e) => setCustomName(e.target.value)}
+          />
+          <label className="ss-share">
+            <input type="checkbox" checked={shareIt} onChange={(e) => setShareIt(e.target.checked)} />
+            分享給其他 VIP（不顯示你的名字）
+          </label>
+          <button type="button" className="gt-primary" disabled={busy} onClick={() => void persist()}>
+            {busy ? '儲存中…' : `儲存並${nextLabel}`}
+          </button>
+          <button type="button" className="gt-secondary" disabled={busy} onClick={() => onNext(pending, null)}>
+            不儲存，{nextLabel}
+          </button>
+        </div>
+      )}
+
       <div className="tw-navbar">
-        <button type="button" className="gt-secondary" onClick={onPrev}>
+        <button type="button" className="gt-secondary" disabled={busy} onClick={() => (asking ? setAsking(false) : onPrev())}>
           ‹ 上一步
         </button>
-        <button type="button" className="gt-primary" onClick={next}>
-          {nextLabel}
-        </button>
+        {!asking && (
+          <button type="button" className="gt-primary" onClick={next}>
+            {nextLabel}
+          </button>
+        )}
       </div>
     </div>
   )
