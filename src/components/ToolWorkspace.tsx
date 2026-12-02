@@ -238,6 +238,21 @@ export default function ToolWorkspace({
     setHadPlayersPage(false)
     setForcePlayers(false)
     setPlayersConfirmed(true)
+    if (k === 'timer') {
+      const cfg = tpl.timerConfig
+      if (!cfg) return
+      // 工作畫面已有計時器就換成這份設定，否則新增一個
+      const existingTimer = tools.find((t) => t.kind === 'timer')
+      if (existingTimer) {
+        setTools((cur) => cur.map((t) => (t.id === existingTimer.id ? { ...t, timer: cfg, saved: true } : t)))
+        setActiveId(existingTimer.id)
+        return
+      }
+      const timerId = newToolId()
+      setTools((cur) => [...cur, { id: timerId, kind: 'timer', tpl: null, dice: null, timer: cfg, saved: true }])
+      setActiveId(timerId)
+      return
+    }
     const existing = tools.find((t) => t.kind === k)
     if (existing) {
       setTools((cur) => cur.map((t) => (t.id === existing.id ? { ...t, tpl } : t)))
@@ -286,7 +301,11 @@ export default function ToolWorkspace({
   // 還沒儲存的工具（VIP 才問）：問要不要先儲存；回傳 false＝使用者決定先不移除／不離開
   async function offerSave(target: Tool): Promise<boolean> {
     const unsaved =
-      target.kind === 'dice' ? Boolean(target.dice) && !target.saved : (target.kind === 'resource' || target.kind === 'score') && target.tpl !== null && target.tpl.id === null
+      target.kind === 'dice'
+        ? Boolean(target.dice) && !target.saved
+        : target.kind === 'timer'
+          ? Boolean(target.timer) && !target.saved
+          : (target.kind === 'resource' || target.kind === 'score') && target.tpl !== null && target.tpl.id === null
     if (!unsaved || !(await checkVip())) return true
     const yes = await askConfirm(`「${WS_INFO[target.kind].name}」還沒有儲存。要先儲存嗎？之後可以從右上角的時鐘快速帶入。`, {
       confirmText: '儲存',
@@ -306,7 +325,19 @@ export default function ToolWorkspace({
             diceRows: groupsOfConfig(target.dice).map(groupToDiceRow),
             tool: 'dice',
           }
-        : target.tpl
+        : target.kind === 'timer' && target.timer
+          ? {
+              id: null,
+              title: '倒數計時',
+              bggName: null,
+              isOfficial: false,
+              isShared: false,
+              mine: true,
+              rows: [],
+              timerConfig: target.timer,
+              tool: 'timer',
+            }
+          : target.tpl
     if (!tpl) return true
     const res = await saveWithGame({ tpl, gameBgg: null, gameName: '', all: [], askBind: false, askShare: false })
     const savedTpl = res.tpl
@@ -403,7 +434,7 @@ export default function ToolWorkspace({
   // 歷史工具（時鐘）：設定時只在「選表單」那一頁出現
   const showHistory =
     !setup ||
-    (!needsPlayersPage && (kind === 'dice' || ((kind === 'resource' || kind === 'score') && formStage === '選表單')))
+    (!needsPlayersPage && (kind === 'dice' || kind === 'timer' || ((kind === 'resource' || kind === 'score') && formStage === '選表單')))
   const hasPlayerTool = tools.some((t) => WS_INFO[t.kind].needsPlayers)
   // 連續設定時，最後一頁顯示「開始」
   const nextLabel = queue.length === 1 && batchTools > 1 ? '開始' : '下一步'

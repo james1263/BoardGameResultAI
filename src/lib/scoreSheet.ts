@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { askConfirm } from './askConfirm'
+import type { TimerConfig, TimerMode } from './toolWorkspace'
 
 // 範本（資料表 score_templates，只走函式）。同一張表放兩種工具的範本：
 // resource＝資源計數器（count 計數、hold 持有）；score＝計分表（score 只算分）。
@@ -8,8 +9,8 @@ import { askConfirm } from './askConfirm'
 
 export type ToolKind = 'resource' | 'score'
 export type RowKind = 'count' | 'hold' | 'score'
-// 歷史工具有三種：資源計數器、計分表、骰子（骰子的資料格式不同，存在 diceRows）
-export type HistoryKind = ToolKind | 'dice'
+// 歷史工具有四種：資源計數器、計分表、骰子（資料存在 diceRows）、倒數計時器（資料存在 timerConfig）
+export type HistoryKind = ToolKind | 'dice' | 'timer'
 export type DiceRow = { name: string; icon: string; count: number; faces: Array<{ label: string; qty: number }> }
 
 export type SheetRow = {
@@ -35,6 +36,8 @@ export type SheetTemplate = {
   rows: SheetRow[]
   // 骰子範本（tool = dice）的資料；其他工具是 undefined
   diceRows?: DiceRow[]
+  // 倒數計時器範本（tool = timer）的設定；其他工具是 undefined
+  timerConfig?: TimerConfig
   tool?: HistoryKind
   // 使用統計與「臨時專屬工具」標記（由 get_score_template_stats 補上；舊資料沒有就是 undefined）
   useCount?: number
@@ -55,7 +58,7 @@ export function toolOf(t: { tool?: string | null }): ToolKind {
 }
 
 export function historyKindOf(t: { tool?: string | null }): HistoryKind {
-  return t.tool === 'dice' ? 'dice' : toolOf(t)
+  return t.tool === 'dice' ? 'dice' : t.tool === 'timer' ? 'timer' : toolOf(t)
 }
 
 export function parseDiceRows(raw: unknown): DiceRow[] {
@@ -83,6 +86,27 @@ export function parseDiceRows(raw: unknown): DiceRow[] {
     })
   }
   return out.slice(0, 8)
+}
+
+const TIMER_MODES: TimerMode[] = ['single', 'turn', 'pool', 'pool_byoyomi']
+
+// 計時器存在 rows 的第 1 個元素；讀不懂（模式不對）回傳 null，數字超出範圍就夾回範圍內
+export function parseTimerConfig(raw: unknown): TimerConfig | null {
+  const first = Array.isArray(raw) ? raw[0] : raw
+  if (typeof first !== 'object' || first === null) return null
+  const r = first as Record<string, unknown>
+  const mode = TIMER_MODES.find((m) => m === r.mode)
+  if (!mode) return null
+  const clamp = (v: unknown, lo: number, hi: number, d: number): number =>
+    Math.max(lo, Math.min(hi, Math.round(num(v, d))))
+  return {
+    mode,
+    singleSec: clamp(r.singleSec, 1, 10800, 180),
+    turnSec: clamp(r.turnSec, 5, 3600, 60),
+    poolSec: clamp(r.poolSec, 60, 14400, 1200),
+    byoSec: clamp(r.byoSec, 5, 300, 30),
+    periods: clamp(r.periods, 0, 10, 3),
+  }
 }
 
 export const MAX_ROWS = 30
@@ -340,10 +364,11 @@ export async function loadTemplates(tool?: HistoryKind): Promise<SheetTemplate[]
   const { data, error } = await supabase.rpc('get_score_templates')
   if (error) return null
   const stats = await loadStats()
-  // 骰子範本（tool = dice）資料格式不同：只有指定 tool = 'dice' 才回傳；沒指定或指定其他工具一律不含骰子
+  // 骰子與計時器範本資料格式不同：只有指定 tool = 'dice' 或 'timer' 才回傳；沒指定或指定其他工具一律不含這兩種
   const all = ((data ?? []) as TemplateRpc[]).map((t): SheetTemplate => {
     const st = stats.get(t.out_id)
     const isDice = t.out_tool === 'dice'
+    const isTimer = t.out_tool === 'timer'
     return {
       id: t.out_id,
       title: t.out_title,
@@ -352,9 +377,10 @@ export async function loadTemplates(tool?: HistoryKind): Promise<SheetTemplate[]
       isOfficial: t.out_is_official,
       isShared: t.out_is_shared,
       mine: t.out_mine,
-      rows: isDice ? [] : parseRows(t.out_rows),
+      rows: isDice || isTimer ? [] : parseRows(t.out_rows),
       diceRows: isDice ? parseDiceRows(t.out_rows) : undefined,
-      tool: isDice ? 'dice' : t.out_tool === 'resource' ? 'resource' : 'score',
+      timerConfig: isTimer ? (parseTimerConfig(t.out_rows) ?? undefined) : undefined,
+      tool: isDice ? 'dice' : isTimer ? 'timer' : t.out_tool === 'resource' ? 'resource' : 'score',
       useCount: st?.out_use_count ?? 0,
       lastUsedAt: st?.out_last_used_at ?? null,
       createdAt: st?.out_created_at ?? null,
@@ -362,7 +388,8 @@ export async function loadTemplates(tool?: HistoryKind): Promise<SheetTemplate[]
     }
   })
   if (tool === 'dice') return all.filter((t) => t.tool === 'dice')
-  const sheets = all.filter((t) => t.tool !== 'dice')
+  if (tool === 'timer') return all.filter((t) => t.tool === 'timer')
+  const sheets = all.filter((t) => t.tool !== 'dice' && t.tool !== 'timer')
   return tool ? sheets.filter((t) => toolOf(t) === tool) : sheets
 }
 
@@ -430,7 +457,7 @@ export async function saveTemplate(
     p_id: t.id,
     p_title: t.title,
     p_bgg_name: t.bggName,
-    p_rows: t.tool === 'dice' ? (t.diceRows ?? []) : t.rows,
+    p_rows: t.tool === 'dice' ? (t.diceRows ?? []) : t.tool === 'timer' ? (t.timerConfig ? [t.timerConfig] : []) : t.rows,
     p_shared: t.isShared,
     p_official: t.isOfficial,
     p_tool: historyKindOf(t),

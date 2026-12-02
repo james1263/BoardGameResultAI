@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { askConfirm } from '../lib/askConfirm'
 import { useBackClose } from '../lib/useBackClose'
-import { WS_INFO, type WsKind } from '../lib/toolWorkspace'
+import { WS_INFO, type TimerConfig, type WsKind } from '../lib/toolWorkspace'
 import {
   checkVip,
   deleteTemplate,
   historyKindOf,
   loadTemplates,
+  saveTemplate,
   sortByPopularity,
   TOOL_INFO,
   useTemplateOnce,
@@ -14,6 +15,7 @@ import {
 } from '../lib/scoreSheet'
 import { SheetEditor } from './ScoreSheetTool'
 import { DiceSetup, diceRowToGroup, type DiceSeed } from './DiceSetup'
+import TimerSetup from './TimerSetup'
 import '../styles/tool-history.css'
 
 // 歷史工具：小工具右上角時鐘打開。依遊戲分類，自己的排前面，同一款也看得到別人分享的。
@@ -30,6 +32,15 @@ function matches(t: SheetTemplate, q: string): boolean {
   const n = q.trim().toLowerCase()
   if (!n) return true
   return [t.title, t.customName ?? '', t.bggName ?? ''].some((x) => x.toLowerCase().includes(n))
+}
+
+function timerSummary(c: TimerConfig | undefined): string {
+  if (!c) return '設定讀不到'
+  const min = (sec: number) => `${Math.round((sec / 60) * 10) / 10} 分`
+  if (c.mode === 'single') return `單次 ${c.singleSec >= 60 ? min(c.singleSec) : `${c.singleSec} 秒`}`
+  if (c.mode === 'turn') return `每回合 ${c.turnSec} 秒`
+  if (c.mode === 'pool') return `每人 ${min(c.poolSec)}`
+  return `每人 ${min(c.poolSec)}＋讀秒 ${c.byoSec} 秒×${c.periods}`
 }
 
 function diceName(r: { name: string; faces: Array<{ label: string; qty: number }> }): string {
@@ -54,7 +65,7 @@ export default function ToolHistory({
   const [editing, setEditing] = useState<SheetTemplate | null>(null)
   const [pick, setPick] = useState<{ tpl: SheetTemplate; on: boolean[] } | null>(null)
   const alive = useRef(true)
-  const supported = kind === 'resource' || kind === 'score' || kind === 'dice'
+  const supported = kind === 'resource' || kind === 'score' || kind === 'dice' || kind === 'timer'
   // 手機返回鍵只關歷史工具，回到上一個設定階段
   useBackClose(onClose, true)
 
@@ -69,7 +80,7 @@ export default function ToolHistory({
       setStatus('novip')
       return
     }
-    const res = await loadTemplates(kind === 'dice' ? 'dice' : kind === 'resource' ? 'resource' : 'score')
+    const res = await loadTemplates(kind === 'dice' || kind === 'timer' || kind === 'resource' ? kind : 'score')
     if (!alive.current) return
     if (res === null) {
       setStatus('error')
@@ -100,6 +111,7 @@ export default function ToolHistory({
   }
 
   function apply(t: SheetTemplate) {
+    if (t.tool === 'timer' && !t.timerConfig) return
     if (t.tool === 'dice') {
       setPick({ tpl: t, on: (t.diceRows ?? []).map(() => true) })
       return
@@ -116,6 +128,18 @@ export default function ToolHistory({
     const tpl = { ...pick.tpl, diceRows: rows }
     setPick(null)
     onApply(tpl)
+  }
+
+  // 編輯計時器：只改設定，標題、遊戲、分享狀態維持原樣
+  async function saveTimerEdit(cfg: TimerConfig) {
+    if (!editing) return
+    const res = await saveTemplate({ ...editing, timerConfig: cfg })
+    if (!res.id) {
+      await askConfirm(res.message || '儲存失敗。', { confirmText: '好', cancelText: '關閉' })
+      return
+    }
+    setEditing(null)
+    void refresh()
   }
 
   const customUsed = list.filter((t) => t.mine && !t.bggName && t.customName).length
@@ -138,6 +162,13 @@ export default function ToolHistory({
       return (
         <div className="tw-setup th-root">
           <DiceSetup askSave nextLabel="完成" seed={seed} onPrev={back} onNext={done} />
+        </div>
+      )
+    }
+    if (editing.tool === 'timer') {
+      return (
+        <div className="tw-setup th-root">
+          <TimerSetup initial={editing.timerConfig ?? null} nextLabel="儲存" onPrev={back} onNext={(cfg) => void saveTimerEdit(cfg)} />
         </div>
       )
     }
@@ -210,13 +241,18 @@ export default function ToolHistory({
           <ul className="ss-list">
             {items.map((t) => {
               const isDice = t.tool === 'dice'
-              const kindInfo = isDice ? { icon: '🎲', label: '骰子' } : TOOL_INFO[historyKindOf(t) === 'resource' ? 'resource' : 'score']
+              const isTimer = t.tool === 'timer'
+              const kindInfo = isDice
+                ? { icon: '🎲', label: '骰子' }
+                : isTimer
+                  ? { icon: '⏱️', label: '倒數計時器' }
+                  : TOOL_INFO[historyKindOf(t) === 'resource' ? 'resource' : 'score']
               return (
                 <li key={t.id ?? t.title} className="ss-item" style={{ flexWrap: 'wrap' }}>
                   <div className="ss-item-main">
                     <b>{t.title}</b>
                     <span className="gt-hint">
-                      {kindInfo.icon} {kindInfo.label}・{isDice ? `${t.diceRows?.length ?? 0} 組` : `${t.rows.length} 列`}
+                      {kindInfo.icon} {kindInfo.label}・{isDice ? `${t.diceRows?.length ?? 0} 組` : isTimer ? timerSummary(t.timerConfig) : `${t.rows.length} 列`}
                       {t.mine ? '・我的' : t.isOfficial ? '・官方' : '・VIP 分享'}
                       {t.mine && t.isShared ? '・已分享' : ''}
                     </span>
