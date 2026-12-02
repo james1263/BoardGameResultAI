@@ -8,6 +8,9 @@ import { askConfirm } from './askConfirm'
 
 export type ToolKind = 'resource' | 'score'
 export type RowKind = 'count' | 'hold' | 'score'
+// 歷史工具有三種：資源計數器、計分表、骰子（骰子的資料格式不同，存在 diceRows）
+export type HistoryKind = ToolKind | 'dice'
+export type DiceRow = { name: string; icon: string; count: number; faces: Array<{ label: string; qty: number }> }
 
 export type SheetRow = {
   id: string
@@ -30,7 +33,9 @@ export type SheetTemplate = {
   isShared: boolean
   mine: boolean
   rows: SheetRow[]
-  tool?: ToolKind
+  // 骰子範本（tool = dice）的資料；其他工具是 undefined
+  diceRows?: DiceRow[]
+  tool?: HistoryKind
   // 使用統計與「臨時專屬工具」標記（由 get_score_template_stats 補上；舊資料沒有就是 undefined）
   useCount?: number
   lastUsedAt?: string | null
@@ -45,8 +50,39 @@ export const TOOL_INFO: Record<ToolKind, { label: string; icon: string }> = {
   score: { label: '計分表', icon: '🧮' },
 }
 
-export function toolOf(t: { tool?: ToolKind | null }): ToolKind {
+export function toolOf(t: { tool?: string | null }): ToolKind {
   return t.tool === 'resource' ? 'resource' : 'score'
+}
+
+export function historyKindOf(t: { tool?: string | null }): HistoryKind {
+  return t.tool === 'dice' ? 'dice' : toolOf(t)
+}
+
+export function parseDiceRows(raw: unknown): DiceRow[] {
+  if (!Array.isArray(raw)) return []
+  const out: DiceRow[] = []
+  for (const item of raw) {
+    if (typeof item !== 'object' || item === null) continue
+    const r = item as Record<string, unknown>
+    const faces: Array<{ label: string; qty: number }> = []
+    if (Array.isArray(r.faces)) {
+      for (const f of r.faces) {
+        if (typeof f !== 'object' || f === null) continue
+        const o = f as Record<string, unknown>
+        const label = typeof o.label === 'string' ? o.label : ''
+        if (!label) continue
+        faces.push({ label: label.slice(0, 6), qty: Math.max(1, Math.min(20, Math.round(num(o.qty, 1)))) })
+      }
+    }
+    if (faces.length === 0) continue
+    out.push({
+      name: typeof r.name === 'string' ? r.name.slice(0, 12) : '',
+      icon: typeof r.icon === 'string' && r.icon ? r.icon : '🎲',
+      count: Math.max(1, Math.min(10, Math.round(num(r.count, 1)))),
+      faces,
+    })
+  }
+  return out.slice(0, 8)
 }
 
 export const MAX_ROWS = 30
@@ -300,13 +336,14 @@ type TemplateRpc = {
 }
 
 // 讀取失敗回傳 null（和「沒有範本」分開）。指定 tool 時只回傳該工具的範本。
-export async function loadTemplates(tool?: ToolKind): Promise<SheetTemplate[] | null> {
+export async function loadTemplates(tool?: HistoryKind): Promise<SheetTemplate[] | null> {
   const { data, error } = await supabase.rpc('get_score_templates')
   if (error) return null
   const stats = await loadStats()
-  // 骰子範本（tool = dice）資料格式不同，這裡先排除，之後由骰子歷史工具另外處理
-  const all = ((data ?? []) as TemplateRpc[]).filter((t) => t.out_tool !== 'dice').map((t): SheetTemplate => {
+  // 骰子範本（tool = dice）資料格式不同：只有指定 tool = 'dice' 才回傳；沒指定或指定其他工具一律不含骰子
+  const all = ((data ?? []) as TemplateRpc[]).map((t): SheetTemplate => {
     const st = stats.get(t.out_id)
+    const isDice = t.out_tool === 'dice'
     return {
       id: t.out_id,
       title: t.out_title,
@@ -315,15 +352,18 @@ export async function loadTemplates(tool?: ToolKind): Promise<SheetTemplate[] | 
       isOfficial: t.out_is_official,
       isShared: t.out_is_shared,
       mine: t.out_mine,
-      rows: parseRows(t.out_rows),
-      tool: t.out_tool === 'resource' ? 'resource' : 'score',
+      rows: isDice ? [] : parseRows(t.out_rows),
+      diceRows: isDice ? parseDiceRows(t.out_rows) : undefined,
+      tool: isDice ? 'dice' : t.out_tool === 'resource' ? 'resource' : 'score',
       useCount: st?.out_use_count ?? 0,
       lastUsedAt: st?.out_last_used_at ?? null,
       createdAt: st?.out_created_at ?? null,
       isTemp: st?.out_is_temp ?? false,
     }
   })
-  return tool ? all.filter((t) => toolOf(t) === tool) : all
+  if (tool === 'dice') return all.filter((t) => t.tool === 'dice')
+  const sheets = all.filter((t) => t.tool !== 'dice')
+  return tool ? sheets.filter((t) => toolOf(t) === tool) : sheets
 }
 
 type StatRpc = {
@@ -390,10 +430,10 @@ export async function saveTemplate(
     p_id: t.id,
     p_title: t.title,
     p_bgg_name: t.bggName,
-    p_rows: t.rows,
+    p_rows: t.tool === 'dice' ? (t.diceRows ?? []) : t.rows,
     p_shared: t.isShared,
     p_official: t.isOfficial,
-    p_tool: toolOf(t),
+    p_tool: historyKindOf(t),
     p_custom_name: t.bggName ? null : (t.customName?.trim() || null),
   })
   if (error) return { id: null, message: explain(error.message) }

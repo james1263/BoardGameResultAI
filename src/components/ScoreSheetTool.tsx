@@ -120,7 +120,7 @@ function fromEdit(rows: EditRow[], tool: ToolKind): SheetRow[] {
   })
 }
 
-function SheetEditor({
+export function SheetEditor({
   initial,
   tool,
   isVip,

@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ScoreSheetTool, { PlayView } from './ScoreSheetTool'
-import DiceTool, { loadDice } from './DiceTool'
-import DiceEditor from './DiceEditor'
+import DiceTool from './DiceTool'
+import { DiceSetup, diceConfigOf, diceRowToGroup, groupToDiceRow, groupsOfConfig } from './DiceSetup'
+import SearchToggle from './SearchToggle'
 import LadderTool, { LadderIcon } from './LadderTool'
 import PlayersSetup from './PlayersSetup'
 import ToolHistory from './ToolHistory'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { askConfirm } from '../lib/askConfirm'
-import { clearResourceSnapshot, toolOf, type SheetTemplate } from '../lib/scoreSheet'
-import { MAX_DICE_GROUPS, diceSummaryText, diceTemplate, faceTotal, newDiceGroup, type DiceGroup } from '../lib/gameTable'
+import { checkVip, clearResourceSnapshot, historyKindOf, saveWithGame, type SheetTemplate } from '../lib/scoreSheet'
+import { MAX_DICE_GROUPS } from '../lib/gameTable'
 import {
   WS_INFO,
   WS_KINDS,
@@ -30,6 +31,8 @@ type Tool = {
   kind: WsKind
   tpl: SheetTemplate | null
   dice: DiceConfig | null
+  // 骰子有沒有儲存過（資源計數器、計分表看 tpl.id）
+  saved?: boolean
 }
 
 // 設定到一半離開（× 或關掉視窗）時暫存：只存在記憶體，重新整理網頁就清掉；
@@ -84,105 +87,8 @@ function KindIcon({ kind }: { kind: WsKind }) {
   return kind === 'ladder' ? <LadderIcon /> : <span aria-hidden="true">{WS_INFO[kind].icon}</span>
 }
 
-/* ───────────── 擲骰設定頁 ───────────── */
-
-// 新增聚會精靈也會用這個設定頁（NewGatheringWizard）
-export function DiceSetup({ onNext }: { onNext: (cfg: DiceConfig) => void }) {
-  const saved = loadDice()
-  // 每一組骰子各自設定顆數與骰面（最多 MAX_DICE_GROUPS 組）；快速選 d4～d20 或自訂骰面
-  const [groups, setGroups] = useState<DiceGroup[]>(() => [
-    { ...newDiceGroup(), count: saved.count, faces: diceTemplate(saved.sides) },
-  ])
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [fresh, setFresh] = useState(false)
-  const editing = groups.find((g) => g.id === editingId) ?? null
-
-  function nameOf(g: DiceGroup): string {
-    if (g.name.trim()) return g.name.trim()
-    return g.faces.every((f) => /^\d+$/.test(f.label) && f.qty === 1) ? `d${g.faces.length}` : '自訂骰'
-  }
-
-  function addGroup() {
-    const g = newDiceGroup()
-    setGroups((cur) => [...cur, g])
-    setEditingId(g.id)
-    setFresh(true)
-  }
-
-  if (editing) {
-    return (
-      <div className="tw-setup-body">
-        <div className="gtb-root gtb-root tw-dice-editor">
-          <DiceEditor
-            initial={editing}
-            onSave={(g) => {
-              setGroups((cur) => cur.map((x) => (x.id === g.id ? g : x)))
-              setEditingId(null)
-              setFresh(false)
-            }}
-            onCancel={() => {
-              if (fresh) setGroups((cur) => cur.filter((x) => x.id !== editing.id))
-              setEditingId(null)
-              setFresh(false)
-            }}
-          />
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="tw-setup-body">
-      <HelpNote text={`最多 ${MAX_DICE_GROUPS} 組骰子，每組各自設定顆數與骰面（例如 A 骰 2 顆＋B 骰 1 顆）。點「編輯」可選 d4～d20 或自訂骰面符號。`} />
-      <ul className="tw-note" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-        {groups.map((g) => (
-          <li key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <b>{nameOf(g)}</b> × {g.count} 顆
-              <span className="gt-hint" style={{ display: 'block' }}>
-                骰面：{diceSummaryText(g)}
-              </span>
-            </span>
-            <button type="button" className="gt-secondary" onClick={() => setEditingId(g.id)}>
-              編輯
-            </button>
-            {groups.length > 1 && (
-              <button
-                type="button"
-                className="gt-secondary"
-                aria-label="刪除這組骰子"
-                onClick={() => setGroups((cur) => cur.filter((x) => x.id !== g.id))}
-              >
-                ✕
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="gt-secondary" disabled={groups.length >= MAX_DICE_GROUPS} onClick={addGroup}>
-        ＋ 新增一組骰子（{groups.length}／{MAX_DICE_GROUPS}）
-      </button>
-
-      <div className="gt-actions">
-        <button
-          type="button"
-          className="gt-primary"
-          disabled={groups.length === 0}
-          onClick={() =>
-            onNext({
-              count: groups[0].count,
-              sides: faceTotal(groups[0].faces),
-              group: groups[0],
-              groups,
-            })
-          }
-        >
-          下一步
-        </button>
-      </div>
-    </div>
-  )
-}
+// 擲骰設定頁已搬到 DiceSetup.tsx（新增聚會精靈仍從這裡 import）
+export { DiceSetup }
 
 /* ───────────── 工作區 ───────────── */
 
@@ -220,6 +126,8 @@ export default function ToolWorkspace({
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [helpOpen, setHelpOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyQuery, setHistoryQuery] = useState('')
+  const [diceInject, setDiceInject] = useState<{ n: number; groups: ReturnType<typeof diceRowToGroup>[] } | null>(null)
   const plusRef = useRef<HTMLButtonElement>(null)
   const confirmTimer = useRef<number | null>(null)
 
@@ -283,9 +191,40 @@ export default function ToolWorkspace({
   }
 
   // 從歷史工具套用：該種工具已經在工作區就換成這份表單（數字重填），否則新增一個
-  function applyHistory(tpl: SheetTemplate) {
-    const k: WsKind = toolOf(tpl)
+  function closeHistory() {
     setHistoryOpen(false)
+    setHistoryQuery('')
+  }
+
+  function applyHistory(tpl: SheetTemplate) {
+    const k: WsKind = historyKindOf(tpl)
+    closeHistory()
+    if (k === 'dice') {
+      const incoming = (tpl.diceRows ?? []).map(diceRowToGroup)
+      if (incoming.length === 0) return
+      // 正在設定骰子：把選到的組加進設定頁，不結束設定
+      if (setup && kind === 'dice') {
+        setDiceInject({ n: Date.now(), groups: incoming })
+        return
+      }
+      setQueue([])
+      setStepDone(0)
+      setBatchTools(1)
+      setHadPlayersPage(false)
+      setForcePlayers(false)
+      const existing = tools.find((t) => t.kind === 'dice')
+      if (existing && existing.dice) {
+        // 工作畫面已有骰子：加在後面（最多 MAX_DICE_GROUPS 組）
+        const merged = [...groupsOfConfig(existing.dice), ...incoming].slice(0, MAX_DICE_GROUPS)
+        setTools((cur) => cur.map((t) => (t.id === existing.id ? { ...t, dice: diceConfigOf(merged), saved: false } : t)))
+        setActiveId(existing.id)
+        return
+      }
+      const id = newToolId()
+      setTools((cur) => [...cur, { id, kind: 'dice', tpl: null, dice: diceConfigOf(incoming), saved: true }])
+      setActiveId(id)
+      return
+    }
     setQueue([])
     setStepDone(0)
     setBatchTools(1)
@@ -337,12 +276,47 @@ export default function ToolWorkspace({
     exitSetup()
   }
 
-  function removeTool(id: string) {
+  // 還沒儲存的工具（VIP 才問）：問要不要先儲存；回傳 false＝使用者決定先不移除／不離開
+  async function offerSave(target: Tool): Promise<boolean> {
+    const unsaved =
+      target.kind === 'dice' ? Boolean(target.dice) && !target.saved : (target.kind === 'resource' || target.kind === 'score') && target.tpl !== null && target.tpl.id === null
+    if (!unsaved || !(await checkVip())) return true
+    const yes = await askConfirm(`「${WS_INFO[target.kind].name}」還沒有儲存。要先儲存嗎？之後可以從右上角的時鐘快速帶入。`, {
+      confirmText: '儲存',
+      cancelText: '不儲存',
+    })
+    if (!yes) return true
+    const tpl: SheetTemplate | null =
+      target.kind === 'dice' && target.dice
+        ? {
+            id: null,
+            title: '骰組',
+            bggName: null,
+            isOfficial: false,
+            isShared: false,
+            mine: true,
+            rows: [],
+            diceRows: groupsOfConfig(target.dice).map(groupToDiceRow),
+            tool: 'dice',
+          }
+        : target.tpl
+    if (!tpl) return true
+    const res = await saveWithGame({ tpl, gameBgg: null, gameName: '', all: [], askBind: false, askShare: false })
+    const savedTpl = res.tpl
+    if (savedTpl) {
+      setTools((cur) => cur.map((t) => (t.id === target.id ? { ...t, saved: true, tpl: t.tpl ? savedTpl : t.tpl } : t)))
+      return true
+    }
+    return askConfirm(`${res.message || '儲存失敗。'}要直接繼續嗎？`, { confirmText: '繼續', cancelText: '先不要', danger: true })
+  }
+
+  async function removeTool(id: string) {
     const target = tools.find((t) => t.id === id)
+    setConfirm(null)
+    if (target && !(await offerSave(target))) return
     const rest = tools.filter((t) => t.id !== id)
     // 移除資源計數器：計分表連動的列會變成「資源已不存在」，改手動輸入
     if (target?.kind === 'resource') clearResourceSnapshot()
-    setConfirm(null)
     if (rest.length === 0) {
       setTools([])
       onExitToGrid()
@@ -350,6 +324,13 @@ export default function ToolWorkspace({
     }
     setTools(rest)
     if (activeId === id) setActiveId(rest[0].id)
+  }
+
+  async function leaveAll() {
+    for (const t of tools) {
+      if (!(await offerSave(t))) return
+    }
+    onExitToGrid()
   }
 
   function handleX() {
@@ -362,7 +343,7 @@ export default function ToolWorkspace({
       return
     }
     if (confirm === 'exit') {
-      onExitToGrid()
+      void leaveAll()
       return
     }
     armConfirm('exit')
@@ -399,7 +380,8 @@ export default function ToolWorkspace({
   const stepText = totalPages > 1 ? `第 ${stepDone + 1}／${totalPages} 步・${pageLabel}` : pageLabel
   // 歷史工具（時鐘）：設定時只在「選表單」那一頁出現
   const showHistory =
-    !setup || ((kind === 'resource' || kind === 'score') && !needsPlayersPage && formStage === '選表單')
+    !setup ||
+    (!needsPlayersPage && (kind === 'dice' || ((kind === 'resource' || kind === 'score') && formStage === '選表單')))
   const hasPlayerTool = tools.some((t) => WS_INFO[t.kind].needsPlayers)
   // 連續設定時，最後一頁顯示「開始」
   const nextLabel = queue.length === 1 && batchTools > 1 ? '開始' : '下一步'
@@ -451,14 +433,14 @@ export default function ToolWorkspace({
     }
     if (kind === 'dice') {
       return (
-        <>
-          <DiceSetup key="dice" onNext={(cfg) => finish({ kind, tpl: null, dice: cfg })} />
-          <div className="tw-navbar">
-            <button type="button" className="gt-secondary" onClick={goPrev}>
-              ‹ 上一步
-            </button>
-          </div>
-        </>
+        <DiceSetup
+          key="dice"
+          askSave
+          nextLabel={nextLabel}
+          inject={diceInject}
+          onPrev={goPrev}
+          onNext={(cfg, savedId) => finish({ kind, tpl: null, dice: cfg, saved: Boolean(savedId) })}
+        />
       )
     }
     return null
@@ -481,7 +463,7 @@ export default function ToolWorkspace({
 
   return (
     <>
-      <div className="gt-head tw-head" data-kind={setup ? kind : undefined}>
+      <div className="gt-head tw-head ui-stog-host" data-kind={setup ? kind : undefined}>
         <span className="gt-title tw-title2">
           <span className="tw-t1">
             {setup ? (
@@ -510,7 +492,7 @@ export default function ToolWorkspace({
             aria-label="歷史工具"
             aria-expanded={historyOpen}
             title="歷史工具"
-            onClick={() => setHistoryOpen((v) => !v)}
+            onClick={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
           >
             <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
@@ -545,6 +527,9 @@ export default function ToolWorkspace({
               </svg>
             </button>
           )}
+          {historyOpen && (
+            <SearchToggle value={historyQuery} onChange={setHistoryQuery} placeholder="搜尋表單或遊戲名稱" />
+          )}
           <button
             type="button"
             className="gt-close"
@@ -568,8 +553,9 @@ export default function ToolWorkspace({
           {historyOpen && (
             <ToolHistory
               kind={(setup ? kind : activeTool?.kind) ?? kind}
+              query={historyQuery}
               onApply={applyHistory}
-              onClose={() => setHistoryOpen(false)}
+              onClose={closeHistory}
             />
           )}
           {setup && (
@@ -667,7 +653,7 @@ export default function ToolWorkspace({
                     <button
                       type="button"
                       className={`ss-link tw-remove${confirm === 'del' ? ' danger' : ''}`}
-                      onClick={() => (confirm === 'del' ? removeTool(activeTool.id) : armConfirm('del'))}
+                      onClick={() => (confirm === 'del' ? void removeTool(activeTool.id) : armConfirm('del'))}
                     >
                       {confirm === 'del'
                         ? `再按一次移除「${WS_INFO[activeTool.kind].name}」`
