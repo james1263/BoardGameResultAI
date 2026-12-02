@@ -11,6 +11,7 @@ import { TodayRatingModal } from './TodayRatingFlow'
 import RoomTimer from './RoomTimer'
 import GameTable from './GameTable'
 import '../styles/today-room.css'
+import '../styles/rate-pick.css'
 
 // 今日聚會：我的俱樂部最上面的卡片＋房間視窗（第一版）
 // 一律以聚會 id 為準（同一天可能有好幾場）；資料來自 get_my_gatherings（管理者看全部、玩家只看自己出席的）
@@ -28,6 +29,58 @@ type Detail = { attendees: Person[]; games: RoomGame[] }
 
 const noopActive = () => {}
 
+// 評分前先勾選今天有玩的遊戲：有被加進遊戲房間的自動勾選，沒開房間的讓使用者自己勾
+function RatePick({
+  games,
+  mine,
+  onClose,
+  onConfirm,
+}: {
+  games: Array<{ b: string; name: string }>
+  mine: string[]
+  onClose: () => void
+  onConfirm: (picked: string[]) => void
+}) {
+  useBackClose(onClose)
+  const [sel, setSel] = useState<string[]>(() => mine.filter((b) => games.some((g) => g.b === b)))
+  return createPortal(
+    <div className="rp-backdrop" onClick={onClose}>
+      <div className="rp-sheet" role="dialog" aria-modal="true" aria-label="勾選今天玩的遊戲" onClick={(event) => event.stopPropagation()}>
+        <div className="rp-head">
+          <p className="rp-title">今天玩了哪些遊戲？</p>
+          <button type="button" className="rp-x" aria-label="關閉" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <p className="rp-hint">有進遊戲房間的已自動勾選；沒開房間的請自己勾。</p>
+        <ul className="rp-list">
+          {games.map((g) => {
+            const on = sel.includes(g.b)
+            return (
+              <li key={g.b}>
+                <button
+                  type="button"
+                  className={on ? 'on' : ''}
+                  aria-pressed={on}
+                  onClick={() => setSel((cur) => (cur.includes(g.b) ? cur.filter((b) => b !== g.b) : [...cur, g.b]))}
+                >
+                  <span className="rp-ck" aria-hidden="true">{on ? '✓' : ''}</span>
+                  <span className="rp-name">{g.name}</span>
+                  {mine.includes(g.b) && <small>已加入房間</small>}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <button type="button" className="rp-go" disabled={sel.length === 0} onClick={() => onConfirm(games.map((g) => g.b).filter((b) => sel.includes(b)))}>
+          開始評分（{sel.length}）
+        </button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 function rowLabel(row: TodayRow, index: number, total: number): string {
   const title = (row.title ?? '').trim()
   if (title) return title
@@ -42,6 +95,8 @@ function RoomDialog({
   gameByName,
   onClose,
   onRate,
+  onMine,
+  onPickRate,
 }: {
   gatheringId: string
   label: string
@@ -50,6 +105,8 @@ function RoomDialog({
   gameByName: Map<string, BoardGame>
   onClose: () => void
   onRate: (games: string[]) => void
+  onMine: (list: string[]) => void
+  onPickRate: () => void
 }) {
   useBackClose(onClose)
   const [tableOpen, setTableOpen] = useState(false)
@@ -90,6 +147,7 @@ function RoomDialog({
               attendees={people.map((person) => person.n)}
               onActiveChange={setTableOpen}
               onRate={onRate}
+              onMineGames={onMine}
             />
 
             {!tableOpen && (
@@ -110,7 +168,7 @@ function RoomDialog({
               <button
                 type="button"
                 className="tr-primary"
-                onClick={() => onRate(games.map((game) => game.b))}
+                onClick={onPickRate}
               >
                 評分今天玩的遊戲
               </button>
@@ -151,6 +209,8 @@ export default function TodayGatherings({
   const [details, setDetails] = useState<Record<string, Detail | null>>({})
   const [roomId, setRoomId] = useState<string | null>(null)
   const [rateGames, setRateGames] = useState<string[] | null>(null)
+  const [mineMap, setMineMap] = useState<Record<string, string[]>>({})
+  const [pickId, setPickId] = useState<string | null>(null)
   const timerRef = useRef<number | null>(null)
   const [joinedIds, setJoinedIds] = useState<Set<string>>(() => new Set())
   const channelKey = useRef(Math.random().toString(36).slice(2))
@@ -288,6 +348,16 @@ export default function TodayGatherings({
   const roomIndex = roomId ? rows.findIndex((row) => row.id === roomId) : -1
   const room = roomIndex >= 0 ? rows[roomIndex] : null
 
+  const setMine = useCallback((id: string, list: string[]) => {
+    setMineMap((cur) => (cur[id]?.join('|') === list.join('|') || (!cur[id] && list.length === 0) ? cur : { ...cur, [id]: list }))
+  }, [])
+  // 選完遊戲後接力開評分：先關選單，稍等再開評分視窗
+  function confirmPick(picked: string[]) {
+    setPickId(null)
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => startRate(picked), 350)
+  }
+
   // 兩個視窗接力：先關房間視窗，稍等一下再開評分視窗，避免同時改瀏覽紀錄
   function startRate(games: string[]) {
     setRoomId(null)
@@ -345,7 +415,13 @@ export default function TodayGatherings({
               attendees={detail.attendees.map((person) => person.n)}
               onActiveChange={noopActive}
               onRate={startRate}
+              onMineGames={(list) => setMine(row.id, list)}
             />
+            {detail.games.length > 0 && (
+              <button type="button" className="tr-primary" onClick={() => setPickId(row.id)}>
+                評分今天玩的遊戲
+              </button>
+            )}
           </div>
         )
       })}
@@ -358,6 +434,19 @@ export default function TodayGatherings({
           gameByName={gameByName}
           onClose={() => setRoomId(null)}
           onRate={startRate}
+          onMine={(list) => setMine(room.id, list)}
+          onPickRate={() => setPickId(room.id)}
+        />
+      )}
+      {pickId && details[pickId] && (
+        <RatePick
+          games={(details[pickId]?.games ?? []).map((game) => ({
+            b: game.b,
+            name: gameByName.get(game.b)?.name ?? game.n ?? game.b,
+          }))}
+          mine={mineMap[pickId] ?? []}
+          onClose={() => setPickId(null)}
+          onConfirm={confirmPick}
         />
       )}
       {rateGames && (

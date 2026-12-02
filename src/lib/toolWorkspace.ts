@@ -46,6 +46,8 @@ export type DiceConfig = {
   sides: number
   // 有值＝自訂骰面（沿用遊戲桌的骰子編輯器）；null＝一般數字骰
   group: DiceGroup | null
+  // 多組骰子（最多 8 組，每組各自的顆數與骰面）；有值時擲骰工具用這個
+  groups?: DiceGroup[]
 }
 
 let seq = 0

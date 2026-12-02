@@ -39,7 +39,8 @@ type SetupKind = 'resource' | 'score' | 'dice'
 // 資源計數器要排在計分表前面：計分表的列可以「取自資源」
 const SETUP_ORDER: SetupKind[] = ['resource', 'score', 'dice']
 
-type GameOption = { bggName: string; name: string; referenceOnly?: boolean }
+// played：管理員自己有沒有玩過（呼叫端有給才會用來列「管理員還沒玩過的遊戲」；沒給就列全部）
+type GameOption = { bggName: string; name: string; referenceOnly?: boolean; played?: boolean }
 type Player = { id: string; nickname: string }
 
 function normalize(text: string): string {
@@ -78,7 +79,7 @@ export default function NewGatheringWizard({
   const [done, setDone] = useState<{ id: string; warnings: string[] } | null>(null)
   const [adminId, setAdminId] = useState<string | null>(null)
   const [attempted, setAttempted] = useState(false)
-  const [playersOpen, setPlayersOpen] = useState(false)
+  const [playersOpen, setPlayersOpen] = useState(true)
   const [step, setStep] = useState(1)
   const [wantTools, setWantTools] = useState(false)
   const [tools, setTools] = useState<TableTool[]>([])
@@ -86,6 +87,8 @@ export default function NewGatheringWizard({
   const [resTpl, setResTpl] = useState<SheetTemplate | null>(null)
   const [scoreTpl, setScoreTpl] = useState<SheetTemplate | null>(null)
   const [diceCfg, setDiceCfg] = useState<DiceConfig | null>(null)
+  // 管理員自己玩過的遊戲（讀不到就維持 null＝列出全部）
+  const [playedSet, setPlayedSet] = useState<Set<string> | null>(null)
   // 設定頁裡各元件用 <HelpNote> 登記的說明文字，集中顯示在標題旁「!」（做法同小工具工作區）
   const [notes, setNotes] = useState<Record<string, string>>({})
   const helpApi = useMemo<HelpApi>(
@@ -108,6 +111,7 @@ export default function NewGatheringWizard({
   const sec1Ref = useRef<HTMLElement | null>(null)
   const sec2Ref = useRef<HTMLElement | null>(null)
   const sec4Ref = useRef<HTMLElement | null>(null)
+  const gameInputRef = useRef<HTMLInputElement | null>(null)
 
   // 管理者（目前登入者）預設在出席名單並免評分；之後可自行取消勾選
   useEffect(() => {
@@ -124,6 +128,28 @@ export default function NewGatheringWizard({
       alive = false
     }
   }, [])
+
+  // 讀管理員自己的已玩紀錄，第 2 步只列還沒玩過的遊戲（欄位對不上或沒權限時略過）
+  useEffect(() => {
+    if (!adminId) return
+    let alive = true
+    void supabase
+      .from('user_game_status')
+      .select('*')
+      .eq('user_id', adminId)
+      .then(({ data, error }) => {
+        if (!alive || error || !data) return
+        const set = new Set<string>()
+        for (const row of data as Array<Record<string, unknown>>) {
+          const key = row.bgg_name
+          if (row.played === true && typeof key === 'string') set.add(key)
+        }
+        setPlayedSet(set)
+      })
+    return () => {
+      alive = false
+    }
+  }, [adminId])
 
   // 管理者沒有暱稱資料時也要出現在清單；管理者永遠排最上面
   const allPlayers = useMemo<Player[]>(() => {
@@ -175,6 +201,21 @@ export default function NewGatheringWizard({
       )
       .slice(0, 8)
   }, [allGames, games, gameSearch])
+
+  // 第 2 步下方的清單：管理員還沒玩過的遊戲，想玩人數多的排前面；已勾的也留在清單裡
+  const unplayed = useMemo(() => {
+    const want = (b: string) => (wantMap ? [...wantMap.values()].filter((s) => s.has(b)).length : 0)
+    return allGames
+      .filter((game) => !game.referenceOnly && game.played !== true && !playedSet?.has(game.bggName))
+      .map((game) => ({ game, n: want(game.bggName) }))
+      .sort((a, b) => b.n - a.n || a.game.name.localeCompare(b.game.name, 'zh-Hant'))
+      .slice(0, 80)
+  }, [allGames, wantMap, playedSet])
+
+  // 進到第 2 步就直接彈出鍵盤（在按「下一步」的同一次點擊裡 focus，iPhone 才會接受）
+  useEffect(() => {
+    if (step === 2) gameInputRef.current?.focus()
+  }, [step])
 
   const shownPlayers = useMemo(() => {
     const query = normalize(playerSearch)
@@ -345,6 +386,9 @@ export default function NewGatheringWizard({
       return scoreTpl ? `${scoreTpl.title}（${scoreTpl.rows.length} 個計分項目）` : '尚未設定（進房間再設）'
     }
     if (!diceCfg) return '尚未設定（進房間再設）'
+    if (diceCfg.groups && diceCfg.groups.length > 0) {
+      return `${diceCfg.groups.length} 組骰子（共 ${diceCfg.groups.reduce((s, g) => s + g.count, 0)} 顆）`
+    }
     return diceCfg.group
       ? `自訂骰「${diceCfg.group.name || '未命名'}」${diceCfg.count} 顆`
       : `${diceCfg.count} 顆 d${diceCfg.sides}`
@@ -440,17 +484,19 @@ export default function NewGatheringWizard({
         const score = tools.includes('score') ? scoreTpl : null
         const dice = tools.includes('dice') ? diceCfg : null
         const diceGroups: DiceGroup[] = dice
-          ? [
-              dice.group
-                ? { ...dice.group, id: uid(), results: [] }
-                : {
+          ? dice.groups && dice.groups.length > 0
+            ? dice.groups.map((g) => ({ ...g, id: uid(), results: [] }))
+            : dice.group
+              ? [{ ...dice.group, id: uid(), results: [] }]
+              : [
+                  {
                     id: uid(),
                     name: `d${dice.sides}`,
                     count: dice.count,
                     faces: diceTemplate(dice.sides),
                     results: [],
                   },
-            ]
+                ]
           : []
         saveStore(id, {
           ...store,
@@ -569,13 +615,17 @@ export default function NewGatheringWizard({
                   help="沒有指定遊戲就不能建立聚會連結，也沒有評分得點。"
                 />
                 {attempted && stepErrors[2] && <p className="ngw-error">{stepErrors[2]}</p>}
-                <div className="ui-toolrow ui-stog-host">
-                  <SearchToggle
-                    value={gameSearch}
-                    onChange={setGameSearch}
-                    placeholder="搜尋遊戲名稱後加入"
-                  />
-                </div>
+                <input
+                  ref={gameInputRef}
+                  type="search"
+                  className="ngw-search"
+                  autoFocus
+                  enterKeyHint="search"
+                  placeholder="輸入遊戲名稱，找到就點選加入"
+                  aria-label="搜尋遊戲"
+                  value={gameSearch}
+                  onChange={(event) => setGameSearch(event.target.value)}
+                />
                 {gameMatches.length > 0 && (
                   <ul className="ngw-results">
                     {gameMatches.map((game) => (
@@ -595,6 +645,36 @@ export default function NewGatheringWizard({
                 )}
                 {gameSearch.trim() !== '' && gameMatches.length === 0 && (
                   <p className="ngw-hint">找不到符合的遊戲。</p>
+                )}
+                {gameSearch.trim() === '' && unplayed.length > 0 && (
+                  <>
+                    <p className="ngw-count">管理員還沒玩過的遊戲（點一下勾選）</p>
+                    <ul className="ngw-results ngw-unplayed">
+                      {unplayed.map(({ game, n }) => {
+                        const on = games.includes(game.bggName)
+                        return (
+                          <li key={game.bggName}>
+                            <button
+                              type="button"
+                              className={on ? 'on' : ''}
+                              aria-pressed={on}
+                              onClick={() =>
+                                setGames((current) =>
+                                  current.includes(game.bggName)
+                                    ? current.filter((name) => name !== game.bggName)
+                                    : [...current, game.bggName],
+                                )
+                              }
+                            >
+                              <span className="ngw-ck" aria-hidden="true">{on ? '✓' : ''}</span>
+                              <span className="ngw-un-name">{game.name}</span>
+                              {wantMap && n > 0 && <small>{n} 人想玩</small>}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </>
                 )}
                 {games.length === 0 ? (
                   <p className="ngw-hint">還沒指定遊戲。</p>

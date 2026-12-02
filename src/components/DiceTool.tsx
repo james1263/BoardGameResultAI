@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { diceSummaryText, rollGroup, summarize } from '../lib/gameTable'
 import { type DiceConfig } from '../lib/toolWorkspace'
+import type { DiceGroup } from '../lib/gameTable'
 
 const DICE_KEY = 'boardgame-dice-settings'
 const ROLL_MS = 2000
@@ -32,7 +33,7 @@ function randInt(sides: number) {
   return Math.floor(Math.random() * sides) + 1
 }
 
-export default function DiceTool({
+function SingleDice({
   config,
   history,
   onRecord,
@@ -319,4 +320,138 @@ export default function DiceTool({
       </div>
     </div>
   )
+}
+
+const NUM_RE = /^-?\d+(\.\d+)?$/
+
+function labelOf(g: DiceGroup): string {
+  if (g.name.trim()) return g.name.trim()
+  return g.faces.every((f) => NUM_RE.test(f.label) && f.qty === 1) ? `d${g.faces.length}` : '自訂骰'
+}
+
+// 同類型排在一起：數字由小到大；文字／符號照骰面順序
+function sortResults(g: DiceGroup, list: string[]): string[] {
+  if (list.every((x) => NUM_RE.test(x))) return [...list].sort((a, b) => Number(a) - Number(b))
+  const order = g.faces.map((f) => f.label)
+  return [...list].sort((a, b) => order.indexOf(a) - order.indexOf(b))
+}
+
+// 多組骰子：每組各自的顆數與骰面，一次擲完；結果分組顯示，數字骰顯示每組合計與全部合計
+function MultiDice({
+  config,
+  history,
+  onRecord,
+}: {
+  config: DiceConfig
+  history: string[]
+  onRecord: (text: string) => void
+}) {
+  const groups = config.groups ?? []
+  const [res, setRes] = useState<Record<string, string[]>>({})
+  const [rolling, setRolling] = useState(false)
+  const [done, setDone] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
+  const intervalRef = useRef<number | null>(null)
+  const timeoutRef = useRef<number | null>(null)
+
+  function clearTimers() {
+    if (intervalRef.current !== null) window.clearInterval(intervalRef.current)
+    if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current)
+    intervalRef.current = null
+    timeoutRef.current = null
+  }
+  useEffect(() => clearTimers, [])
+
+  const draw = () => Object.fromEntries(groups.map((g) => [g.id, rollGroup(g)])) as Record<string, string[]>
+
+  function roll() {
+    if (rolling) return
+    clearTimers()
+    setRolling(true)
+    setDone(false)
+    intervalRef.current = window.setInterval(() => setRes(draw()), 80)
+    timeoutRef.current = window.setTimeout(() => {
+      clearTimers()
+      const raw = draw()
+      const final = Object.fromEntries(groups.map((g) => [g.id, sortResults(g, raw[g.id] ?? [])])) as Record<string, string[]>
+      setRes(final)
+      setRolling(false)
+      setDone(true)
+      onRecord(groups.map((g) => `${labelOf(g)}：${summarize(final[g.id] ?? [])}`).join('；'))
+    }, ROLL_MS)
+  }
+
+  const allNumeric = groups.every((g) => (res[g.id] ?? []).every((x) => NUM_RE.test(x)))
+  const grandTotal = groups.reduce((s, g) => s + (res[g.id] ?? []).reduce((a, x) => a + Number(x), 0), 0)
+  const anyNumeric = groups.some((g) => g.faces.every((f) => NUM_RE.test(f.label)))
+
+  return (
+    <div className="gt-dice">
+      <div className="gt-settings">
+        <span className="gt-formula">{groups.length} 組骰子</span>
+      </div>
+      <button type="button" className="gt-dice-area" aria-label="投骰" disabled={rolling} onClick={roll}>
+        {groups.map((g) => {
+          const list = res[g.id] ?? []
+          return (
+            <span key={g.id} style={{ display: 'block', marginBottom: 6 }}>
+              <span className="gt-hint" style={{ display: 'block' }}>
+                {labelOf(g)} × {g.count}
+              </span>
+              <span className="gt-dice-row" style={{ flexWrap: 'wrap' }}>
+                {Array.from({ length: g.count }, (_, i) => (
+                  <span key={i} className={`gt-die${rolling ? ' rolling' : ''}`} style={{ animationDelay: `${(i % 5) * 0.06}s` }}>
+                    {list[i] ?? '?'}
+                  </span>
+                ))}
+              </span>
+            </span>
+          )
+        })}
+        <span className="gt-dice-tip">
+          {rolling ? '骰子滾動中…' : done ? (anyNumeric && allNumeric ? `全部合計 ${grandTotal}` : '') : '點一下投骰'}
+        </span>
+      </button>
+
+      {done && (
+        <div className="gt-counts">
+          <div className="gt-counts-title">各組結果</div>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7 }}>
+            {groups.map((g) => (
+              <li key={g.id}>
+                <b>{labelOf(g)}</b>：{summarize(res[g.id] ?? [])}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="gt-history">
+        {showHistory && (
+          <div className="gt-history-panel">
+            {history.length === 0 ? (
+              <p>還沒有紀錄</p>
+            ) : (
+              <ol>
+                {history.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
+        <button type="button" className="gt-history-btn" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
+          🕘 最近 5 次
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function DiceTool(props: {
+  config: DiceConfig
+  history: string[]
+  onRecord: (text: string) => void
+}) {
+  return props.config.groups && props.config.groups.length > 0 ? <MultiDice {...props} /> : <SingleDice {...props} />
 }

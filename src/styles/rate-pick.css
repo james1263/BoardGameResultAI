@@ -1,0 +1,22 @@
+/* 評分前勾選今天玩的遊戲（TodayGatherings.tsx 的 RatePick；全新元件） */
+.rp-backdrop { position: fixed; inset: 0; z-index: 1240; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(20, 24, 18, .55); }
+.rp-sheet { display: flex; flex-direction: column; width: 100%; max-width: 420px; max-height: min(80vh, 640px); padding: 14px; border-radius: 16px; background: #fbf8ef; color: #23301f; box-shadow: 0 18px 48px rgba(0, 0, 0, .35); }
+.rp-head { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.rp-title { margin: 0; font-size: 16px; font-weight: 700; }
+.rp-x { border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 6px; }
+.rp-hint { flex: none; margin: 6px 0 8px; font-size: 12px; line-height: 1.5; color: #6b7a6f; }
+.rp-list { flex: 1 1 auto; min-height: 0; margin: 0 0 10px; padding: 0; list-style: none; overflow-y: auto; border: 1px solid #e3dccb; border-radius: 10px; }
+.rp-list li + li { border-top: 1px solid #efe7d3; }
+.rp-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.rp-list button.on { background: #e6efe3; font-weight: 700; }
+.rp-ck { flex: none; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid #b78a5a; border-radius: 6px; background: #fff; color: #fff; font-size: 13px; line-height: 16px; text-align: center; }
+.rp-list button.on .rp-ck { background: #456b50; border-color: #456b50; }
+.rp-name { flex: 1; min-width: 0; }
+.rp-list small { flex: none; font-size: 12px; color: #456b50; }
+.rp-go { flex: none; padding: 11px; border: 0; border-radius: 99px; background: #456b50; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.rp-go:disabled { opacity: .5; }
+:root[data-theme="dark"] .rp-sheet { background: #1f241c; color: #e8ecdf; }
+:root[data-theme="dark"] .rp-list { border-color: #343b2f; }
+:root[data-theme="dark"] .rp-list li + li { border-top-color: #343b2f; }
+:root[data-theme="dark"] .rp-list button.on { background: #2c3a2b; }
+:root[data-theme="dark"] .rp-hint { color: #aab5a0; }

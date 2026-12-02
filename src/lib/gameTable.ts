@@ -18,7 +18,7 @@ export const TOOL_INFO: Record<TableTool, { label: string; icon: string; hint: s
 }
 
 export const MAX_PLAYERS = 12
-export const MAX_DICE_GROUPS = 6
+export const MAX_DICE_GROUPS = 8
 export const MAX_FACES = 20
 export const MAX_DICE = 10
 export const MAX_LABEL = 6

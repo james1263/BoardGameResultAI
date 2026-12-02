@@ -1417,22 +1417,6 @@ export default function MyList({
                     </div>
                     {personal.isLoggedIn && (
                         <div className="ch-menu">
-                            {isAdmin && (
-                                <button
-                                    type="button"
-                                    className="ch-card ch-entry"
-                                    onClick={() => setView('board')}
-                                >
-                                    <span className="ch-icon" aria-hidden="true">
-                                        <ClubIcon name="message" />
-                                    </span>
-                                    <span className="ch-text">
-                                        <b>留言板</b>
-                                        <span className="ch-sub">大家的留言、發表留言</span>
-                                    </span>
-                                    <span className="ch-arrow" aria-hidden="true">›</span>
-                                </button>
-                            )}
                             <button
                                 type="button"
                                 className="ch-card ch-entry"

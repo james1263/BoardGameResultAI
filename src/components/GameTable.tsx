@@ -1366,6 +1366,7 @@ export default function GameTable({
   attendees,
   onActiveChange,
   onRate,
+  onMineGames,
 }: {
   gatheringId: string
   isAdmin: boolean
@@ -1374,6 +1375,8 @@ export default function GameTable({
   onActiveChange: (active: boolean) => void
   // 一般出席者在封面二選一選「去評分」時呼叫（由房間視窗關掉自己、打開評分視窗）
   onRate?: (games: string[]) => void
+  // 回報「我被加進桌的遊戲」（bggName），評分時用來自動勾選
+  onMineGames?: (bggNames: string[]) => void
 }) {
   const session = useSession()
   const myId = session?.user?.id ?? null
@@ -1427,6 +1430,18 @@ export default function GameTable({
   )
   const shown = tables.filter((t) => isAdmin || t.phase === 'play')
   const table = view.kind === 'table' ? (tables.find((t) => t.id === view.id) ?? null) : null
+
+  const mineKey = myId
+    ? games
+        .filter((g) => shown.some((t) => t.bggName === g.b && t.players.some((p) => p.userId === myId)))
+        .map((g) => g.b)
+        .join('|')
+    : ''
+  const mineCb = useRef(onMineGames)
+  mineCb.current = onMineGames
+  useEffect(() => {
+    mineCb.current?.(mineKey ? mineKey.split('|') : [])
+  }, [mineKey])
 
   // 開著的那桌被刪掉（例如管理者刪了）就回到清單
   useEffect(() => {
@@ -1752,6 +1767,9 @@ export default function GameTable({
         </div>
       )}
 
+      {/* 舊的「桌子」清單不再顯示（改成點封面進遊戲房間）；程式先保留，之後新流程完成再清掉 */}
+      {(false as boolean) && (
+        <>
       {(isAdmin || listed.length > 0 || (isAdmin && local.draft)) && (
         <div className="gtb-head gtb-head-sub">
           <p className="gtb-sub">桌子</p>
@@ -1797,6 +1815,8 @@ export default function GameTable({
             </li>
           ))}
         </ul>
+      )}
+        </>
       )}
       {isAdmin && members.length > 0 && (
         <details className="gtb-leave">

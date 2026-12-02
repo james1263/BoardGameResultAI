@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import ScoreSheetTool, { PlayView } from './ScoreSheetTool'
-import DiceTool, { clampInt, loadDice } from './DiceTool'
+import DiceTool, { loadDice } from './DiceTool'
 import DiceEditor from './DiceEditor'
 import LadderTool, { LadderIcon } from './LadderTool'
 import PlayersSetup from './PlayersSetup'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { clearResourceSnapshot, type SheetTemplate } from '../lib/scoreSheet'
-import { diceSummaryText, faceTotal, newDiceGroup, type DiceGroup } from '../lib/gameTable'
+import { MAX_DICE_GROUPS, diceSummaryText, diceTemplate, faceTotal, newDiceGroup, type DiceGroup } from '../lib/gameTable'
 import {
   WS_INFO,
   WS_KINDS,
@@ -22,8 +22,6 @@ import '../styles/tool-workspace.css'
 // 小工具工作區：進來先設定工具、按「下一步」才進工作畫面；工作畫面用分頁放所有已加入的工具。
 // 右上「＋」＝再加一個工具（先設定、按下一步才加進來，已有的數字不動）；每個工具都可以移除（按兩次確認）。
 // 玩家名單共用：第一個需要玩家的工具設定一次，後面的工具沿用。
-
-const MAX_DICE_COUNT = 10
 
 type Tool = {
   id: string
@@ -60,110 +58,92 @@ function KindIcon({ kind }: { kind: WsKind }) {
 // 新增聚會精靈也會用這個設定頁（NewGatheringWizard）
 export function DiceSetup({ onNext }: { onNext: (cfg: DiceConfig) => void }) {
   const saved = loadDice()
-  const [count, setCount] = useState(saved.count)
-  const [sides, setSides] = useState(saved.sides)
-  const [needCustom, setNeedCustom] = useState(false)
-  const [group, setGroup] = useState<DiceGroup | null>(null)
-  const [editing, setEditing] = useState(false)
-  const savedOnce = useRef(false)
+  // 每一組骰子各自設定顆數與骰面（最多 MAX_DICE_GROUPS 組）；快速選 d4～d20 或自訂骰面
+  const [groups, setGroups] = useState<DiceGroup[]>(() => [
+    { ...newDiceGroup(), count: saved.count, faces: diceTemplate(saved.sides) },
+  ])
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [fresh, setFresh] = useState(false)
+  const editing = groups.find((g) => g.id === editingId) ?? null
 
-  function toggleCustom(on: boolean) {
-    setNeedCustom(on)
-    if (on && !group) {
-      setGroup(newDiceGroup())
-      setEditing(true)
-    } else if (!on) {
-      setEditing(false)
-    }
+  function nameOf(g: DiceGroup): string {
+    if (g.name.trim()) return g.name.trim()
+    return g.faces.every((f) => /^\d+$/.test(f.label) && f.qty === 1) ? `d${g.faces.length}` : '自訂骰'
   }
 
-  const ready = !needCustom || (group !== null && !editing)
+  function addGroup() {
+    const g = newDiceGroup()
+    setGroups((cur) => [...cur, g])
+    setEditingId(g.id)
+    setFresh(true)
+  }
 
-  return (
-    <div className="tw-setup-body">
-      <HelpNote text="一般骰：選顆數與面數。勾選「需要自訂骰面」：用骰子編輯器設定每個面的符號或文字（可重複）。" />
-      <label className="gt-check">
-        <input type="checkbox" checked={needCustom} onChange={(event) => toggleCustom(event.target.checked)} />
-        需要自訂骰面（例如圖案骰、特殊面骰）
-      </label>
-
-      {!needCustom && (
-        <div className="gt-settings">
-          <span className="gt-field">
-            <span>顆數</span>
-            <select
-              className="gt-input"
-              value={count}
-              onChange={(event) => setCount(clampInt(Number(event.target.value), 1, MAX_DICE_COUNT, 2))}
-            >
-              {Array.from({ length: MAX_DICE_COUNT }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
-                  {n} 顆
-                </option>
-              ))}
-            </select>
-          </span>
-          <span className="gt-field">
-            <span>面數</span>
-            <select
-              className="gt-input"
-              value={sides}
-              onChange={(event) => setSides(Number(event.target.value))}
-            >
-              {Array.from({ length: 18 }, (_, i) => i + 3).map((n) => (
-                <option key={n} value={n}>
-                  d{n}
-                </option>
-              ))}
-            </select>
-          </span>
-        </div>
-      )}
-
-      {needCustom && group && editing && (
+  if (editing) {
+    return (
+      <div className="tw-setup-body">
         <div className="gtb-root gtb-root tw-dice-editor">
           <DiceEditor
-            initial={group}
+            initial={editing}
             onSave={(g) => {
-              savedOnce.current = true
-              setGroup(g)
-              setEditing(false)
+              setGroups((cur) => cur.map((x) => (x.id === g.id ? g : x)))
+              setEditingId(null)
+              setFresh(false)
             }}
             onCancel={() => {
-              // 還沒存過就取消自訂；已存過就維持原本的
-              if (!savedOnce.current) {
-                setGroup(null)
-                setNeedCustom(false)
-              }
-              setEditing(false)
+              if (fresh) setGroups((cur) => cur.filter((x) => x.id !== editing.id))
+              setEditingId(null)
+              setFresh(false)
             }}
           />
         </div>
-      )}
+      </div>
+    )
+  }
 
-      {needCustom && group && !editing && (
-        <div className="tw-note">
-          <p>
-            自訂骰：{group.name || '（未命名）'}，{group.count} 顆
-          </p>
-          <p className="gt-hint">骰面：{diceSummaryText(group)}</p>
-          <button type="button" className="gt-secondary" onClick={() => setEditing(true)}>
-            重新編輯骰面
-          </button>
-        </div>
-      )}
+  return (
+    <div className="tw-setup-body">
+      <HelpNote text={`最多 ${MAX_DICE_GROUPS} 組骰子，每組各自設定顆數與骰面（例如 A 骰 2 顆＋B 骰 1 顆）。點「編輯」可選 d4～d20 或自訂骰面符號。`} />
+      <ul className="tw-note" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+        {groups.map((g) => (
+          <li key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b>{nameOf(g)}</b> × {g.count} 顆
+              <span className="gt-hint" style={{ display: 'block' }}>
+                骰面：{diceSummaryText(g)}
+              </span>
+            </span>
+            <button type="button" className="gt-secondary" onClick={() => setEditingId(g.id)}>
+              編輯
+            </button>
+            {groups.length > 1 && (
+              <button
+                type="button"
+                className="gt-secondary"
+                aria-label="刪除這組骰子"
+                onClick={() => setGroups((cur) => cur.filter((x) => x.id !== g.id))}
+              >
+                ✕
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="gt-secondary" disabled={groups.length >= MAX_DICE_GROUPS} onClick={addGroup}>
+        ＋ 新增一組骰子（{groups.length}／{MAX_DICE_GROUPS}）
+      </button>
 
       <div className="gt-actions">
         <button
           type="button"
           className="gt-primary"
-          disabled={!ready}
+          disabled={groups.length === 0}
           onClick={() =>
-            onNext(
-              needCustom && group
-                ? { count: group.count, sides: faceTotal(group.faces), group }
-                : { count, sides, group: null },
-            )
+            onNext({
+              count: groups[0].count,
+              sides: faceTotal(groups[0].faces),
+              group: groups[0],
+              groups,
+            })
           }
         >
           下一步
