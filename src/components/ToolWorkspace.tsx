@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ScoreSheetTool, { PlayView } from './ScoreSheetTool'
 import DiceTool from './DiceTool'
+import TimerSetup from './TimerSetup'
+import TimerTool from './TimerTool'
 import { DiceSetup, diceConfigOf, diceRowToGroup, groupToDiceRow, groupsOfConfig } from './DiceSetup'
 import SearchToggle from './SearchToggle'
 import LadderTool, { LadderIcon } from './LadderTool'
@@ -17,6 +19,7 @@ import {
   defaultNames,
   newToolId,
   type DiceConfig,
+  type TimerConfig,
   type WsKind,
 } from '../lib/toolWorkspace'
 import '../styles/game-table.css'
@@ -31,6 +34,7 @@ type Tool = {
   kind: WsKind
   tpl: SheetTemplate | null
   dice: DiceConfig | null
+  timer?: TimerConfig | null
   // 骰子有沒有儲存過（資源計數器、計分表看 tpl.id）
   saved?: boolean
 }
@@ -97,11 +101,14 @@ export default function ToolWorkspace({
   onExitToGrid,
   full = false,
   onToggleFull,
+  guardRef,
 }: {
   initialKind: WsKind
   onExitToGrid: () => void
   full?: boolean
   onToggleFull?: () => void
+  // 手機返回鍵、點視窗外面關閉前，外層會先問這裡（有還沒儲存的工具就問要不要儲存）；回傳 false＝不要關
+  guardRef?: { current: (() => Promise<boolean>) | null }
 }) {
   const draft = useRef<Draft | null>(savedDraft && savedDraft.initialKind === initialKind ? savedDraft : null)
   const d0 = draft.current
@@ -333,6 +340,20 @@ export default function ToolWorkspace({
     onExitToGrid()
   }
 
+  // 外層（返回鍵、點視窗外面）關閉前的檢查：每個還沒儲存的工具都問一次
+  useEffect(() => {
+    if (!guardRef) return
+    guardRef.current = async () => {
+      for (const t of tools) {
+        if (!(await offerSave(t))) return false
+      }
+      return true
+    }
+    return () => {
+      guardRef.current = null
+    }
+  })
+
   function handleX() {
     if (setup) {
       exitSetup()
@@ -376,7 +397,8 @@ export default function ToolWorkspace({
 
   const needsPlayersPage = setup && WS_INFO[kind].needsPlayers && (!playersConfirmed || kind === 'ladder' || forcePlayers)
   const totalPages = stepDone + remainingPages(queue, playersConfirmed && !forcePlayers)
-  const pageLabel = needsPlayersPage || kind === 'ladder' ? '設定玩家' : kind === 'dice' ? '設定骰子' : formStage
+  const pageLabel =
+    needsPlayersPage || kind === 'ladder' ? '設定玩家' : kind === 'dice' ? '設定骰子' : kind === 'timer' ? '設定計時' : formStage
   const stepText = totalPages > 1 ? `第 ${stepDone + 1}／${totalPages} 步・${pageLabel}` : pageLabel
   // 歷史工具（時鐘）：設定時只在「選表單」那一頁出現
   const showHistory =
@@ -428,6 +450,16 @@ export default function ToolWorkspace({
           onPick={(tpl) => finish({ kind, tpl, dice: null })}
           onExit={goPrev}
           onStage={setFormStage}
+        />
+      )
+    }
+    if (kind === 'timer') {
+      return (
+        <TimerSetup
+          key="timer"
+          nextLabel={nextLabel}
+          onPrev={goPrev}
+          onNext={(cfg) => finish({ kind, tpl: null, dice: null, timer: cfg })}
         />
       )
     }
@@ -631,6 +663,11 @@ export default function ToolWorkspace({
                         {t.kind === 'dice' && t.dice && (
                           <div className="tw-plain">
                             <DiceTool config={t.dice} history={history} onRecord={record} />
+                          </div>
+                        )}
+                        {t.kind === 'timer' && t.timer && (
+                          <div className="tw-plain">
+                            <TimerTool config={t.timer} names={players} />
                           </div>
                         )}
                         {t.kind === 'ladder' && (

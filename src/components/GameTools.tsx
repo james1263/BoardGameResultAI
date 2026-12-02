@@ -9,7 +9,7 @@ import '../styles/game-tools.css'
 import '../styles/tools-float.css'
 import '../styles/home-toolbar.css'
 
-export type ToolView = 'grid' | 'dice' | 'ladder' | 'sheet' | 'counter'
+export type ToolView = 'grid' | 'dice' | 'ladder' | 'sheet' | 'counter' | 'timer'
 export type ToolChoice = ToolView | 'picker'
 
 // 手指長按、滑動時，手機會自動把底下的文字框選起來，害人滑不到清單。
@@ -47,6 +47,7 @@ const MENU_ITEMS: { id: ToolChoice; icon: ReactNode; name: string }[] = [
   { id: 'picker', icon: '🎰', name: '挑三款' },
   { id: 'sheet', icon: '🧮', name: '計分表' },
   { id: 'counter', icon: '📦', name: '資源計數器' },
+  { id: 'timer', icon: '⏱️', name: '倒數計時器' },
 ]
 
 const GRID_SLOTS = 9
@@ -439,8 +440,23 @@ export default function GameTools({
   onClose: () => void
   onOpenPicker: () => void
 }) {
-  useBackClose(onClose, view !== null)
   const [full, setFull] = useState(false)
+  // 返回鍵、點視窗外面關閉前，先問工作區：有還沒儲存的工具就問要不要儲存
+  const guardRef = useRef<(() => Promise<boolean>) | null>(null)
+  const [reg, setReg] = useState(true)
+
+  async function requestClose() {
+    const guard = guardRef.current
+    if (guard && !(await guard())) {
+      // 使用者選了先不關：返回鍵那一筆歷史紀錄已經被收掉，重新登記一次
+      setReg(false)
+      window.setTimeout(() => setReg(true), 200)
+      return
+    }
+    onClose()
+  }
+
+  useBackClose(requestClose, view !== null && reg)
 
   // 關掉小工具視窗就清掉資源數量（只放記憶體），全螢幕也一起收回
   useEffect(() => {
@@ -467,7 +483,7 @@ export default function GameTools({
   }
 
   return (
-    <div className={`gt-root gt-backdrop${full && kind !== null ? ' gt-backdrop-full' : ''}`} onClick={onClose}>
+    <div className={`gt-root gt-backdrop${full && kind !== null ? ' gt-backdrop-full' : ''}`} onClick={() => void requestClose()}>
       <div
         className={kind === null ? 'gt-sheet' : `gt-sheet tw-sheet${full ? ' tw-full' : ''}`}
         role="dialog"
@@ -495,6 +511,7 @@ export default function GameTools({
             onExitToGrid={() => onViewChange('grid')}
             full={full}
             onToggleFull={() => setFull((v) => !v)}
+            guardRef={guardRef}
           />
         )}
       </div>

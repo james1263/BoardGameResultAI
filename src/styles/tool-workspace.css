@@ -299,6 +299,7 @@ html.gt-pressing * {
 .gt-root.gt-root .tw-tab[data-kind="score"] { --tw-c: #2f6fd0; --tw-bg: #e0ebfb; }
 .gt-root.gt-root .tw-tab[data-kind="dice"] { --tw-c: #8a4fc4; --tw-bg: #efe4fa; }
 .gt-root.gt-root .tw-tab[data-kind="ladder"] { --tw-c: #1f9a8a; --tw-bg: #dcf3ef; }
+.gt-root.gt-root .tw-tab[data-kind="timer"] { --tw-c: #e8613c; --tw-bg: #fde6de; }
 
 :root[data-theme="dark"] .gt-root.gt-root .tw-side .tw-tab[data-kind] {
   background: #2a372d;
@@ -314,6 +315,7 @@ html.gt-pressing * {
 .gt-root.gt-root .tw-tab[data-kind="score"] { --tw-c: #6fa3ff; }
 :root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="dice"] { --tw-c: #c79bff; }
 :root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="ladder"] { --tw-c: #5fd0c0; }
+:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="timer"] { --tw-c: #ff8f6b; }
 
 /* ───── 第四版：設定時標題兩層、工具顏色、底部「上一步／下一步」 ───── */
 .gt-root.gt-root .tw-title2 {
@@ -353,6 +355,7 @@ html.gt-pressing * {
 .gt-root.gt-root .gt-head.tw-head[data-kind="score"] { --tw-hc: #2f6fd0; }
 .gt-root.gt-root .gt-head.tw-head[data-kind="dice"] { --tw-hc: #8a4fc4; }
 .gt-root.gt-root .gt-head.tw-head[data-kind="ladder"] { --tw-hc: #1f9a8a; }
+.gt-root.gt-root .gt-head.tw-head[data-kind="timer"] { --tw-hc: #e8613c; }
 .gt-root.gt-root .tw-navbar {
   position: sticky;
   bottom: 0;
