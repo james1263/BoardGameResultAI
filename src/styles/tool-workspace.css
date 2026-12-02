@@ -399,3 +399,16 @@ html.gt-pressing * {
   background: #2a372d;
   border-color: #4a5c4e;
 }
+
+/* ───── 第六版：資源計數器的玩家標籤（沒有圖示，只放名字） ───── */
+.gt-root.gt-root .tw-tab.tw-tab-player {
+  padding: 10px 2px;
+}
+.gt-root.gt-root .tw-tab-player .tw-tab-name {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 3px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}

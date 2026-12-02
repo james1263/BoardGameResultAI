@@ -117,6 +117,8 @@ export default function ToolWorkspace({
   const [players, setPlayers] = useState<string[]>(() => d0?.players ?? defaultNames(4))
   const [playersConfirmed, setPlayersConfirmed] = useState(() => d0?.playersConfirmed ?? false)
   const [playersOpen, setPlayersOpen] = useState(false)
+  // 資源計數器左邊的玩家標籤：現在看第幾位（人數變少時用 ap 夾回範圍內）
+  const [activePlayer, setActivePlayer] = useState(0)
   // 設定中的工具（排隊）：第一個就是目前的設定頁；空的就是工作畫面
   const [queue, setQueue] = useState<WsKind[]>(() => d0?.queue ?? [initialKind])
   // stepDone＝已走完的頁數；batchTools＝這一輪連續設定幾個工具（最後一個工具的最後一頁顯示「開始」）
@@ -436,6 +438,7 @@ export default function ToolWorkspace({
     !setup ||
     (!needsPlayersPage && (kind === 'dice' || kind === 'timer' || ((kind === 'resource' || kind === 'score') && formStage === '選表單')))
   const hasPlayerTool = tools.some((t) => WS_INFO[t.kind].needsPlayers)
+  const ap = Math.max(0, Math.min(activePlayer, players.length - 1))
   // 連續設定時，最後一頁顯示「開始」
   const nextLabel = queue.length === 1 && batchTools > 1 ? '開始' : '下一步'
 
@@ -638,7 +641,31 @@ export default function ToolWorkspace({
           {tools.length > 0 && (
             <div className="tw-work" style={setup || historyOpen ? { display: 'none' } : undefined}>
               <div className="tw-side" role="tablist" aria-orientation="vertical">
-                {tools.map((t) => (
+                {tools.map((t) =>
+                  t.kind === 'resource' && t.tpl ? (
+                    // 資源計數器：左邊標籤直接列出每位玩家，點哪位就看哪位的資源
+                    players.map((name, p) => {
+                      const on = t.id === activeId && p === ap
+                      return (
+                        <button
+                          key={`${t.id}-p${p}`}
+                          type="button"
+                          role="tab"
+                          aria-selected={on}
+                          aria-label={name.trim() || `玩家${p + 1}`}
+                          data-kind="resource"
+                          className={`tw-tab tw-tab-player${on ? ' on' : ''}`}
+                          onClick={() => {
+                            setActiveId(t.id)
+                            setActivePlayer(p)
+                            setConfirm(null)
+                          }}
+                        >
+                          <span className="tw-tab-name">{name.trim() || `玩家${p + 1}`}</span>
+                        </button>
+                      )
+                    })
+                  ) : (
                   <button
                     key={t.id}
                     type="button"
@@ -690,7 +717,14 @@ export default function ToolWorkspace({
                     const body = (
                       <>
                         {(t.kind === 'resource' || t.kind === 'score') && t.tpl && (
-                          <PlayView tpl={t.tpl} names={players} onNames={setPlayers} active={show} />
+                          <PlayView
+                            tpl={t.tpl}
+                            names={players}
+                            onNames={setPlayers}
+                            active={show}
+                            player={t.kind === 'resource' ? ap : undefined}
+                            onPlayer={t.kind === 'resource' ? setActivePlayer : undefined}
+                          />
                         )}
                         {t.kind === 'dice' && t.dice && (
                           <div className="tw-plain">

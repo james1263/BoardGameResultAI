@@ -561,16 +561,22 @@ export function PlayView({
   tpl,
   names,
   active,
+  player,
+  onPlayer,
 }: {
   tpl: SheetTemplate
   names: string[]
   onNames?: (names: string[]) => void
   active: boolean
+  // 資源計數器：由工作區左邊的玩家標籤決定現在看哪位（有傳 player 就不顯示上方玩家膠囊）
+  player?: number
+  onPlayer?: (p: number) => void
 }) {
   const rows = tpl.rows
   // 資源計數器不計分：沒有總分分頁、沒有每列分數
   const isRes = toolOf(tpl) === 'resource'
   const np = names.length
+  const byTabs = isRes && player !== undefined
   const [run, setRun] = useState<Run>(() => loadRun(tpl, np))
   const [tab, setTab] = useState<'input' | 'total'>('input')
   const [sel, setSel] = useState({ p: 0, i: 0 })
@@ -606,6 +612,13 @@ export function PlayView({
     })
     setSel((cur) => (cur.p > np - 1 ? { p: np - 1, i: 0 } : cur))
   }, [np, tpl])
+
+  // 左邊玩家標籤換人：跟著切到那位玩家的第一列
+  useEffect(() => {
+    if (!byTabs || player === undefined) return
+    setSel((cur) => (cur.p === player || player > np - 1 ? cur : { p: player, i: 0 }))
+    fresh.current = true
+  }, [byTabs, player, np])
 
   // 資源計數器：把目前數量放進記憶體，計分表「取自資源」的列即時讀
   useEffect(() => {
@@ -660,6 +673,7 @@ export function PlayView({
   function goto(p: number, i: number) {
     setSel({ p, i })
     fresh.current = true
+    if (byTabs && onPlayer && p !== sel.p) onPlayer(p)
   }
 
   function press(d: number) {
@@ -799,7 +813,7 @@ export function PlayView({
   return (
     <div className="ss-root" ref={rootRef}>
       <div className="ss-bar">
-        <span className="ss-bar-title">{tpl.title}</span>
+        <span className="ss-bar-title">{byTabs ? `${tpl.title}・${names[sel.p] ?? ''}` : tpl.title}</span>
         {!isRes && (
           <div className="ss-tabs" role="tablist">
             <button
@@ -826,19 +840,21 @@ export function PlayView({
 
       {tab === 'input' || isRes ? (
         <>
-          <div className="ss-chips">
-            {names.map((name, p) => (
-              <button
-                key={p}
-                type="button"
-                className={`ss-chip${p === sel.p ? ' on' : ''}`}
-                onClick={() => goto(p, 0)}
-              >
-                <span>{name}</span>
-                {!isRes && <b>{fmt(totalOf(p))}</b>}
-              </button>
-            ))}
-          </div>
+          {!byTabs && (
+            <div className="ss-chips">
+              {names.map((name, p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className={`ss-chip${p === sel.p ? ' on' : ''}`}
+                  onClick={() => goto(p, 0)}
+                >
+                  <span>{name}</span>
+                  {!isRes && <b>{fmt(totalOf(p))}</b>}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div
             className={`ss-scroll ss-play-scroll${typing ? ' ss-typing' : ''}`}
