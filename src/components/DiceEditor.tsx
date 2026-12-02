@@ -15,7 +15,7 @@ import '../styles/dice-tray.css'
 // 圖示一律用 Emoji 11（2018）以前的符號
 
 const ICONS = ['🎲', '⚔️', '🕊️', '🛡️', '🏹', '💀', '🔥', '💎', '🍀', '❤️', '⚡', '🎯', '👑', '🐎', '🧪', '⭐']
-const QUICK = [4, 6, 8, 10, 12, 20]
+const QUICK = [3, 4, 5, 6, 8, 10, 12, 20]
 
 export function NumField({
   value,
@@ -65,6 +65,7 @@ export default function DiceEditor({
 }) {
   const [name, setName] = useState(initial.name)
   const [icon, setIcon] = useState(initial.icon ?? '🎲')
+  const [iconOpen, setIconOpen] = useState(false)
   const [count, setCount] = useState(initial.count)
   const [faces, setFaces] = useState<DiceFace[]>(initial.faces)
 
@@ -90,32 +91,48 @@ export default function DiceEditor({
 
   return (
     <div className="de-root">
-      <input
-        className="de-text"
-        type="text"
-        maxLength={12}
-        value={name}
-        aria-label="骰子名稱"
-        onChange={(event) => setName(event.target.value)}
-        placeholder="名稱（例：戰鬥骰）"
-      />
-
-      <div className="de-field">
-        <div className="de-icons">
-          {ICONS.map((ic) => (
-            <button
-              key={ic}
-              type="button"
-              className={`de-ic${ic === icon ? ' on' : ''}`}
-              aria-pressed={ic === icon}
-              aria-label={`圖示 ${ic}`}
-              onClick={() => setIcon(ic)}
-            >
-              {ic}
-            </button>
-          ))}
-        </div>
+      <div className="de-head">
+        <button
+          type="button"
+          className="de-iconbtn"
+          aria-expanded={iconOpen}
+          aria-label={`圖示 ${icon}，點一下更換`}
+          onClick={() => setIconOpen((v) => !v)}
+        >
+          {icon}
+        </button>
+        <input
+          className="de-text"
+          type="text"
+          maxLength={12}
+          value={name}
+          aria-label="骰子名稱"
+          onChange={(event) => setName(event.target.value)}
+          placeholder="名稱（例：戰鬥骰）"
+        />
       </div>
+
+      {iconOpen && (
+        <div className="de-field">
+          <div className="de-icons">
+            {ICONS.map((ic) => (
+              <button
+                key={ic}
+                type="button"
+                className={`de-ic${ic === icon ? ' on' : ''}`}
+                aria-pressed={ic === icon}
+                aria-label={`圖示 ${ic}`}
+                onClick={() => {
+                  setIcon(ic)
+                  setIconOpen(false)
+                }}
+              >
+                {ic}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {!hideCount && (
         <div className="de-row">

@@ -5,8 +5,9 @@ import DiceTool, { loadDice } from './DiceTool'
 import DiceEditor from './DiceEditor'
 import LadderTool, { LadderIcon } from './LadderTool'
 import PlayersSetup from './PlayersSetup'
+import ToolHistory from './ToolHistory'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
-import { clearResourceSnapshot, type SheetTemplate } from '../lib/scoreSheet'
+import { clearResourceSnapshot, toolOf, type SheetTemplate } from '../lib/scoreSheet'
 import { MAX_DICE_GROUPS, diceSummaryText, diceTemplate, faceTotal, newDiceGroup, type DiceGroup } from '../lib/gameTable'
 import {
   WS_INFO,
@@ -176,6 +177,7 @@ export default function ToolWorkspace({
   const [confirm, setConfirm] = useState<'del' | 'exit' | null>(null)
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [helpOpen, setHelpOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const plusRef = useRef<HTMLButtonElement>(null)
   const confirmTimer = useRef<number | null>(null)
 
@@ -229,6 +231,25 @@ export default function ToolWorkspace({
     } else {
       setStepDone(stepDone + 1)
     }
+  }
+
+  // 從歷史工具套用：該種工具已經在工作區就換成這份表單（數字重填），否則新增一個
+  function applyHistory(tpl: SheetTemplate) {
+    const k: WsKind = toolOf(tpl)
+    setHistoryOpen(false)
+    setQueue([])
+    setStepDone(0)
+    setStepTotal(1)
+    setPlayersConfirmed(true)
+    const existing = tools.find((t) => t.kind === k)
+    if (existing) {
+      setTools((cur) => cur.map((t) => (t.id === existing.id ? { ...t, tpl } : t)))
+      setActiveId(existing.id)
+      return
+    }
+    const id = newToolId()
+    setTools((cur) => [...cur, { id, kind: k, tpl, dice: null }])
+    setActiveId(id)
   }
 
   function cancelSetup() {
@@ -369,6 +390,19 @@ export default function ToolWorkspace({
           )}
         </span>
         <span className="gt-head-actions">
+          <button
+            type="button"
+            className="gt-plus"
+            aria-label="歷史工具"
+            aria-expanded={historyOpen}
+            title="歷史工具"
+            onClick={() => setHistoryOpen((v) => !v)}
+          >
+            <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+          </button>
           {addable.length > 0 && (
             <button
               ref={plusRef}
@@ -402,9 +436,10 @@ export default function ToolWorkspace({
               ))}
             </div>
           )}
+          {historyOpen && <ToolHistory onApply={applyHistory} onClose={() => setHistoryOpen(false)} />}
           {setup && (
             <HelpScope api={helpApi}>
-              <div className="tw-setup">
+              <div className="tw-setup" style={historyOpen ? { display: 'none' } : undefined}>
                 {tools.length > 0 && (
                   <div className="tw-setup-tip">
                     <HelpNote text="要先設定好這個工具，按「下一步」才會加進來；已經填好的數字不會變。" />
@@ -419,7 +454,7 @@ export default function ToolWorkspace({
           )}
 
           {tools.length > 0 && (
-            <div className="tw-work" style={setup ? { display: 'none' } : undefined}>
+            <div className="tw-work" style={setup || historyOpen ? { display: 'none' } : undefined}>
               <div className="tw-side" role="tablist" aria-orientation="vertical">
                 {tools.map((t) => (
                   <button

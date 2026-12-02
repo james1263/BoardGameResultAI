@@ -1,0 +1,5 @@
+/* 歷史工具（ToolHistory.tsx）與「要儲存嗎？」面板（ScoreSheetTool.tsx 的 .ss-savebox）；全新元件，顏色沿用原工具的色票 */
+.gt-root.gt-root .th-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.gt-root.gt-root .th-head .ss-link { margin-left: auto; }
+.gt-root.gt-root .ss-savebox { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.gt-root.gt-root .ss-savebox .ss-section { margin: 0; }

@@ -36,6 +36,8 @@ export type SheetTemplate = {
   lastUsedAt?: string | null
   createdAt?: string | null
   isTemp?: boolean
+  // 不在遊戲庫的自訂名稱（每人最多 5 份）；有 bggName 時用 bggName
+  customName?: string | null
 }
 
 export const TOOL_INFO: Record<ToolKind, { label: string; icon: string }> = {
@@ -294,6 +296,7 @@ type TemplateRpc = {
   out_mine: boolean
   out_rows: unknown
   out_tool?: string | null
+  out_custom_name?: string | null
 }
 
 // 讀取失敗回傳 null（和「沒有範本」分開）。指定 tool 時只回傳該工具的範本。
@@ -301,12 +304,14 @@ export async function loadTemplates(tool?: ToolKind): Promise<SheetTemplate[] | 
   const { data, error } = await supabase.rpc('get_score_templates')
   if (error) return null
   const stats = await loadStats()
-  const all = ((data ?? []) as TemplateRpc[]).map((t): SheetTemplate => {
+  // 骰子範本（tool = dice）資料格式不同，這裡先排除，之後由骰子歷史工具另外處理
+  const all = ((data ?? []) as TemplateRpc[]).filter((t) => t.out_tool !== 'dice').map((t): SheetTemplate => {
     const st = stats.get(t.out_id)
     return {
       id: t.out_id,
       title: t.out_title,
       bggName: t.out_bgg_name,
+      customName: t.out_custom_name ?? null,
       isOfficial: t.out_is_official,
       isShared: t.out_is_shared,
       mine: t.out_mine,
@@ -372,6 +377,7 @@ export function splitByGame(
 
 function explain(message: string): string {
   if (message.includes('template limit')) return '範本已達 20 份上限，請先刪掉不用的。'
+  if (message.includes('custom') && message.includes('limit')) return '自訂名稱的工具已達 5 份上限，請先刪掉不用的。'
   if (message.includes('vip only')) return '只有 VIP 可以儲存範本。'
   if (message.includes('not signed in')) return '請先登入。'
   return '儲存失敗，請稍後再試。'
@@ -388,6 +394,7 @@ export async function saveTemplate(
     p_shared: t.isShared,
     p_official: t.isOfficial,
     p_tool: toolOf(t),
+    p_custom_name: t.bggName ? null : (t.customName?.trim() || null),
   })
   if (error) return { id: null, message: explain(error.message) }
   return { id: typeof data === 'string' ? data : null, message: '' }

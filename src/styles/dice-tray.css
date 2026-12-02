@@ -8,7 +8,13 @@
 }
 .de-num { width: 64px; text-align: center; }
 .de-face { width: 110px; }
-.de-icons, .de-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.de-icons { display: flex; flex-wrap: wrap; gap: 6px; }
+.de-quick { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+.de-quick .de-chip { flex: none; padding: 8px 11px; }
+.de-head { display: flex; align-items: center; gap: 8px; }
+.de-head .de-text { flex: 1; }
+.de-iconbtn { flex: none; width: 44px; height: 44px; border-radius: 10px; font-size: 24px; line-height: 1; cursor: pointer; color: inherit; border: 1px solid rgba(128,128,128,0.45); background: rgba(128,128,128,0.12); }
+.de-iconbtn[aria-expanded='true'] { border-color: #d98a2b; background: rgba(217,138,43,0.25); }
 .de-ic {
   width: 40px; height: 40px; border-radius: 10px; font-size: 20px; cursor: pointer; color: inherit;
   border: 1px solid rgba(128,128,128,0.4); background: rgba(128,128,128,0.08);

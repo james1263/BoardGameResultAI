@@ -152,6 +152,9 @@ function SheetEditor({
   const [pickerFor, setPickerFor] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  // 按「下一步」後才問要不要儲存（只有 VIP）
+  const [askSave, setAskSave] = useState(false)
+  const [customName, setCustomName] = useState(initial.customName ?? '')
 
   function update(id: string, patch: Partial<EditRow>) {
     setRows((cur) => cur.map((r) => (r.id === id ? { ...r, ...patch } : r)))
@@ -198,6 +201,7 @@ function SheetEditor({
     return {
       id: savedId,
       title: title.trim() || '未命名表單',
+      customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
       bggName: initial.bggName,
       isOfficial: initial.isOfficial,
       isShared: initial.isShared,
@@ -232,6 +236,16 @@ function SheetEditor({
     setSavedId(res.tpl.id)
     onChanged()
     onUse(res.tpl)
+  }
+
+  function startNext() {
+    const problem = check()
+    if (problem) {
+      setMsg(problem)
+      return
+    }
+    setMsg('')
+    setAskSave(true)
   }
 
   function handleUse() {
@@ -443,15 +457,38 @@ function SheetEditor({
         {msg && <p className="gt-msg ss-msg">{msg}</p>}
 
         <div className="gt-actions ss-actions">
-          {isVip ? (
-            <>
+          {isVip && askSave ? (
+            <div className="ss-savebox">
+              <p className="ss-section">要儲存這份表單嗎？</p>
+              <p className="gt-hint">
+                {gameBgg
+                  ? `儲存後會成為「${gameName || gameBgg}」的專屬工具，下次可以快速套用。`
+                  : '輸入遊戲名稱，下次在小工具右上角的時鐘可以快速套用（自訂名稱最多 5 份）。'}
+              </p>
+              {!gameBgg && (
+                <input
+                  className="gt-input"
+                  value={customName}
+                  maxLength={40}
+                  placeholder="遊戲名稱（選填）"
+                  aria-label="遊戲名稱"
+                  onChange={(event) => setCustomName(event.target.value)}
+                />
+              )}
               <button type="button" className="gt-primary" disabled={busy} onClick={() => void persistAndUse()}>
                 {busy ? '儲存中…' : `儲存並${useLabel}`}
               </button>
               <button type="button" className="gt-secondary" disabled={busy} onClick={handleUse}>
-                不儲存，直接{useLabel}
+                不儲存，{useLabel}
               </button>
-            </>
+              <button type="button" className="ss-link" disabled={busy} onClick={() => setAskSave(false)}>
+                ‹ 回去修改
+              </button>
+            </div>
+          ) : isVip ? (
+            <button type="button" className="gt-primary" onClick={startNext}>
+              {useLabel}
+            </button>
           ) : (
             <>
               <button type="button" className="gt-primary" onClick={handleUse}>
@@ -1057,6 +1094,7 @@ export default function ScoreSheetTool({
           <span className="gt-hint">
             {t.rows.length} 列
             {t.isTemp ? '・臨時' : ''}
+            {t.customName ? `・${t.customName}` : ''}
             {(t.useCount ?? 0) > 0 ? `・用過 ${t.useCount} 次` : ''}
             {t.mine && t.isShared ? '・已分享' : ''}
           </span>
