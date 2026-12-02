@@ -155,6 +155,8 @@ function SheetEditor({
   // 按「下一步」後才問要不要儲存（只有 VIP）
   const [askSave, setAskSave] = useState(false)
   const [customName, setCustomName] = useState(initial.customName ?? '')
+  // 分享給其他 VIP：儲存面板裡一直看得到的開關（預設關）
+  const [shareIt, setShareIt] = useState(initial.isShared)
 
   function update(id: string, patch: Partial<EditRow>) {
     setRows((cur) => cur.map((r) => (r.id === id ? { ...r, ...patch } : r)))
@@ -204,7 +206,7 @@ function SheetEditor({
       customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
       bggName: initial.bggName,
       isOfficial: initial.isOfficial,
-      isShared: initial.isShared,
+      isShared: shareIt,
       mine: true,
       rows: fromEdit(rows, tool),
       tool,
@@ -226,7 +228,7 @@ function SheetEditor({
       gameName,
       all,
       askBind: true,
-      askShare: savedId === null,
+      askShare: false,
     })
     setBusy(false)
     if (!res.tpl) {
@@ -275,9 +277,6 @@ function SheetEditor({
   return (
     <div className="ss-root">
       <div className="ss-bar">
-        <button type="button" className="ss-link" onClick={onBack}>
-          ‹ 返回
-        </button>
         <span className="ss-bar-title">{savedId ? '編輯表單' : '新增表單'}</span>
         <span className="ss-bar-space" />
       </div>
@@ -475,14 +474,15 @@ function SheetEditor({
                   onChange={(event) => setCustomName(event.target.value)}
                 />
               )}
+              <label className="ss-share">
+                <input type="checkbox" checked={shareIt} onChange={(event) => setShareIt(event.target.checked)} />
+                分享給其他 VIP（不顯示你的名字）
+              </label>
               <button type="button" className="gt-primary" disabled={busy} onClick={() => void persistAndUse()}>
                 {busy ? '儲存中…' : `儲存並${useLabel}`}
               </button>
               <button type="button" className="gt-secondary" disabled={busy} onClick={handleUse}>
                 不儲存，{useLabel}
-              </button>
-              <button type="button" className="ss-link" disabled={busy} onClick={() => setAskSave(false)}>
-                ‹ 回去修改
               </button>
             </div>
           ) : isVip ? (
@@ -503,6 +503,16 @@ function SheetEditor({
             刪除這份表單
           </button>
         )}
+      </div>
+      <div className="ss-prevbar">
+        <button
+          type="button"
+          className="gt-secondary"
+          disabled={busy}
+          onClick={() => (askSave ? setAskSave(false) : onBack())}
+        >
+          ‹ 上一步
+        </button>
       </div>
     </div>
   )
@@ -1004,6 +1014,7 @@ export default function ScoreSheetTool({
   onPick,
   pickLabel,
   onExit,
+  onStage,
   gameBgg,
   gameName,
 }: {
@@ -1012,6 +1023,8 @@ export default function ScoreSheetTool({
   onPick: (tpl: SheetTemplate) => void
   pickLabel: string
   onExit?: () => void
+  // 告訴工作區現在在哪一頁（標題下面的步驟名稱用）
+  onStage?: (stage: '選表單' | '編輯表單') => void
   // 知道是哪款遊戲時（新增聚會精靈）：先列這款遊戲的專屬工具，儲存時可存成專屬
   gameBgg?: string | null
   gameName?: string
@@ -1021,6 +1034,10 @@ export default function ScoreSheetTool({
   const [isVip, setIsVip] = useState(false)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const alive = useRef(true)
+
+  useEffect(() => {
+    onStage?.(mode.name === 'edit' ? '編輯表單' : '選表單')
+  }, [mode.name, onStage])
 
   const refresh = useCallback(async () => {
     const vip = await checkVip()
@@ -1203,6 +1220,13 @@ export default function ScoreSheetTool({
           <HelpNote text="還沒有表單。按上面的「新增表單」建立第一份。" />
         )}
       </div>
+      {onExit && (
+        <div className="ss-prevbar">
+          <button type="button" className="gt-secondary" onClick={onExit}>
+            ‹ 上一步
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -7,9 +7,12 @@ import { WS_MAX_NAME, WS_MAX_PLAYERS, WS_MIN_PLAYERS, resizeNames } from '../lib
 export default function PlayersSetup({
   names,
   onChange,
+  showNote = true,
 }: {
   names: string[]
   onChange: (names: string[]) => void
+  // 設定頁上方已經有同樣的說明時傳 false，避免說明重複兩次
+  showNote?: boolean
 }) {
   return (
     <div className="tw-players">
@@ -30,7 +33,7 @@ export default function PlayersSetup({
             )}
           </select>
         </span>
-        <HelpNote text="名字只用在這次，關掉就不保留，也不會存進歷史工具。" />
+        {showNote && <HelpNote text="名字只用在這次，關掉就不保留，也不會存進歷史工具。" />}
       </div>
 
       <div className="gt-names">

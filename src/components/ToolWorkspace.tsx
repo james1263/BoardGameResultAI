@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ScoreSheetTool, { PlayView } from './ScoreSheetTool'
 import DiceTool, { loadDice } from './DiceTool'
@@ -7,6 +7,7 @@ import LadderTool, { LadderIcon } from './LadderTool'
 import PlayersSetup from './PlayersSetup'
 import ToolHistory from './ToolHistory'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
+import { askConfirm } from '../lib/askConfirm'
 import { clearResourceSnapshot, toolOf, type SheetTemplate } from '../lib/scoreSheet'
 import { MAX_DICE_GROUPS, diceSummaryText, diceTemplate, faceTotal, newDiceGroup, type DiceGroup } from '../lib/gameTable'
 import {
@@ -29,6 +30,35 @@ type Tool = {
   kind: WsKind
   tpl: SheetTemplate | null
   dice: DiceConfig | null
+}
+
+// 設定到一半離開（× 或關掉視窗）時暫存：只存在記憶體，重新整理網頁就清掉；
+// 暫存的是「已加進來的工具、玩家名單、排隊中的設定」，各工具內填到一半的欄位與數字不保留。
+type Draft = {
+  initialKind: WsKind
+  tools: Tool[]
+  activeId: string | null
+  players: string[]
+  playersConfirmed: boolean
+  queue: WsKind[]
+  stepDone: number
+  batchTools: number
+  hadPlayersPage: boolean
+}
+let savedDraft: Draft | null = null
+
+// 還要走幾頁：需要玩家的工具先有一頁玩家（只有第一次，爬梯子每次都有），再有一頁表單／骰子（爬梯子只有玩家頁）
+function remainingPages(queue: WsKind[], confirmed: boolean): number {
+  let c = confirmed
+  let n = 0
+  for (const k of queue) {
+    if (WS_INFO[k].needsPlayers && (!c || k === 'ladder')) {
+      n += 1
+      c = true
+    }
+    if (k !== 'ladder') n += 1
+  }
+  return n
 }
 
 function ToolPlusIcon() {
@@ -167,15 +197,23 @@ export default function ToolWorkspace({
   full?: boolean
   onToggleFull?: () => void
 }) {
-  const [tools, setTools] = useState<Tool[]>([])
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const [players, setPlayers] = useState<string[]>(() => defaultNames(4))
-  const [playersConfirmed, setPlayersConfirmed] = useState(false)
+  const draft = useRef<Draft | null>(savedDraft && savedDraft.initialKind === initialKind ? savedDraft : null)
+  const d0 = draft.current
+  const [tools, setTools] = useState<Tool[]>(() => d0?.tools ?? [])
+  const [activeId, setActiveId] = useState<string | null>(() => d0?.activeId ?? null)
+  const [players, setPlayers] = useState<string[]>(() => d0?.players ?? defaultNames(4))
+  const [playersConfirmed, setPlayersConfirmed] = useState(() => d0?.playersConfirmed ?? false)
   const [playersOpen, setPlayersOpen] = useState(false)
   // 設定中的工具（排隊）：第一個就是目前的設定頁；空的就是工作畫面
-  const [queue, setQueue] = useState<WsKind[]>([initialKind])
-  const [stepDone, setStepDone] = useState(0)
-  const [stepTotal, setStepTotal] = useState(1)
+  const [queue, setQueue] = useState<WsKind[]>(() => d0?.queue ?? [initialKind])
+  // stepDone＝已走完的頁數；batchTools＝這一輪連續設定幾個工具（最後一個工具的最後一頁顯示「開始」）
+  const [stepDone, setStepDone] = useState(() => d0?.stepDone ?? 0)
+  const [batchTools, setBatchTools] = useState(() => d0?.batchTools ?? 1)
+  // 這個工具有沒有走過「玩家」頁（有的話，表單頁的「上一步」回玩家頁）
+  const [hadPlayersPage, setHadPlayersPage] = useState(() => d0?.hadPlayersPage ?? false)
+  const [forcePlayers, setForcePlayers] = useState(false)
+  const [formStage, setFormStage] = useState<'選表單' | '編輯表單'>('選表單')
+  const snapRef = useRef<Draft | null>(null)
   const [history, setHistory] = useState<string[]>([])
   const [plusMenu, setPlusMenu] = useState<{ left: number; top: number } | null>(null)
   const [confirm, setConfirm] = useState<'del' | 'exit' | null>(null)
@@ -206,13 +244,18 @@ export default function ToolWorkspace({
   const setup = queue.length > 0
   const kind = queue[0]
 
-  useEffect(
-    () => () => {
+  snapRef.current = { initialKind, tools, activeId, players, playersConfirmed, queue, stepDone, batchTools, hadPlayersPage }
+
+  useEffect(() => {
+    savedDraft = null
+    return () => {
       if (confirmTimer.current !== null) window.clearTimeout(confirmTimer.current)
       clearResourceSnapshot()
-    },
-    [],
-  )
+      // 設定到一半就被關掉：暫存起來，下次打開同一種工具接著設定
+      const snap = snapRef.current
+      if (snap && snap.queue.length > 0) savedDraft = snap
+    }
+  }, [])
 
   function armConfirm(what: 'del' | 'exit') {
     setConfirm(what)
@@ -229,9 +272,11 @@ export default function ToolWorkspace({
     setTools((cur) => [...cur, { ...tool, id }])
     setActiveId(id)
     setQueue(queue.slice(1))
+    setHadPlayersPage(false)
+    setForcePlayers(false)
     if (queue.length <= 1) {
       setStepDone(0)
-      setStepTotal(1)
+      setBatchTools(1)
     } else {
       setStepDone(stepDone + 1)
     }
@@ -243,7 +288,9 @@ export default function ToolWorkspace({
     setHistoryOpen(false)
     setQueue([])
     setStepDone(0)
-    setStepTotal(1)
+    setBatchTools(1)
+    setHadPlayersPage(false)
+    setForcePlayers(false)
     setPlayersConfirmed(true)
     const existing = tools.find((t) => t.kind === k)
     if (existing) {
@@ -259,8 +306,35 @@ export default function ToolWorkspace({
   function cancelSetup() {
     setQueue([])
     setStepDone(0)
-    setStepTotal(1)
+    setBatchTools(1)
+    setHadPlayersPage(false)
+    setForcePlayers(false)
     if (tools.length === 0) onExitToGrid()
+  }
+
+  // 設定的第一頁按「上一步」或 ×：已經有工具就直接回工作畫面（沒有東西會掉）；還沒有工具要先問，離開會暫存進度
+  function exitSetup() {
+    if (tools.length > 0) {
+      cancelSetup()
+      return
+    }
+    void askConfirm('要離開設定嗎？目前設定的進度會暫存，下次打開這個工具可以接著設定。', {
+      confirmText: '離開',
+      cancelText: '繼續設定',
+    }).then((ok) => {
+      if (ok) onExitToGrid()
+    })
+  }
+
+  // 「上一步」：表單頁回玩家頁；其他情況（第一頁）＝離開設定
+  function goPrev() {
+    if (hadPlayersPage && queue[0] !== 'ladder') {
+      setHadPlayersPage(false)
+      setForcePlayers(true)
+      setStepDone((n) => Math.max(0, n - 1))
+      return
+    }
+    exitSetup()
   }
 
   function removeTool(id: string) {
@@ -280,7 +354,7 @@ export default function ToolWorkspace({
 
   function handleX() {
     if (setup) {
-      cancelSetup()
+      exitSetup()
       return
     }
     if (tools.length === 0) {
@@ -312,26 +386,23 @@ export default function ToolWorkspace({
   function addKind(k: WsKind) {
     setPlusMenu(null)
     setQueue((cur) => [...cur, k])
-    if (setup) setStepTotal((n) => n + 1)
+    if (setup) setBatchTools((n) => n + 1)
     else {
       setStepDone(0)
-      setStepTotal(1)
+      setBatchTools(1)
     }
   }
 
-  const title: ReactNode = setup ? (
-    <>
-      <KindIcon kind={kind} /> {WS_INFO[kind].name}
-      {stepTotal > 1 ? `（第 ${stepDone + 1}／${stepTotal} 步）` : '（設定）'}
-    </>
-  ) : (
-    '🧰 小工具'
-  )
-
-  const needsPlayersPage = setup && WS_INFO[kind].needsPlayers && (!playersConfirmed || kind === 'ladder')
+  const needsPlayersPage = setup && WS_INFO[kind].needsPlayers && (!playersConfirmed || kind === 'ladder' || forcePlayers)
+  const totalPages = stepDone + remainingPages(queue, playersConfirmed && !forcePlayers)
+  const pageLabel = needsPlayersPage || kind === 'ladder' ? '設定玩家' : kind === 'dice' ? '設定骰子' : formStage
+  const stepText = totalPages > 1 ? `第 ${stepDone + 1}／${totalPages} 步・${pageLabel}` : pageLabel
+  // 歷史工具（時鐘）：設定時只在「選表單」那一頁出現
+  const showHistory =
+    !setup || ((kind === 'resource' || kind === 'score') && !needsPlayersPage && formStage === '選表單')
   const hasPlayerTool = tools.some((t) => WS_INFO[t.kind].needsPlayers)
   // 連續設定時，最後一頁顯示「開始」
-  const nextLabel = queue.length === 1 && stepTotal > 1 ? '開始' : '下一步'
+  const nextLabel = queue.length === 1 && batchTools > 1 ? '開始' : '下一步'
 
   function renderSetup() {
     if (!setup) return null
@@ -341,14 +412,23 @@ export default function ToolWorkspace({
           <HelpNote
             text={kind === 'ladder' ? '爬梯子用這份玩家名單。' : '先設定玩家（人數與名字只用在這次，不會儲存），之後加入的工具都沿用這份名單。'}
           />
-          <PlayersSetup names={players} onChange={setPlayers} />
-          <div className="gt-actions">
+          <PlayersSetup names={players} onChange={setPlayers} showNote={false} />
+          <div className="tw-navbar">
+            <button type="button" className="gt-secondary" onClick={goPrev}>
+              ‹ 上一步
+            </button>
             <button
               type="button"
               className="gt-primary"
               onClick={() => {
                 setPlayersConfirmed(true)
-                if (kind === 'ladder') finish({ kind, tpl: null, dice: null })
+                if (kind === 'ladder') {
+                  finish({ kind, tpl: null, dice: null })
+                } else {
+                  setForcePlayers(false)
+                  setHadPlayersPage(true)
+                  setStepDone((n) => n + 1)
+                }
               }}
             >
               {nextLabel}
@@ -364,36 +444,66 @@ export default function ToolWorkspace({
           tool={kind}
           pickLabel={nextLabel}
           onPick={(tpl) => finish({ kind, tpl, dice: null })}
-          onExit={cancelSetup}
+          onExit={goPrev}
+          onStage={setFormStage}
         />
       )
     }
     if (kind === 'dice') {
-      return <DiceSetup key="dice" onNext={(cfg) => finish({ kind, tpl: null, dice: cfg })} />
+      return (
+        <>
+          <DiceSetup key="dice" onNext={(cfg) => finish({ kind, tpl: null, dice: cfg })} />
+          <div className="tw-navbar">
+            <button type="button" className="gt-secondary" onClick={goPrev}>
+              ‹ 上一步
+            </button>
+          </div>
+        </>
+      )
     }
     return null
   }
 
   const activeTool = tools.find((t) => t.id === activeId) ?? null
 
+  const bang =
+    noteList.length > 0 ? (
+      <button
+        type="button"
+        className={`tw-info${helpOpen ? ' on' : ''}`}
+        aria-label="說明"
+        aria-expanded={helpOpen}
+        onClick={() => setHelpOpen((v) => !v)}
+      >
+        !
+      </button>
+    ) : null
+
   return (
     <>
-      <div className="gt-head">
-        <span className="gt-title">
-          {title}
-          {noteList.length > 0 && (
-            <button
-              type="button"
-              className={`tw-info${helpOpen ? ' on' : ''}`}
-              aria-label="說明"
-              aria-expanded={helpOpen}
-              onClick={() => setHelpOpen((v) => !v)}
-            >
-              !
-            </button>
+      <div className="gt-head tw-head" data-kind={setup ? kind : undefined}>
+        <span className="gt-title tw-title2">
+          <span className="tw-t1">
+            {setup ? (
+              <>
+                <KindIcon kind={kind} /> {WS_INFO[kind].name}
+              </>
+            ) : (
+              <>
+                🧰 小工具
+                {bang}
+              </>
+            )}
+          </span>
+          {setup && (
+            <span className="tw-t2">
+              {stepText}
+              {bang}
+            </span>
           )}
         </span>
         <span className="gt-head-actions">
+          {showHistory && (
           <button
             type="button"
             className="gt-plus"
@@ -407,7 +517,8 @@ export default function ToolWorkspace({
               <path d="M12 7v5l3 2" />
             </svg>
           </button>
-          {addable.length > 0 && (
+          )}
+          {!setup && addable.length > 0 && (
             <button
               ref={plusRef}
               type="button"
@@ -467,9 +578,6 @@ export default function ToolWorkspace({
                 {tools.length > 0 && (
                   <div className="tw-setup-tip">
                     <HelpNote text="要先設定好這個工具，按「下一步」才會加進來；已經填好的數字不會變。" />
-                    <button type="button" className="ss-link" onClick={cancelSetup}>
-                      ‹ 取消，回到工作畫面
-                    </button>
                   </div>
                 )}
                 {renderSetup()}

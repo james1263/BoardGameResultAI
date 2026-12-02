@@ -484,6 +484,23 @@
   background: #e9efd9;
 }
 
+/* 設定頁底部固定的「上一步」列 */
+.gt-root.gt-root .ss-prevbar {
+  display: flex;
+  flex: none;
+  padding: 8px 12px;
+  border-top: 1px solid #d9dec9;
+  background: #fffdf6;
+}
+.gt-root.gt-root .ss-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 14px;
+  text-align: left;
+}
+
 /* ===== 深色模式 ===== */
 :root[data-theme="dark"] .gt-root.gt-root .ss-root { color: #e8efe0; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-bar {
@@ -491,6 +508,10 @@
   background: #263229;
 }
 :root[data-theme="dark"] .gt-root.gt-root .ss-bar-title { color: #e8efe0; }
+:root[data-theme="dark"] .gt-root.gt-root .ss-prevbar {
+  border-top-color: #3f5143;
+  background: #263229;
+}
 :root[data-theme="dark"] .gt-root.gt-root .ss-link { color: #9fd0a8; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-tabs,
 :root[data-theme="dark"] .gt-root.gt-root .ss-seg { border-color: #6fa57c; }

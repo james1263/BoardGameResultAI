@@ -110,7 +110,7 @@ export default function ToolHistory({
         </b>
         <span className="gt-hint">自訂名稱 {customUsed}/{MAX_CUSTOM}</span>
         <button type="button" className="ss-link" onClick={onClose}>
-          ‹ 回到工作畫面
+          ‹ 關閉歷史
         </button>
       </div>
 
