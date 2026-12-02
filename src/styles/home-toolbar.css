@@ -278,10 +278,6 @@
   height: 20px;
 }
 
-.ht-tip-gap {
-  margin-top: 18px;
-}
-
 /* 屬性面板裡點開第二層的設定列（右邊顯示目前狀態與 ›） */
 .ht-prop-link {
   width: 100%;

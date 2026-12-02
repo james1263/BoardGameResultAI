@@ -1,4 +1,4 @@
-﻿import HomeToolbar from './components/HomeToolbar'
+import HomeToolbar from './components/HomeToolbar'
 import NewArrivals from './components/NewArrivals'
 import './styles/board-entry.css'
 import {
@@ -63,7 +63,12 @@ import { getPlayerSortValue, compareNullableNumbers } from './lib/gameFormat'
 import CoverImage from './components/CoverImage'
 import TopBar, { type NavPage } from './components/TopBar'
 import { useBackClose } from './lib/useBackClose'
-import { loadFilters, saveFilters, type ToolIconKey } from './lib/filterStorage'
+import {
+  loadFilters,
+  saveFilters,
+  type MineModes,
+  type ToolIconKey,
+} from './lib/filterStorage'
 import {
   isSortKeyAllowed,
   matchesCategories,
@@ -612,6 +617,7 @@ function Library({
   // 上次的篩選設定（存在這支瀏覽器，開網站時還原；搜尋文字不存）
   const [saved] = useState(loadFilters)
   const [showCardInfo, setShowCardInfo] = useState<boolean>(saved.showCardInfo)
+  const [showCategory, setShowCategory] = useState<boolean>(saved.showCategory)
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
     // 類型若已不存在（例如 CSV 改過），就略過，避免一開啟就一片空白
@@ -719,6 +725,8 @@ function Library({
   const [hiddenGroups, setHiddenGroups] = useState<MineGroup[]>(
     saved.hiddenGroups,
   )
+  const [onlyGroups, setOnlyGroups] = useState<MineGroup[]>(saved.onlyGroups)
+  const [mineModes, setMineModes] = useState<MineModes>(saved.mineModes)
 
   // 篩選或排序一改就存起來（清除篩選、重設排序也會存成預設值）
   useEffect(() => {
@@ -734,10 +742,13 @@ function Library({
       ratingFilter,
       groupByMine,
       hiddenGroups,
+      onlyGroups,
+      mineModes,
       sortBy,
       sortDirection,
       extraSorts,
       showCardInfo,
+      showCategory,
       showNew,
       pinToolbar,
       hiddenToolIcons,
@@ -754,10 +765,13 @@ function Library({
     ratingFilter,
     groupByMine,
     hiddenGroups,
+    onlyGroups,
+    mineModes,
     sortBy,
     sortDirection,
     extraSorts,
     showCardInfo,
+    showCategory,
     showNew,
     pinToolbar,
     hiddenToolIcons,
@@ -970,16 +984,24 @@ function Library({
   ])
 
   const displayedItems = useMemo<DisplayItem[]>(() => {
-    const visibleGroups = MINE_GROUPS.filter(
-      (group) => !hiddenGroups.includes(group),
-    )
+    // 一款遊戲可以同時是「想玩」和「已玩」，所以逐項看它屬於哪些分類：
+    // 屬於任何一個被隱藏的分類就不顯示；有勾「只看」時，至少要屬於其中一個（隱藏和只看勾到同一項就會是空白）
+    const passesMine = (game: LibraryGame) => {
+      const entry = personal.entries[game.bggName]
+      const groups: MineGroup[] = []
+      if (entry?.wantToPlay) groups.push('want')
+      if (entry?.played) groups.push('played')
+      if (groups.length === 0) groups.push('untouched')
+      if (groups.some((g) => hiddenGroups.includes(g))) return false
+      if (onlyGroups.length > 0 && !groups.some((g) => onlyGroups.includes(g))) {
+        return false
+      }
+      return true
+    }
+    const shownGames = filteredGames.filter(passesMine)
 
     if (!groupByMine) {
-      return filteredGames
-        .filter((game) =>
-          visibleGroups.includes(getMineGroup(personal.entries[game.bggName])),
-        )
-        .map((game) => ({ kind: 'game' as const, game }))
+      return shownGames.map((game) => ({ kind: 'game' as const, game }))
     }
 
     const byGroup: Record<MineGroup, LibraryGame[]> = {
@@ -987,12 +1009,12 @@ function Library({
       untouched: [],
       played: [],
     }
-    for (const game of filteredGames) {
+    for (const game of shownGames) {
       byGroup[getMineGroup(personal.entries[game.bggName])].push(game)
     }
 
     const items: DisplayItem[] = []
-    for (const group of visibleGroups) {
+    for (const group of MINE_GROUPS) {
       if (byGroup[group].length === 0) continue
       items.push({
         kind: 'header',
@@ -1005,7 +1027,7 @@ function Library({
       }
     }
     return items
-  }, [filteredGames, personal.entries, groupByMine, hiddenGroups])
+  }, [filteredGames, personal.entries, groupByMine, hiddenGroups, onlyGroups])
 
   const displayedGameCount = displayedItems.filter(
     (item) => item.kind === 'game',
@@ -1086,7 +1108,8 @@ function Library({
     Number(timeLimit !== '') +
     Number(ratingFilterActive) +
     Number(groupByMine) +
-    hiddenGroups.length
+    hiddenGroups.length +
+    onlyGroups.length
 
   // 篩選條件數（類型已搬進篩選面板，所以含類型；搜尋文字不算）
   const advancedFilterCount = activeFilterCount
@@ -1182,13 +1205,6 @@ function Library({
       onRemove: () => setGroupByMine(false),
     })
   }
-  for (const group of hiddenGroups) {
-    filterTags.push({
-      key: `hide-${group}`,
-      label: `隱藏${MINE_GROUP_LABELS[group]}`,
-      onRemove: () => toggleMineGroup(group),
-    })
-  }
 
   function clearFilters() {
     setSearchText('')
@@ -1202,6 +1218,7 @@ function Library({
     setRatingFilter('all')
     setGroupByMine(false)
     setHiddenGroups([])
+    setOnlyGroups([])
   }
 
   return (
@@ -1252,7 +1269,13 @@ function Library({
         onCloseAdmin={() => setActivePage(null)}
         showMore={activePage === null && !pinToolbar}
         moreOpen={toolbarOpen}
-        moreDot={Boolean(boardBadge) || filterTags.length > 0 || searchText.trim() !== ''}
+        moreDot={
+          Boolean(boardBadge) ||
+          filterTags.length > 0 ||
+          hiddenGroups.length > 0 ||
+          onlyGroups.length > 0 ||
+          searchText.trim() !== ''
+        }
         onToggleMore={() => setToolbarOpen((open) => !open)}
       />
 
@@ -1277,6 +1300,7 @@ function Library({
                   advancedFilterCount -
                   Number(groupByMine) -
                   hiddenGroups.length -
+                  onlyGroups.length -
                   Number(ratingFilterActive)
                 }
                 onOpenFilter={() => setIsFilterOpen(true)}
@@ -1284,6 +1308,8 @@ function Library({
                 onShowNewChange={setShowNew}
                 showCardInfo={showCardInfo}
                 onShowCardInfoChange={setShowCardInfo}
+                showCategory={showCategory}
+                onShowCategoryChange={setShowCategory}
                 visible={pinToolbar || toolbarOpen}
                 hiddenIcons={hiddenToolIcons}
                 onHiddenIconsChange={setHiddenToolIcons}
@@ -1297,6 +1323,10 @@ function Library({
                 onViewModeChange={changeViewMode}
                 hiddenGroups={hiddenGroups}
                 onHiddenGroupsChange={setHiddenGroups}
+                onlyGroups={onlyGroups}
+                onOnlyGroupsChange={setOnlyGroups}
+                mineModes={mineModes}
+                onMineModesChange={setMineModes}
                 groupByMine={groupByMine}
                 onGroupByMineChange={setGroupByMine}
                 ratingFilter={ratingFilter}
@@ -1399,6 +1429,7 @@ function Library({
                     personal={personalWithStats}
                     isAdmin={isAdmin}
                     showInfo={showCardInfo}
+                    showCategory={showCategory}
                     onOpen={openGame}
                     countsKey={countsMe && personal.isLoggedIn}
                   />

@@ -12,6 +12,10 @@ import type {
 export const TOOL_ICON_KEYS = ['search', 'sort', 'filter', 'want', 'played', 'board', 'tools'] as const
 export type ToolIconKey = (typeof TOOL_ICON_KEYS)[number]
 
+// 首頁圖示列「想玩／已玩」按鈕目前的模式：only＝只看、hide＝隱藏（關掉按鈕後也保留，長按切換）
+export type MineMode = 'only' | 'hide'
+export type MineModes = { want: MineMode; played: MineMode }
+
 // 主畫面篩選記憶：只存在這支瀏覽器的 localStorage，換裝置不同步
 export const FILTERS_STORAGE_KEY = 'boardgame-filters'
 const FILTERS_VERSION = 1
@@ -29,12 +33,17 @@ export type SavedFilters = {
   ratingFilter: RatingFilter
   groupByMine: boolean
   hiddenGroups: MineGroup[]
+  // 只看（可複選）：有勾時只顯示勾到的分類；和「隱藏」勾到同一項會是空白
+  onlyGroups: MineGroup[]
+  mineModes: MineModes
   sortBy: SortKey
   sortDirection: 'asc' | 'desc'
   // 次要排序（最多 2 層）
   extraSorts: ExtraSort[]
   // 顯示設定（不算篩選條件，清除篩選不會重設）
   showCardInfo: boolean
+  // 封面左下角的遊戲類型標籤要不要顯示
+  showCategory: boolean
   // 顯示「新加入桌遊」那一排（預設打勾；舊的「只看新遊戲」值已不使用）
   showNew: boolean
   // 首頁圖示列常駐：true＝一直顯示；false＝收進右上角「⋯」按了才展開（沒存過時：電腦常駐、手機收縮）
@@ -55,10 +64,13 @@ export const DEFAULT_FILTERS: SavedFilters = {
   ratingFilter: 'all',
   groupByMine: false,
   hiddenGroups: [],
+  onlyGroups: [],
+  mineModes: { want: 'only', played: 'only' },
   sortBy: 'rankingEngine',
   sortDirection: 'asc',
   extraSorts: [],
   showCardInfo: true,
+  showCategory: true,
   showNew: true,
   pinToolbar: true,
   hiddenToolIcons: [],
@@ -134,6 +146,34 @@ export function loadFilters(): SavedFilters {
     const f = raw.filters as Record<string, unknown> | null
     if (!f || typeof f !== 'object') return fallback
 
+    const isMineGroup = (v: string): v is MineGroup =>
+      MINE_GROUP_VALUES.includes(v as MineGroup)
+    const rawHidden = asStringArray(f.hiddenGroups).filter(isMineGroup)
+    const rawOnly = asStringArray(f.onlyGroups).filter(isMineGroup)
+    // 舊版的「只看想玩／已玩」是把其他分類都隱藏（含「還沒玩過」）：換算成新的「只看」
+    const migrated = rawHidden.includes('untouched') && rawOnly.length === 0
+    const onlyGroups: MineGroup[] = migrated
+      ? MINE_GROUP_VALUES.filter((g) => !rawHidden.includes(g))
+      : rawOnly
+    const hiddenGroups: MineGroup[] = migrated
+      ? []
+      : rawHidden.filter((g) => g !== 'untouched')
+
+    // 沒存過模式時，依目前的勾選推算（只有隱藏、沒有只看＝隱藏模式）
+    const rawModes = (
+      f.mineModes && typeof f.mineModes === 'object' ? f.mineModes : {}
+    ) as Record<string, unknown>
+    const modeOf = (value: unknown, group: MineGroup): MineMode =>
+      value === 'hide' || value === 'only'
+        ? value
+        : hiddenGroups.includes(group) && !onlyGroups.includes(group)
+          ? 'hide'
+          : 'only'
+    const mineModes: MineModes = {
+      want: modeOf(rawModes.want, 'want'),
+      played: modeOf(rawModes.played, 'played'),
+    }
+
     return {
       selectedCategories: asStringArray(f.selectedCategories),
       // 舊資料沒有這個欄位：以前類型一律是「同時符合」，多於一個類型時維持 and，避免結果突然變多
@@ -159,9 +199,9 @@ export function loadFilters(): SavedFilters {
         ? (f.ratingFilter as RatingFilter)
         : 'all',
       groupByMine: asBool(f.groupByMine),
-      hiddenGroups: asStringArray(f.hiddenGroups).filter(
-        (v): v is MineGroup => MINE_GROUP_VALUES.includes(v as MineGroup),
-      ),
+      hiddenGroups,
+      onlyGroups,
+      mineModes,
       sortBy:
         SORT_KEYS.includes(f.sortBy as SortKey) &&
         f.sortBy !== 'bestPlayers' &&
@@ -171,6 +211,7 @@ export function loadFilters(): SavedFilters {
       sortDirection: f.sortDirection === 'desc' ? 'desc' : 'asc',
       extraSorts: loadExtraSorts(f.extraSorts),
       showCardInfo: f.showCardInfo !== false,
+      showCategory: f.showCategory !== false,
       showNew: f.showNew !== false,
       pinToolbar:
         typeof f.pinToolbar === 'boolean' ? f.pinToolbar : fallback.pinToolbar,

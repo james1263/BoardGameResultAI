@@ -8,7 +8,6 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  MINE_GROUPS,
   MINE_GROUP_LABELS,
   NEW_GAME_DAYS,
   RATING_FILTERS,
@@ -21,13 +20,16 @@ import {
   type ViewMode,
 } from '../lib/libraryTypes'
 import { useBackClose } from '../lib/useBackClose'
-import { TOOL_ICON_KEYS, type ToolIconKey } from '../lib/filterStorage'
+import { TOOL_ICON_KEYS, type MineMode, type MineModes, type ToolIconKey } from '../lib/filterStorage'
 import ViewToggle from './ViewToggle'
 import '../styles/home-toolbar.css'
 import '../styles/filter-sheet.css'
 import '../styles/ht-tooltip.css'
 
 const MAX_EXTRA_SORTS = 2
+
+// 圖示列上有「只看／隱藏」模式的兩顆按鈕
+type MineKey = 'want' | 'played'
 
 function optionList(isAdmin: boolean, showMyScores: boolean) {
   const list: { value: SortKey; label: string }[] = []
@@ -111,18 +113,20 @@ function ChatIcon() {
   )
 }
 
-function HeartIcon({ filled }: { filled: boolean }) {
+function HeartIcon({ filled, slash = false }: { filled: boolean; slash?: boolean }) {
   return (
     <svg {...svgProps} width={20} height={20} fill={filled ? 'currentColor' : 'none'}>
       <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+      {slash && <path d="M4 4l16 16" />}
     </svg>
   )
 }
 
-function CheckIcon() {
+function CheckIcon({ slash = false }: { slash?: boolean }) {
   return (
     <svg {...svgProps} width={20} height={20} strokeWidth={2.4}>
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+      {slash && <path d="M4 4l16 16" />}
     </svg>
   )
 }
@@ -173,10 +177,16 @@ export default function HomeToolbar({
   onShowNewChange,
   showCardInfo,
   onShowCardInfoChange,
+  showCategory = true,
+  onShowCategoryChange,
   viewMode,
   onViewModeChange,
   hiddenGroups,
   onHiddenGroupsChange,
+  onlyGroups,
+  onOnlyGroupsChange,
+  mineModes,
+  onMineModesChange,
   groupByMine,
   onGroupByMineChange,
   ratingFilter,
@@ -208,10 +218,18 @@ export default function HomeToolbar({
   onShowNewChange: (value: boolean) => void
   showCardInfo: boolean
   onShowCardInfoChange: (value: boolean) => void
+  showCategory?: boolean
+  onShowCategoryChange?: (value: boolean) => void
   viewMode: ViewMode
   onViewModeChange: (mode: ViewMode) => void
   hiddenGroups: MineGroup[]
   onHiddenGroupsChange: (next: MineGroup[]) => void
+  // 只看（可複選）；和隱藏勾到同一項會是空白
+  onlyGroups: MineGroup[]
+  onOnlyGroupsChange: (next: MineGroup[]) => void
+  // 想玩／已玩按鈕目前是「只看」還是「隱藏」模式（關掉按鈕後仍保留）
+  mineModes: MineModes
+  onMineModesChange: (next: MineModes) => void
   groupByMine: boolean
   onGroupByMineChange: (value: boolean) => void
   // 評分狀態（我評過／我還沒評）：屬於「我的紀錄」，所以放在屬性面板
@@ -234,8 +252,8 @@ export default function HomeToolbar({
 }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [panel, setPanel] = useState<'sort' | 'props' | null>(null)
-  // 屬性面板的第二層：main＝一般設定、icons＝挑圖示列要顯示哪些圖示（點開才看，面板不會太高）
-  const [propsPage, setPropsPage] = useState<'main' | 'icons'>('main')
+  // 屬性面板的第二層：main＝一般設定、icons＝挑圖示列要顯示哪些圖示、mine＝我的紀錄（點開才看，面板不會太高）
+  const [propsPage, setPropsPage] = useState<'main' | 'icons' | 'mine'>('main')
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   // 手機長按圖示 0.45 秒顯示名字（電腦版靠 CSS 的滑鼠移上去）；長按後放開不會觸發點擊
@@ -250,10 +268,20 @@ export default function HomeToolbar({
   function lpStart(event: ReactPointerEvent<HTMLDivElement>) {
     lpFired.current = false
     lpClear()
-    if (event.pointerType === 'mouse') return
     const btn = (event.target as HTMLElement).closest('.ht-btn') as HTMLElement | null
     // 小工具按鈕自己有長按選單，不處理
     if (!btn || btn.classList.contains('gt-launch-icon')) return
+    // 想玩／已玩按鈕：長按在「只看」和「隱藏」之間切換（滑鼠也能長按）
+    const mineKey = btn.dataset.mine
+    if (mineKey === 'want' || mineKey === 'played') {
+      lpTimer.current = window.setTimeout(() => {
+        lpTimer.current = null
+        lpFired.current = true
+        holdMine(mineKey)
+      }, 450)
+      return
+    }
+    if (event.pointerType === 'mouse') return
     lpTimer.current = window.setTimeout(() => {
       lpTimer.current = null
       lpFired.current = true
@@ -290,26 +318,55 @@ export default function HomeToolbar({
     return shownDir(key, dir) === 'asc' ? '升冪 ↑' : '降冪 ↓'
   }
 
-  // 「只看想玩／只看已玩」：就是把其他分類都隱藏（和「屬性」裡的「隱藏」勾選是同一份狀態）
-  function onlyGroupHidden(group: MineGroup): MineGroup[] {
-    return MINE_GROUPS.filter((g) => g !== group)
+  // 「只看」「隱藏」各存一份，和「屬性 › 我的紀錄」裡的勾選是同一份狀態
+  const MINE_ROW_GROUPS: MineKey[] = ['want', 'played']
+  const inHidden = (g: MineGroup) => hiddenGroups.includes(g)
+  const inOnly = (g: MineGroup) => onlyGroups.includes(g)
+  const without = (list: MineGroup[], g: MineGroup) => list.filter((x) => x !== g)
+  const withItem = (list: MineGroup[], g: MineGroup) =>
+    list.includes(g) ? list : [...list, g]
+  const mineActive = (g: MineGroup) => inHidden(g) || inOnly(g)
+  // 圖示列按鈕的模式（存起來，按鈕關掉也不會變回「只看」）：隱藏模式顯示斜線圖示
+  const mineMode = (g: MineKey): MineMode => mineModes[g]
+  const mineConflict = MINE_ROW_GROUPS.some((g) => inHidden(g) && inOnly(g))
+  function setMode(group: MineKey, mode: MineMode) {
+    if (mineModes[group] !== mode) onMineModesChange({ ...mineModes, [group]: mode })
   }
-  function isOnly(group: MineGroup) {
-    const hidden = onlyGroupHidden(group)
-    return (
-      hiddenGroups.length === hidden.length &&
-      hidden.every((g) => hiddenGroups.includes(g))
-    )
+  // 點一下：用目前的模式開／關
+  function tapMine(group: MineKey) {
+    if (mineActive(group)) {
+      onOnlyGroupsChange(without(onlyGroups, group))
+      onHiddenGroupsChange(without(hiddenGroups, group))
+      return
+    }
+    if (mineModes[group] === 'hide') {
+      onHiddenGroupsChange(withItem(hiddenGroups, group))
+    } else {
+      onOnlyGroupsChange(withItem(onlyGroups, group))
+    }
   }
-  function toggleOnly(group: MineGroup) {
-    onHiddenGroupsChange(isOnly(group) ? [] : onlyGroupHidden(group))
+  // 長按：在「只看」和「隱藏」之間切換，並馬上套用
+  function holdMine(group: MineKey) {
+    const next: MineMode = mineModes[group] === 'hide' ? 'only' : 'hide'
+    onMineModesChange({ ...mineModes, [group]: next })
+    if (next === 'only') {
+      onHiddenGroupsChange(without(hiddenGroups, group))
+      onOnlyGroupsChange(withItem(onlyGroups, group))
+    } else {
+      onOnlyGroupsChange(without(onlyGroups, group))
+      onHiddenGroupsChange(withItem(hiddenGroups, group))
+    }
   }
-  function toggleHidden(group: MineGroup) {
-    onHiddenGroupsChange(
-      hiddenGroups.includes(group)
-        ? hiddenGroups.filter((g) => g !== group)
-        : [...hiddenGroups, group],
-    )
+  // 面板裡勾選時，圖示列按鈕的模式跟著同步
+  function toggleHidden(group: MineKey) {
+    const on = !inHidden(group)
+    onHiddenGroupsChange(on ? withItem(hiddenGroups, group) : without(hiddenGroups, group))
+    if (on) setMode(group, 'hide')
+  }
+  function toggleOnly(group: MineKey) {
+    const on = !inOnly(group)
+    onOnlyGroupsChange(on ? withItem(onlyGroups, group) : without(onlyGroups, group))
+    if (on) setMode(group, 'only')
   }
 
   function updateExtra(index: number, patch: Partial<ExtraSort>) {
@@ -342,6 +399,12 @@ export default function HomeToolbar({
     { key: 'tools', label: '小工具' },
   ]
   const allIconsShown = iconChoices.every((c) => showIcon(c.key))
+  // 「我的紀錄」第二層裡有幾項不是預設值（顯示在屬性面板那一列右邊）
+  const mineCount =
+    Number(groupByMine) +
+    hiddenGroups.length +
+    onlyGroups.length +
+    Number(ratingFilter !== 'all')
   function toggleIcon(key: ToolIconKey) {
     onHiddenIconsChange?.(
       hiddenIcons.includes(key)
@@ -413,27 +476,32 @@ export default function HomeToolbar({
         </div>
 
         {hasSession && (showIcon('want') || showIcon('played')) && (
-          <div className="ht-mine" role="group" aria-label="只看想玩或已玩">
+          <div className="ht-mine" role="group" aria-label="只看或隱藏想玩、已玩（長按切換）">
             {showIcon('want') && (
               <button
                 type="button"
-                className={`ht-btn ht-mini ${isOnly('want') ? 'on' : ''}`}
-                aria-label="只看想玩"
-                aria-pressed={isOnly('want')}
-                onClick={() => toggleOnly('want')}
+                className={`ht-btn ht-mini ${mineActive('want') ? 'on' : ''}`}
+                data-mine="want"
+                aria-label={mineMode('want') === 'hide' ? '隱藏想玩' : '只看想玩'}
+                aria-pressed={mineActive('want')}
+                onClick={() => tapMine('want')}
               >
-                <HeartIcon filled={isOnly('want')} />
+                <HeartIcon
+                  filled={mineActive('want') && mineMode('want') === 'only'}
+                  slash={mineMode('want') === 'hide'}
+                />
               </button>
             )}
             {showIcon('played') && (
               <button
                 type="button"
-                className={`ht-btn ht-mini ${isOnly('played') ? 'on' : ''}`}
-                aria-label="只看已玩"
-                aria-pressed={isOnly('played')}
-                onClick={() => toggleOnly('played')}
+                className={`ht-btn ht-mini ${mineActive('played') ? 'on' : ''}`}
+                data-mine="played"
+                aria-label={mineMode('played') === 'hide' ? '隱藏已玩' : '只看已玩'}
+                aria-pressed={mineActive('played')}
+                onClick={() => tapMine('played')}
               >
-                <CheckIcon />
+                <CheckIcon slash={mineMode('played') === 'hide'} />
               </button>
             )}
           </div>
@@ -555,7 +623,13 @@ export default function HomeToolbar({
 
       {panel === 'props' && (
         <Sheet
-          title={propsPage === 'icons' ? '圖示列顯示的圖示' : '屬性'}
+          title={
+            propsPage === 'icons'
+              ? '圖示列顯示的圖示'
+              : propsPage === 'mine'
+                ? '我的紀錄'
+                : '屬性'
+          }
           onClose={() => {
             setPanel(null)
             setPropsPage('main')
@@ -589,57 +663,11 @@ export default function HomeToolbar({
                 </label>
               ))}
             </>
-          ) : (
-          <>
-          <div className="ht-prop-row">
-            <span>版面</span>
-            <ViewToggle viewMode={viewMode} onChange={onViewModeChange} />
-          </div>
-          <label className="ht-prop-row">
-            <span>顯示新遊戲（{NEW_GAME_DAYS} 天內加入）</span>
-            <input
-              type="checkbox"
-              checked={showNew}
-              onChange={(event) => onShowNewChange(event.target.checked)}
-            />
-          </label>
-          <label className="ht-prop-row">
-            <span>顯示卡片文字</span>
-            <input
-              type="checkbox"
-              checked={showCardInfo}
-              onChange={(event) => onShowCardInfoChange(event.target.checked)}
-            />
-          </label>
-          {onPinToolbarChange && (
-            <label className="ht-prop-row">
-              <span>圖示列常駐（關閉後收進右上角「⋯」）</span>
-              <input
-                type="checkbox"
-                checked={pinToolbar}
-                onChange={(event) => onPinToolbarChange(event.target.checked)}
-              />
-            </label>
-          )}
-          {onHiddenIconsChange && (
-            <button
-              type="button"
-              className="ht-prop-row ht-prop-link"
-              onClick={() => setPropsPage('icons')}
-            >
-              <span>圖示列顯示的圖示</span>
-              <span className="ht-prop-val">
-                {allIconsShown
-                  ? '全部'
-                  : `${iconChoices.filter((c) => showIcon(c.key)).length + 1} 個`}{' '}
-                ›
-              </span>
-            </button>
-          )}
-
-          {hasSession && (
+          ) : propsPage === 'mine' ? (
             <>
-              <p className="ht-tip ht-tip-gap">我的紀錄</p>
+              <button type="button" className="ht-add" onClick={() => setPropsPage('main')}>
+                ‹ 返回屬性
+              </button>
               <label className="ht-prop-row">
                 <span>依我的紀錄分區</span>
                 <input
@@ -648,16 +676,29 @@ export default function HomeToolbar({
                   onChange={(event) => onGroupByMineChange(event.target.checked)}
                 />
               </label>
-              {MINE_GROUPS.map((group) => (
-                <label className="ht-prop-row" key={group}>
+              {MINE_ROW_GROUPS.map((group) => (
+                <label className="ht-prop-row" key={`hide-${group}`}>
                   <span>隱藏「{MINE_GROUP_LABELS[group]}」</span>
                   <input
                     type="checkbox"
-                    checked={hiddenGroups.includes(group)}
+                    checked={inHidden(group)}
                     onChange={() => toggleHidden(group)}
                   />
                 </label>
               ))}
+              {MINE_ROW_GROUPS.map((group) => (
+                <label className="ht-prop-row" key={`only-${group}`}>
+                  <span>只看「{MINE_GROUP_LABELS[group]}」</span>
+                  <input
+                    type="checkbox"
+                    checked={inOnly(group)}
+                    onChange={() => toggleOnly(group)}
+                  />
+                </label>
+              ))}
+              {mineConflict && (
+                <p className="fs-tip">「隱藏」和「只看」勾到同一項，畫面會是空白。</p>
+              )}
               <div className="ht-prop-row ht-rating-label">
                 <span>評分狀態</span>
               </div>
@@ -684,8 +725,76 @@ export default function HomeToolbar({
                 ))}
               </div>
             </>
-          )}
-          </>
+          ) : (
+            <>
+              <div className="ht-prop-row">
+                <span>版面</span>
+                <ViewToggle viewMode={viewMode} onChange={onViewModeChange} />
+              </div>
+              <label className="ht-prop-row">
+                <span>顯示新遊戲（{NEW_GAME_DAYS} 天內加入）</span>
+                <input
+                  type="checkbox"
+                  checked={showNew}
+                  onChange={(event) => onShowNewChange(event.target.checked)}
+                />
+              </label>
+              <label className="ht-prop-row">
+                <span>顯示卡片文字</span>
+                <input
+                  type="checkbox"
+                  checked={showCardInfo}
+                  onChange={(event) => onShowCardInfoChange(event.target.checked)}
+                />
+              </label>
+              {onShowCategoryChange && (
+                <label className="ht-prop-row">
+                  <span>顯示遊戲類型（封面上）</span>
+                  <input
+                    type="checkbox"
+                    checked={showCategory}
+                    onChange={(event) => onShowCategoryChange(event.target.checked)}
+                  />
+                </label>
+              )}
+              {hasSession && (
+                <button
+                  type="button"
+                  className="ht-prop-row ht-prop-link"
+                  onClick={() => setPropsPage('mine')}
+                >
+                  <span>我的紀錄</span>
+                  <span className="ht-prop-val">
+                    {mineCount === 0 ? '預設' : `${mineCount} 項設定`} ›
+                  </span>
+                </button>
+              )}
+              {onPinToolbarChange && (
+                <label className="ht-prop-row">
+                  <span>圖示列常駐（關閉後收進右上角「⋯」）</span>
+                  <input
+                    type="checkbox"
+                    checked={pinToolbar}
+                    onChange={(event) => onPinToolbarChange(event.target.checked)}
+                  />
+                </label>
+              )}
+              {onHiddenIconsChange && (
+                <button
+                  type="button"
+                  className="ht-prop-row ht-prop-link"
+                  onClick={() => setPropsPage('icons')}
+                >
+                  <span>圖示列顯示的圖示</span>
+                  <span className="ht-prop-val">
+                    {allIconsShown
+                      ? '全部'
+                      : `${iconChoices.filter((c) => showIcon(c.key)).length + 1} 個`}{' '}
+                    ›
+                  </span>
+                </button>
+              )}
+            </>
           )}
         </Sheet>
       )}

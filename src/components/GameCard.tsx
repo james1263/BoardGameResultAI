@@ -29,6 +29,7 @@ function GameCard({
   personal,
   isAdmin = false,
   showInfo = true,
+  showCategory = true,
   onOpen,
 }: {
   game: LibraryGame
@@ -37,6 +38,7 @@ function GameCard({
   personal: PersonalApi
   isAdmin?: boolean
   showInfo?: boolean
+  showCategory?: boolean
   onOpen: (game: LibraryGame) => void
   // 只用來讓卡片在「想玩／已玩人數要不要同步」改變時重畫
   countsKey?: boolean
@@ -93,9 +95,11 @@ function GameCard({
         ) : (
           isNew && <span className="new-badge">NEW</span>
         )}
-        <span className="game-category">
-          {game.category.length > 0 ? game.category.join('、') : '尚未分類'}
-        </span>
+        {showCategory && (
+          <span className="game-category">
+            {game.category.length > 0 ? game.category.join('、') : '尚未分類'}
+          </span>
+        )}
       </div>
 
       {!showInfo && (
@@ -180,6 +184,7 @@ export default memo(GameCard, (prev, next) =>
   prev.coverVersion === next.coverVersion &&
   prev.isAdmin === next.isAdmin &&
   prev.showInfo === next.showInfo &&
+  prev.showCategory === next.showCategory &&
   prev.countsKey === next.countsKey &&
   prev.personal.canEdit === next.personal.canEdit &&
   prev.personal.getEntry(prev.game.bggName) === next.personal.getEntry(next.game.bggName),
