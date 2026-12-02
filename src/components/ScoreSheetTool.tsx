@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   MAX_ROWS,
   MAX_VALUE,
@@ -26,7 +27,6 @@ import IconPresetPicker from './IconPresetPicker'
 import IconView from './IconView'
 import { askConfirm } from '../lib/askConfirm'
 import { HelpNote } from './HelpNote'
-import { WS_MAX_NAME, WS_MAX_PLAYERS, WS_MIN_PLAYERS, resizeNames } from '../lib/toolWorkspace'
 import '../styles/score-sheet.css'
 
 // 兩個小工具共用這支元件：
@@ -550,12 +550,11 @@ function loadRun(tpl: SheetTemplate, np: number): Run {
 export function PlayView({
   tpl,
   names,
-  onNames,
   active,
 }: {
   tpl: SheetTemplate
   names: string[]
-  onNames: (names: string[]) => void
+  onNames?: (names: string[]) => void
   active: boolean
 }) {
   const rows = tpl.rows
@@ -573,6 +572,7 @@ export function PlayView({
   const refocus = useRef(false)
   const [typing, setTyping] = useState(false)
   const [, setTick] = useState(0)
+  const [kbBottom, setKbBottom] = useState(0)
 
   // 資源計數器的數字一變，連動的計分列就重新算
   useEffect(() => subscribeResourceSnapshot(() => setTick((n) => n + 1)), [])
@@ -687,12 +687,46 @@ export function PlayView({
     goto(sel.p, i)
   }
 
-  function setPlayers(n: number) {
-    const target = Math.max(WS_MIN_PLAYERS, Math.min(WS_MAX_PLAYERS, n))
-    if (target === np) return
-    onNames(resizeNames(names, target))
-    if (sel.p > target - 1) goto(target - 1, 0)
+  // 鍵盤上方工具列：找上一個／下一個可輸入的格子（跳過連動列）
+  function findHop(dir: 1 | -1): { p: number; i: number } | null {
+    let p = sel.p
+    let i = sel.i
+    for (;;) {
+      i += dir
+      if (i >= rows.length) {
+        p += 1
+        i = 0
+      } else if (i < 0) {
+        p -= 1
+        i = rows.length - 1
+      }
+      if (p < 0 || p >= np) return null
+      const row = rows[i]
+      if (row && !isLive(row, p)) return { p, i }
+    }
   }
+
+  function hop(dir: 1 | -1) {
+    const to = findHop(dir)
+    if (!to) return
+    refocus.current = true
+    goto(to.p, to.i)
+  }
+
+  // 鍵盤打開時，把工具列貼在鍵盤正上方
+  useEffect(() => {
+    if (!typing || !active) return
+    const vv = window.visualViewport
+    if (!vv) return
+    const update = () => setKbBottom(Math.max(0, window.innerHeight - vv.height - vv.offsetTop))
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+    }
+  }, [typing, active])
 
   function handleReset() {
     if (!confirmReset) {
@@ -751,7 +785,6 @@ export function PlayView({
     return r
   })
 
-  const currentName = names[sel.p] ?? ''
 
   return (
     <div className="ss-root" ref={rootRef}>
@@ -795,29 +828,6 @@ export function PlayView({
                 {!isRes && <b>{fmt(totalOf(p))}</b>}
               </button>
             ))}
-          </div>
-
-          <div className="ss-player-bar">
-            <input
-              className="gt-input ss-pname"
-              value={currentName}
-              maxLength={WS_MAX_NAME}
-              aria-label="玩家名稱"
-              onChange={(event) => {
-                const v = event.target.value
-                onNames(names.map((n, k) => (k === sel.p ? v : n)))
-              }}
-            />
-            <span className="ss-count">
-              人數
-              <button type="button" className="ss-mini" onClick={() => setPlayers(np - 1)}>
-                −
-              </button>
-              <b>{np}</b>
-              <button type="button" className="ss-mini" onClick={() => setPlayers(np + 1)}>
-                ＋
-              </button>
-            </span>
           </div>
 
           <div
@@ -919,7 +929,27 @@ export function PlayView({
               {confirmReset ? '再按一次確定清空所有數字' : '清空所有數字'}
             </button>
           </div>
-
+          {typing &&
+            active &&
+            createPortal(
+              <div className="ss-kbbar" style={{ bottom: kbBottom }} role="toolbar" aria-label="輸入工具列">
+                <button type="button" disabled={!findHop(-1)} onMouseDown={noFocus} onClick={() => hop(-1)}>
+                  上一格
+                </button>
+                <button type="button" disabled={!findHop(1)} onMouseDown={noFocus} onClick={() => hop(1)}>
+                  下一格
+                </button>
+                <button
+                  type="button"
+                  className="ss-kb-done"
+                  onMouseDown={noFocus}
+                  onClick={() => (document.activeElement as HTMLElement | null)?.blur()}
+                >
+                  完成
+                </button>
+              </div>,
+              document.body,
+            )}
         </>
       ) : (
         <div className="ss-scroll">

@@ -512,7 +512,7 @@ export default function ToolWorkspace({
                     <span className="tw-tab-ico" aria-hidden="true">
                       👥
                     </span>
-                    <span className="tw-tab-name">玩家 {players.length}</span>
+                    <span className="tw-tab-name">玩家</span>
                   </button>
                 )}
               </div>
