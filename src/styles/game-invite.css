@@ -1,0 +1,36 @@
+/* 遊戲房間邀請：管理者選成員（InviteMembersSheet）與成員收到的提示（GameInviteDialog）；底層沿用 today-room.css 的 tr-* 視窗樣式 */
+.gi-backdrop { z-index: 1350; }
+.gi-sheet { max-height: 80vh; overflow-y: auto; text-align: left; }
+.gi-summary {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  margin: 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.gi-tools { display: flex; gap: 12px; margin: 4px 0; }
+.gi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.gi-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.gi-row input { width: 20px; height: 20px; flex: none; }
+.gi-btnrow { display: grid; gap: 8px; margin-top: 12px; }
+.gi-later {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  opacity: 0.8;
+}
+.gi-later:disabled { opacity: 0.4; }
+.gi-error { color: #d33; margin: 6px 0; }

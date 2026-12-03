@@ -96,6 +96,8 @@ import GameTools, { ToolsButton, type ToolChoice, type ToolView } from './compon
 import NewTagAdmin from './components/NewTagAdmin'
 import { usePlannedUnseen } from './lib/usePlannedUnseen'
 import { useLoyaltyAlerts } from './lib/useLoyaltyAlerts'
+import { useGameInvites } from './lib/useGameInvites'
+import GameInviteDialog from './components/GameInviteDialog'
 import { useNotesUnseen } from './lib/useNotesUnseen'
 import './styles/ui-kit.css'
 import './styles/dark-theme-all.css'
@@ -212,6 +214,9 @@ function Library({
   const planned = usePlannedUnseen(session?.user?.id ?? null, vip.isVip && !isAdmin)
   // 新加入的聚會、被移除的指定遊戲（也算在導覽列「集點聚會」的數字裡）
   const loyaltyAlerts = useLoyaltyAlerts(session?.user?.id ?? null, vip.isVip && !isAdmin)
+  // 管理者把我加進某款遊戲的邀請：打開網頁或切回網頁時跳出提示，沒按「加入」前導覽列「聚會」一直算數字
+  const gameInvites = useGameInvites(session?.user?.id ?? null, vip.isVip && !isAdmin)
+  const invitePrompt = gameInvites.prompt
   // 新留言數：只顯示在集點聚會頁「留言板」分頁上，不計入導覽列紅點
   const notesUnseen = useNotesUnseen(session?.user?.id ?? null, vip.isVip || isAdmin)
   const boardBadge =
@@ -1255,9 +1260,17 @@ function Library({
           onClose={clearCheckin}
         />
       )}
+      {invitePrompt && (
+        <GameInviteDialog
+          invite={invitePrompt}
+          gameName={boardGames.find((game) => game.bggName === invitePrompt.bggName)?.name ?? invitePrompt.bggName}
+          onAccept={() => gameInvites.accept(invitePrompt)}
+          onLater={() => gameInvites.postpone(invitePrompt)}
+        />
+      )}
       <InAppBrowserNotice />
       <TopBar
-        loyaltyBadge={planned.unseenCount + loyaltyAlerts.count}
+        loyaltyBadge={planned.unseenCount + loyaltyAlerts.count + gameInvites.pendingCount}
         clubCount={clubCountShown}
         clubPoints={clubPointsShown}
         activePage={activePage}

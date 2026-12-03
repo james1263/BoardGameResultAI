@@ -52,6 +52,8 @@ import {
   type TableTool,
 } from '../lib/gameTable'
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
+import { INVITES_CHANGED } from '../lib/useGameInvites'
+import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
 import '../styles/game-table-plus.css'
@@ -1384,6 +1386,11 @@ export default function GameTable({
   // 管理者還沒完成遊戲設定前，成員點封面只看得到：聚會成員、各人玩過這款幾次、歷史最高分
   const [preview, setPreview] = useState<CoverGame | null>(null)
   const [previewStats, setPreviewStats] = useState<{ members: Array<{ n: string; plays: number }>; best: number | null } | null>(null)
+  // 管理者點封面開這款前，先選這款要玩的成員（寫入邀請，被選到的人會看到「已被加入遊戲」）
+  const [inviting, setInviting] = useState<CoverGame | null>(null)
+  // 一般出席者：這場聚會裡我被邀請、還沒按「加入」的遊戲（bggName）
+  const [myInvites, setMyInvites] = useState<Set<string>>(() => new Set())
+  const [inviteBusy, setInviteBusy] = useState(false)
   const { armed, press } = useArm()
 
   useEffect(() => {
@@ -1398,6 +1405,44 @@ export default function GameTable({
       alive = false
     }
   }, [preview, gatheringId])
+
+  useEffect(() => {
+    if (isAdmin || !myId) return
+    let alive = true
+    function load() {
+      void supabase.rpc('get_my_game_invites').then((res) => {
+        if (!alive || res.error) return
+        const rows = (res.data ?? []) as Array<{ out_gathering_id: string; out_bgg_name: string; out_accepted_at: string | null }>
+        setMyInvites(
+          new Set(rows.filter((r) => r.out_gathering_id === gatheringId && r.out_accepted_at === null).map((r) => r.out_bgg_name)),
+        )
+      })
+    }
+    load()
+    window.addEventListener(INVITES_CHANGED, load)
+    return () => {
+      alive = false
+      window.removeEventListener(INVITES_CHANGED, load)
+    }
+  }, [isAdmin, myId, gatheringId])
+
+  async function acceptInvite(bgg: string) {
+    setInviteBusy(true)
+    const { error } = await supabase.rpc('accept_game_invite', { p_gathering: gatheringId, p_bgg: bgg })
+    setInviteBusy(false)
+    if (error) {
+      setHint('加入失敗，請再試一次。')
+      return
+    }
+    setMyInvites((cur) => {
+      const next = new Set(cur)
+      next.delete(bgg)
+      return next
+    })
+    window.dispatchEvent(new Event(INVITES_CHANGED))
+    setPreview(null)
+    setHint('已加入這款遊戲，等管理者設定完成就能使用。')
+  }
 
   useEffect(() => {
     saveStore(gatheringId, local)
@@ -1692,7 +1737,13 @@ export default function GameTable({
     if (active.length > 0) return active.length > 1 ? `進行中 ×${active.length}` : '進行中'
     if (list.some((t) => t.phase === 'setup')) return '未完成'
     if (list.length > 0) return '已結束'
+    if (!isAdmin && myInvites.has(g.b)) return '邀請你加入'
     return ''
+  }
+  // 管理者點封面：有其他成員就先選這款的成員，沒有就直接進設定
+  function askInvite(g: CoverGame) {
+    if (members.some((m) => m.userId && m.userId !== myId)) setInviting(g)
+    else openSetupFor(g)
   }
   function pickTable(list: typeof shown) {
     const active = list.filter((t) => t.phase === 'play' && !t.closed)
@@ -1702,7 +1753,7 @@ export default function GameTable({
     const list = tablesOf(g)
     if (isAdmin) {
       if (list.length > 0) setView({ kind: 'table', id: pickTable(list).id })
-      else openSetupFor(g)
+      else askInvite(g)
       return
     }
     // 一般出席者：被加進這款遊戲的桌 → 二選一（去評分／使用工具）；沒被加進 → 只提醒
@@ -1742,7 +1793,7 @@ export default function GameTable({
                 badge={badgeOf(g)}
                 enabled
                 onOpen={() => openCover(g)}
-                onLong={isAdmin && has ? () => openSetupFor(g) : null}
+                onLong={isAdmin && has ? () => askInvite(g) : null}
               />
             )
           })}
@@ -1772,6 +1823,11 @@ export default function GameTable({
             <p className="gtb-muted">{previewStats.best !== null ? `歷史最高分 ${previewStats.best} 分` : '還沒有這款的計分紀錄'}</p>
           )}
           <div className="gtb-btnrow">
+            {myInvites.has(preview.b) && (
+              <button type="button" className="gtb-btn main" disabled={inviteBusy} onClick={() => void acceptInvite(preview.b)}>
+                加入這款遊戲
+              </button>
+            )}
             <button type="button" className="gtb-link" onClick={() => setPreview(null)}>
               關閉
             </button>
@@ -1801,6 +1857,20 @@ export default function GameTable({
             </button>
           </div>
         </div>
+      )}
+
+      {isAdmin && inviting && (
+        <InviteMembersSheet
+          gatheringId={gatheringId}
+          game={{ b: inviting.b, name: inviting.name }}
+          members={members.flatMap((m) => (m.userId && m.userId !== myId ? [{ userId: m.userId, name: m.name }] : []))}
+          onClose={() => setInviting(null)}
+          onDone={() => {
+            const g = inviting
+            setInviting(null)
+            openSetupFor(g)
+          }}
+        />
       )}
 
       {/* 舊的「桌子」清單不再顯示（改成點封面進遊戲房間）；程式先保留，之後新流程完成再清掉 */}
