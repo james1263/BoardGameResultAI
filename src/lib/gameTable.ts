@@ -13,7 +13,7 @@ export const ALL_TOOLS: TableTool[] = ['resource', 'score', 'dice', 'timer']
 export const TOOL_INFO: Record<TableTool, { label: string; icon: string; hint: string }> = {
   resource: { label: '資源計數器', icon: '📦', hint: '記每個人的資源數量' },
   score: { label: '計分表', icon: '🧮', hint: '終局算分、看排名' },
-  dice: { label: '骰子', icon: '🎲', hint: '多組自訂骰面（只存在這支手機）' },
+  dice: { label: '骰子', icon: '🎲', hint: '多組自訂骰面（骰子組存在這支手機，擲出結果同步）' },
   timer: { label: '計時器', icon: '⏳', hint: '輪流計時（同步）' },
 }
 

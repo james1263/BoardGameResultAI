@@ -3,6 +3,7 @@ import RoomTimer from './RoomTimer'
 import TableHoldings from './TableHoldings'
 import DiceEditor from './DiceEditor'
 import DiceTray from './DiceTray'
+import DiceRollFeed from './DiceRollFeed'
 import IconPresetPicker from './IconPresetPicker'
 import IconView from './IconView'
 import CoverImage from './CoverImage'
@@ -52,6 +53,7 @@ import {
   type TableTool,
 } from '../lib/gameTable'
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
+import { useDiceRolls, type RollPart } from '../lib/diceRollSync'
 import { INVITES_CHANGED } from '../lib/useGameInvites'
 import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, type SetupLock } from '../lib/setupDraftSync'
 import SetupHelp, { LockBanner } from './SetupHelp'
@@ -810,6 +812,7 @@ function Play({
   const [saving, setSaving] = useState(false)
   const [guest, setGuest] = useState('')
   const [manageMsg, setManageMsg] = useState('')
+  const dr = useDiceRolls(table.id)
 
   const resOn = toolActive(table, 'resource')
   const scoreOn = toolActive(table, 'score')
@@ -881,19 +884,27 @@ function Play({
   }
 
   function rollPicked() {
-    onBox((b) => {
-      const pick = b.pick ?? {}
-      const parts: string[] = []
-      const groups = b.groups.map((g, i) => {
-        const n = pick[g.id] ?? 0
-        if (n <= 0) return { ...g, results: [] }
-        const results = rollGroup({ ...g, count: n })
-        parts.push(`${g.name || `骰子 ${i + 1}`}：${summarize(results)}`)
-        return { ...g, results }
-      })
-      if (parts.length === 0) return b
-      return { ...b, groups, log: [parts.join('；'), ...b.log].slice(0, 5) }
+    const pick = box.pick ?? {}
+    const rolled = new Map<string, string[]>()
+    const parts: string[] = []
+    const sync: RollPart[] = []
+    box.groups.forEach((g, i) => {
+      const n = pick[g.id] ?? 0
+      if (n <= 0) return
+      const results = rollGroup({ ...g, count: n })
+      const name = g.name || `骰子 ${i + 1}`
+      rolled.set(g.id, results)
+      parts.push(`${name}：${summarize(results)}`)
+      sync.push({ n: name, i: g.icon ?? '🎲', r: results })
     })
+    if (parts.length === 0) return
+    onBox((b) => ({
+      ...b,
+      groups: b.groups.map((g) => ({ ...g, results: rolled.get(g.id) ?? [] })),
+      log: [parts.join('；'), ...b.log].slice(0, 5),
+    }))
+    // 桌子沒結束、而且是管理者或這桌綁定的玩家：把結果同步給大家；其他人只在自己手機顯示
+    if (!table.closed && (isAdmin || hasMine)) void dr.roll(sync, '管理者')
   }
 
   function reroll(gid: string, index: number) {
@@ -1077,6 +1088,9 @@ function Play({
               }
               onAdd={() => setDiceEdit(newDiceGroup())}
             />
+          )}
+          {!diceEdit && (
+            <DiceRollFeed rolls={dr.rolls} error={dr.error} canClear={isAdmin} onClear={() => void dr.clear()} />
           )}
         </>
       )}
