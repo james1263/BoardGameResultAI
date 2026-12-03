@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { DeleteButton, SwipeRow } from './SwipeRow'
 import { MAX_DICE, diceSummaryText, type DiceGroup } from '../lib/gameTable'
 import '../styles/dice-tray.css'
 
@@ -141,15 +142,7 @@ export default function DiceTray({
   onDelete: (id: string) => void
   onAdd: () => void
 }) {
-  const [armed, setArmed] = useState<string | null>(null)
   const [help, setHelp] = useState(false)
-  const armTimer = useRef<number | null>(null)
-  useEffect(
-    () => () => {
-      if (armTimer.current !== null) window.clearTimeout(armTimer.current)
-    },
-    [],
-  )
 
   const picked = groups.filter((g) => (pick[g.id] ?? 0) > 0)
   const totalPicked = picked.reduce((s, g) => s + (pick[g.id] ?? 0), 0)
@@ -158,17 +151,6 @@ export default function DiceTray({
   function change(id: string, delta: number) {
     const n = Math.max(0, Math.min(MAX_DICE, (pick[id] ?? 0) + delta))
     onPick({ ...pick, [id]: n })
-  }
-
-  function press(id: string, fn: () => void) {
-    if (armed === id) {
-      setArmed(null)
-      fn()
-      return
-    }
-    setArmed(id)
-    if (armTimer.current !== null) window.clearTimeout(armTimer.current)
-    armTimer.current = window.setTimeout(() => setArmed(null), 3000)
   }
 
   return (
@@ -202,7 +184,7 @@ export default function DiceTray({
       </div>
       {help && (
         <p className="dt-muted">
-          點圖示加 1 顆，長按看名字；可混搭多組一起擲。骰子只存在這支手機，別人看不到結果。
+          點圖示加 1 顆，長按看名字；可混搭多組一起擲。手機把骰子往右滑可刪除。骰子只存在這支手機，別人看不到結果。
         </p>
       )}
 
@@ -284,34 +266,23 @@ export default function DiceTray({
           <ul>
             {groups.map((g, i) => (
               <li key={g.id}>
-                <span className="dt-ic" aria-hidden="true">
-                  {g.icon ?? '🎲'}
-                </span>
-                <span className="dt-mname">
-                  <b>{g.name || `骰子 ${i + 1}`}</b>
-                  <small>{diceSummaryText(g)}</small>
-                </span>
-                <button type="button" className="dt-step" aria-label="編輯" onClick={() => onEdit(g)}>
-                  <svg {...SV}>
-                    <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className={`dt-step${armed === g.id ? ' armed' : ''}`}
-                  aria-label={armed === g.id ? '再按一次確定刪除' : '刪除'}
-                  onClick={() => press(g.id, () => onDelete(g.id))}
-                >
-                  {armed === g.id ? (
-                    <svg {...SV}>
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  ) : (
-                    <svg {...SV}>
-                      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                    </svg>
-                  )}
-                </button>
+                <SwipeRow onDelete={() => onDelete(g.id)}>
+                  <div className="dt-mrow">
+                    <span className="dt-ic" aria-hidden="true">
+                      {g.icon ?? '🎲'}
+                    </span>
+                    <span className="dt-mname">
+                      <b>{g.name || `骰子 ${i + 1}`}</b>
+                      <small>{diceSummaryText(g)}</small>
+                    </span>
+                    <button type="button" className="dt-step" aria-label="編輯" onClick={() => onEdit(g)}>
+                      <svg {...SV}>
+                        <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
+                      </svg>
+                    </button>
+                    <DeleteButton className="dt-step" onDelete={() => onDelete(g.id)} />
+                  </div>
+                </SwipeRow>
               </li>
             ))}
           </ul>

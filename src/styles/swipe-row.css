@@ -1,0 +1,11 @@
+/* 全站刪除（SwipeRow.tsx）：手機往右滑、電腦用垃圾桶按鈕 */
+.sw { position: relative; overflow: hidden; border-radius: 10px; }
+.sw-body { touch-action: pan-y; transition: margin-left 0.18s ease; }
+.sw-body.dragging { transition: none; }
+.sw-del {
+  position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; white-space: nowrap; border: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center; gap: 4px; background: #c8452a; color: #fff;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.sw-desk-only.armed { border-color: #e0662a; color: #e0662a; }
+@media (pointer: coarse) { .sw-desk-only { display: none !important; } }

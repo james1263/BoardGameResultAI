@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import DiceEditor from './DiceEditor'
 import { loadDice } from './DiceTool'
 import { HelpNote } from './HelpNote'
+import { DeleteButton, SwipeRow } from './SwipeRow'
 import { checkVip, saveWithGame, type DiceRow } from '../lib/scoreSheet'
 import {
   MAX_DICE,
@@ -172,48 +173,48 @@ export function DiceSetup({
 
   return (
     <div className="tw-setup-body">
-      <HelpNote text={`最多 ${MAX_DICE_GROUPS} 組骰子，每組各自設定顆數與骰面（例如 A 骰 2 顆＋B 骰 1 顆）。點「編輯」可選 d4～d20 或自訂骰面符號。`} />
+      <HelpNote text={`最多 ${MAX_DICE_GROUPS} 組骰子，每組各自設定顆數與骰面（例如 A 骰 2 顆＋B 骰 1 顆）。點「編輯」可選 d4～d20 或自訂骰面符號。手機把骰子往右滑可刪除。`} />
       <ul className="tw-note" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
         {groups.map((g) => (
-          <li key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <b>{nameOf(g)}</b> × {g.count} 顆
-              <span className="gt-hint" style={{ display: 'block' }}>
-                骰面：{diceSummaryText(g)}
-              </span>
-            </span>
-            <button
-              type="button"
-              className="gt-secondary"
-              aria-label={`${nameOf(g)}少一顆`}
-              disabled={asking || g.count <= 1}
-              onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count - 1 } : x)))}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="gt-secondary"
-              aria-label={`${nameOf(g)}多一顆`}
-              disabled={asking || g.count >= MAX_DICE}
-              onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count + 1 } : x)))}
-            >
-              ＋
-            </button>
-            <button type="button" className="gt-secondary" disabled={asking} onClick={() => setEditingId(g.id)}>
-              編輯
-            </button>
-            {groups.length > 1 && (
-              <button
-                type="button"
-                className="gt-secondary"
-                aria-label="刪除這組骰子"
-                disabled={asking}
-                onClick={() => setGroups((cur) => cur.filter((x) => x.id !== g.id))}
-              >
-                ✕
-              </button>
-            )}
+          <li key={g.id}>
+            <SwipeRow disabled={asking || groups.length <= 1} onDelete={() => setGroups((cur) => cur.filter((x) => x.id !== g.id))}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <b>{nameOf(g)}</b> × {g.count} 顆
+                  <span className="gt-hint" style={{ display: 'block' }}>
+                    骰面：{diceSummaryText(g)}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="gt-secondary"
+                  aria-label={`${nameOf(g)}少一顆`}
+                  disabled={asking || g.count <= 1}
+                  onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count - 1 } : x)))}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  className="gt-secondary"
+                  aria-label={`${nameOf(g)}多一顆`}
+                  disabled={asking || g.count >= MAX_DICE}
+                  onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count + 1 } : x)))}
+                >
+                  ＋
+                </button>
+                <button type="button" className="gt-secondary" disabled={asking} onClick={() => setEditingId(g.id)}>
+                  編輯
+                </button>
+                {groups.length > 1 && (
+                  <DeleteButton
+                    className="gt-secondary"
+                    disabled={asking}
+                    onDelete={() => setGroups((cur) => cur.filter((x) => x.id !== g.id))}
+                  />
+                )}
+              </div>
+            </SwipeRow>
           </li>
         ))}
       </ul>
