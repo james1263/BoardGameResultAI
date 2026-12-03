@@ -26,14 +26,16 @@ import type { DiceConfig } from '../lib/toolWorkspace'
 import WantTip from './WantTip'
 import SectionHelp from './SectionHelp'
 import SearchToggle from './SearchToggle'
+import QrCodeButton from './QrCodeButton'
 import ScoreSheetTool from './ScoreSheetTool'
 import { DiceSetup } from './ToolWorkspace'
 import { HelpScope, type HelpApi } from './HelpNote'
 import '../styles/new-gathering.css'
 import '../styles/new-gathering-steps.css'
 
-// 前 5 步固定；勾了資源計數器、計分表、骰子，會在「小工具」之後各多一步設定，最後才是「確認」
-const BASE_STEPS = ['基本資料', '指定遊戲', '參加者', '聚會連結', '小工具']
+// 前 4 步固定；勾了資源計數器、計分表、骰子，會在「小工具」之後各多一步設定，最後才是「確認」
+// 聚會連結與人數上限放在「確認」那一步；建立後在同一個視窗顯示分享連結、QR Code、確認完畢
+const BASE_STEPS = ['基本資料', '指定遊戲', '參加者', '小工具']
 const TOOL_STEP = BASE_STEPS.length
 type SetupKind = 'resource' | 'score' | 'dice'
 // 資源計數器要排在計分表前面：計分表的列可以「取自資源」
@@ -77,6 +79,9 @@ export default function NewGatheringWizard({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState<{ id: string; warnings: string[] } | null>(null)
+  // 建立成功且有聚會連結：同一個視窗改顯示分享連結、QR Code、確認完畢
+  const [created, setCreated] = useState<{ id: string; link: string } | null>(null)
+  const [shareMsg, setShareMsg] = useState('')
   const [adminId, setAdminId] = useState<string | null>(null)
   const [attempted, setAttempted] = useState(false)
   const [playersOpen, setPlayersOpen] = useState(true)
@@ -108,9 +113,6 @@ export default function NewGatheringWizard({
   )
   const noteList = Object.values(notes)
   const adminInit = useRef(false)
-  const sec1Ref = useRef<HTMLElement | null>(null)
-  const sec2Ref = useRef<HTMLElement | null>(null)
-  const sec4Ref = useRef<HTMLElement | null>(null)
   const gameInputRef = useRef<HTMLInputElement | null>(null)
 
   // 管理者（目前登入者）預設在出席名單並免評分；之後可自行取消勾選
@@ -266,9 +268,9 @@ export default function NewGatheringWizard({
 
   const capValueNow = Number(capacity.trim())
 
-  // 必填步驟的檢查（1 基本資料、2 指定遊戲、4 連結設定有勾才檢查）
+  // 必填檢查（1 基本資料、2 指定遊戲；連結設定在確認頁，有勾才檢查）
   const stepErrors = useMemo(() => {
-    const result: { 1?: string; 2?: string; 4?: string } = {}
+    const result: { 1?: string; 2?: string; link?: string } = {}
     if (!date) result[1] = '請選擇聚會日期。'
     else if (!title.trim()) result[1] = '請填場次名稱（例如：早場、晚場）。'
     if (games.length === 0) result[2] = '請至少指定一款遊戲。'
@@ -279,9 +281,9 @@ export default function NewGatheringWizard({
         capValueNow < 1 ||
         capValueNow > 500
       ) {
-        result[4] = '要建立聚會連結，請先填人數上限（1～500 的整數）。'
+        result.link = '要建立聚會連結，請先填人數上限（1～500 的整數）。'
       } else if (picked.length >= capValueNow) {
-        result[4] = `出席名單已有 ${picked.length} 人（含管理者），已達人數上限（${capValueNow}），沒有名額留給聚會連結。請提高人數上限，或取消部分參加者。`
+        result.link = `出席名單已有 ${picked.length} 人（含管理者），已達人數上限（${capValueNow}），沒有名額留給聚會連結。請提高人數上限，或取消部分參加者。`
       }
     }
     return result
@@ -310,13 +312,17 @@ export default function NewGatheringWizard({
     if (!title.trim()) list.push('1 基本資料（場次名稱）')
     if (games.length === 0) list.push('2 指定遊戲')
     if (otherPicked.length === 0) list.push('3 參加者')
-    if (linkAllowed && !linkOn) list.push('4 聚會連結')
-    else if (linkOn && capacity.trim() === '') list.push('4 人數上限')
+    if (linkOn && capacity.trim() === '') list.push('確認頁的人數上限')
     return list
   }
 
   async function requestClose() {
     if (busy) return
+    if (created) {
+      // 聚會已經建好了：關閉等於「確認完畢」，讓管理中心重新讀資料
+      onCreated(created.id)
+      return
+    }
     if (done || !dirty) {
       onClose()
       return
@@ -331,14 +337,9 @@ export default function NewGatheringWizard({
 
   useBackClose(() => void requestClose(), true)
 
-  function scrollToFirstError(errors: { 1?: string; 2?: string; 4?: string }) {
-    const target = errors[1] ? sec1Ref : errors[2] ? sec2Ref : sec4Ref
-    target.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   function goNext() {
     if (busy) return
-    const err = step === 1 ? stepErrors[1] : step === 2 ? stepErrors[2] : step === 4 ? stepErrors[4] : undefined
+    const err = step === 1 ? stepErrors[1] : step === 2 ? stepErrors[2] : undefined
     if (err) {
       setAttempted(true)
       return
@@ -412,10 +413,12 @@ export default function NewGatheringWizard({
   async function submit() {
     setError('')
     setAttempted(true)
-    if (Object.keys(stepErrors).length > 0) {
-      scrollToFirstError(stepErrors)
+    if (stepErrors[1] || stepErrors[2]) {
+      // 前面必填沒填（理論上下一步會擋住）：退回那一步
+      setStep(stepErrors[1] ? 1 : 2)
       return
     }
+    if (stepErrors.link) return
     const capValue = capValueNow
 
     setBusy(true)
@@ -457,6 +460,7 @@ export default function NewGatheringWizard({
       if (result.error) warnings.push('參加者沒有存成功：' + result.error.message)
     }
 
+    let joinToken: string | null = null
     if (linkOn) {
       if (warnings.length > 0) {
         warnings.push('因為上面有失敗，所以沒有建立聚會連結，請到「近期聚會」補設定。')
@@ -464,7 +468,13 @@ export default function NewGatheringWizard({
         const result = await supabase
           .from('gathering_checkins')
           .insert({ gathering_id: id, is_open: true, capacity: capValue })
-        if (result.error) warnings.push('聚會連結建立失敗：' + result.error.message)
+          .select('token')
+          .single()
+        if (result.error || !result.data) {
+          warnings.push('聚會連結建立失敗：' + (result.error?.message ?? '沒有收到連結'))
+        } else {
+          joinToken = (result.data as { token: string }).token
+        }
       }
     }
 
@@ -523,8 +533,34 @@ export default function NewGatheringWizard({
     setBusy(false)
     // 資料庫已自動替管理者記一次已玩（聚會日到了才記）：讓畫面上的「已玩」打勾同步
     if (gamesSaved && date <= todayLocal()) announcePlayed(games)
-    if (warnings.length === 0) onCreated(id)
-    else setDone({ id, warnings })
+    if (warnings.length > 0) setDone({ id, warnings })
+    else if (joinToken) {
+      setCreated({
+        id,
+        link: `${window.location.origin}/?join=${joinToken}&openExternalBrowser=1`,
+      })
+    } else onCreated(id)
+  }
+
+  // 分享聚會連結：手機叫出系統分享選單；不支援時（多半是電腦）改成複製
+  async function shareLink(link: string) {
+    setShareMsg('')
+    const text = `${title.trim() || '桌遊聚會'}　聚會報到連結`
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: '桌遊聚會', text, url: link })
+        return
+      } catch (e) {
+        // 使用者自己關掉分享選單不算錯誤
+        if (e instanceof DOMException && e.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link)
+      setShareMsg('已複製聚會連結，可以貼給今天來玩的人。')
+    } catch {
+      setShareMsg('無法自動複製，請長按下面的網址複製：' + link)
+    }
   }
 
   return createPortal(
@@ -550,26 +586,49 @@ export default function NewGatheringWizard({
           </button>
         </div>
 
-        {done ? (
-          <div className="ngw-body">
-            <p className="ngw-title-ok">聚會已建立，但有部分沒有完成：</p>
-            <ul className="ngw-warn">
-              {done.warnings.map((text) => (
-                <li key={text}>{text}</li>
-              ))}
-            </ul>
-            <p className="ngw-hint">請到「近期聚會」展開這一場補設定。</p>
+        {created ? (
+          <>
+            <div className="ngw-body">
+              <section className="ngw-sec ngw-created">
+                <h3>聚會已建立</h3>
+                <p className="ngw-hint">把連結或 QR Code 給今天來玩的人，點開或掃描就能報到。</p>
+                <div className="ngw-actions">
+                  <button type="button" className="lga-outline" onClick={() => void shareLink(created.link)}>
+                    ↗ 分享聚會連結
+                  </button>
+                  <QrCodeButton link={created.link} />
+                </div>
+                {shareMsg && <p className="ngw-hint">{shareMsg}</p>}
+              </section>
+            </div>
+            <div className="ngw-footer">
+              <button type="button" className="ngw-primary" onClick={() => onCreated(created.id)}>
+                確認完畢
+              </button>
+            </div>
+          </>
+        ) : done ? (
+          <>
+            <div className="ngw-body">
+              <p className="ngw-title-ok">聚會已建立，但有部分沒有完成：</p>
+              <ul className="ngw-warn">
+                {done.warnings.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+              <p className="ngw-hint">請到「近期聚會」展開這一場補設定。</p>
+            </div>
             <div className="ngw-footer">
               <button type="button" className="ngw-primary" onClick={() => onCreated(done.id)}>
                 前往這場聚會
               </button>
             </div>
-          </div>
+          </>
         ) : (
           <>
             <div className="ngw-body">
               {step === 1 && (
-<section className="ngw-sec" ref={sec1Ref}>
+<section className="ngw-sec">
                 <SectionHelp
                   tag="h3"
                   noteClass="ngw-hint"
@@ -607,7 +666,7 @@ export default function NewGatheringWizard({
 )}
 
               {step === 2 && (
-<section className="ngw-sec" ref={sec2Ref}>
+<section className="ngw-sec">
                 <SectionHelp
                   tag="h3"
                   noteClass="ngw-hint"
@@ -722,7 +781,7 @@ export default function NewGatheringWizard({
                   tag="h3"
                   noteClass="ngw-hint"
                   title="3. 參加者（可跳過）"
-                  help="管理者預設已在名單上並免評分（可自行取消）。勾選的玩家會直接加入出席名單，並自動成為 VIP、計入集點。也可以只用聚會連結讓大家自己報到。"
+                  help="管理者預設已在名單上並免評分（可自行取消）。勾選的玩家會直接加入出席名單，並自動成為 VIP、計入集點。也可以只用聚會連結讓大家自己報到（下一步會問）。"
                 />
                 <button
                   type="button"
@@ -824,53 +883,12 @@ export default function NewGatheringWizard({
               </section>
 )}
 
-              {step === 4 && (
-<section className="ngw-sec" ref={sec4Ref}>
-                <SectionHelp
-                  tag="h3"
-                  noteClass="ngw-hint"
-                  title="4. 聚會連結與人數上限"
-                  help="連結可用名額＝人數上限 − 出席名單人數（含管理者）。建立後到「近期聚會」展開這一場就能複製連結。"
-                />
-                {attempted && stepErrors[4] && <p className="ngw-error">{stepErrors[4]}</p>}
-                <label className={`ngw-linkopt ${linkAllowed ? '' : 'off'}`}>
-                  <input
-                    type="checkbox"
-                    checked={linkOn}
-                    disabled={!linkAllowed}
-                    onChange={(event) => setMakeLink(event.target.checked)}
-                  />
-                  建立聚會連結（讓大家自己報到）
-                </label>
-                {!linkAllowed && (
-                  <p className="ngw-hint">
-                    {games.length === 0
-                      ? '要先指定至少一款遊戲才能建立連結。'
-                      : '聚會連結只在聚會當天有效，補登過去的聚會不需要連結。'}
-                  </p>
-                )}
-                {linkOn && (
-                  <label className="ngw-field">
-                    <span>人數上限（含出席名單上的人與管理者，1～500）</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={500}
-                      value={capacity}
-                      onChange={(event) => setCapacity(event.target.value)}
-                    />
-                  </label>
-                )}
-              </section>
-)}
-
-              {step === 5 && (
+              {step === TOOL_STEP && (
                 <section className="ngw-sec">
                   <SectionHelp
                     tag="h3"
                     noteClass="ngw-hint"
-                    title="5. 小工具（可跳過）"
+                    title="4. 小工具（可跳過）"
                     help="要在這場聚會的房間用遊戲桌工具（資源計數器、計分表等）嗎？選要用的，按「下一步」會逐個設定（和主畫面小工具一樣）；不想現在設，設定頁直接按「下一步」跳過，進房間按「開新桌」再設。計時器不用設定。"
                   />
                   <label className="ngw-linkopt">
@@ -982,16 +1000,6 @@ export default function NewGatheringWizard({
                       </span>
                     </li>
                     <li>
-                      <b>聚會連結</b>
-                      <span>
-                        {linkOn
-                          ? `建立，人數上限 ${capacity.trim()}`
-                          : linkAllowed
-                            ? '不建立'
-                            : '不建立（補登或沒有指定遊戲）'}
-                      </span>
-                    </li>
-                    <li>
                       <b>小工具</b>
                       <span>
                         {wantTools && tools.length > 0
@@ -1007,6 +1015,47 @@ export default function NewGatheringWizard({
                     </li>
                   </ul>
                   {isTest && <p className="ngw-hint">這是測試場，不會增加已玩次數。</p>}
+                </section>
+              )}
+
+              {step === LAST_STEP && (
+                <section className="ngw-sec">
+                  <SectionHelp
+                    tag="h3"
+                    noteClass="ngw-hint"
+                    title="聚會連結與人數上限"
+                    help="連結可用名額＝人數上限 − 出席名單人數（含管理者）。按「建立聚會」後，這個視窗會出現「分享聚會連結」與「顯示 QR Code」。"
+                  />
+                  {attempted && stepErrors.link && <p className="ngw-error">{stepErrors.link}</p>}
+                  <label className={`ngw-linkopt ${linkAllowed ? '' : 'off'}`}>
+                    <input
+                      type="checkbox"
+                      checked={linkOn}
+                      disabled={!linkAllowed}
+                      onChange={(event) => setMakeLink(event.target.checked)}
+                    />
+                    建立聚會連結（讓大家自己報到）
+                  </label>
+                  {!linkAllowed && (
+                    <p className="ngw-hint">
+                      {games.length === 0
+                        ? '要先指定至少一款遊戲才能建立連結。'
+                        : '聚會連結只在聚會當天有效，補登過去的聚會不需要連結。'}
+                    </p>
+                  )}
+                  {linkOn && (
+                    <label className="ngw-field">
+                      <span>人數上限（含出席名單上的人與管理者，1～500）</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={500}
+                        value={capacity}
+                        onChange={(event) => setCapacity(event.target.value)}
+                      />
+                    </label>
+                  )}
                 </section>
               )}
 

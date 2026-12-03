@@ -1,7 +1,8 @@
 /* 管理中心：新增聚會全螢幕流程（NewGatheringWizard.tsx） */
-.ngw-backdrop { position: fixed; inset: 0; z-index: 1260; background: rgba(30, 40, 34, .5); display: flex; justify-content: center; }
+.ngw-backdrop { position: fixed; inset: 0; z-index: 1260; background: rgba(30, 40, 34, .5); display: flex; justify-content: center; align-items: center; }
 .ngw-panel {
-  width: 100%; max-width: 640px; height: 100%; background: #f5f0e5; color: #34463c;
+  width: min(640px, calc(100% - 24px)); height: min(640px, calc(100dvh - 24px)); border-radius: 16px; overflow: hidden;
+  background: #f5f0e5; color: #34463c;
   display: flex; flex-direction: column;
 }
 .ngw-header {
@@ -11,7 +12,7 @@
 }
 .ngw-header h2 { margin: 0; font-size: 18px; color: #34463c; }
 .ngw-close { border: 0; background: none; font-size: 28px; line-height: 1; color: #34463c; cursor: pointer; padding: 0 4px; }
-.ngw-body { flex: 1; overflow-y: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
+.ngw-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
 .ngw-sec { background: #fbf7ec; border: 1px solid #e3dac4; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
 .ngw-sec h3 { margin: 0 0 10px; font-size: 15px; color: #34463c; }
 .ngw-field { display: block; margin-bottom: 10px; }

@@ -1,17 +1,4 @@
-/* 新增聚會：分步驟版面（每一步視窗大小固定一樣，內容在視窗內捲動） */
-.ngw-panel {
-  height: min(640px, calc(100dvh - 24px));
-  max-height: none;
-  display: flex;
-  flex-direction: column;
-}
-
-.ngw-panel .ngw-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
+/* 新增聚會：分步驟版面（視窗大小固定在 new-gathering.css 的 .ngw-panel，內容在視窗內捲動） */
 .ngw-stepbar {
   position: relative;
   flex: 0 0 auto;
@@ -77,4 +64,17 @@
 .ngw-confirm b {
   opacity: 0.75;
   font-weight: 600;
+}
+
+.ngw-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ngw-actions button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  font-size: 15px;
 }
