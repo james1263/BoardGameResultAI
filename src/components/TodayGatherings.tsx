@@ -10,6 +10,7 @@ import { useBackClose } from '../lib/useBackClose'
 import { TodayRatingModal } from './TodayRatingFlow'
 import GameTable from './GameTable'
 import JoinLinkIcons from './JoinLinkIcons'
+import AddToGatheringDialog, { type AddKind } from './AddToGatheringDialog'
 import '../styles/today-room.css'
 
 // 今日聚會：我的俱樂部最上面的卡片＋房間視窗（第一版）
@@ -40,6 +41,8 @@ function RoomDialog({
   detail,
   isAdmin,
   gameByName,
+  boardGames,
+  onReload,
   onClose,
   onRate,
   onMine,
@@ -50,6 +53,8 @@ function RoomDialog({
   detail: Detail | null
   isAdmin: boolean
   gameByName: Map<string, BoardGame>
+  boardGames: BoardGame[]
+  onReload: () => void
   onClose: () => void
   onRate: (games: string[]) => void
   onMine: (list: string[]) => void
@@ -57,6 +62,8 @@ function RoomDialog({
 }) {
   useBackClose(onClose)
   const [tableOpen, setTableOpen] = useState(false)
+  // 管理者中途新增遊戲／成員（一開始沒設定到的遊戲、臨時加入的人）
+  const [adding, setAdding] = useState<AddKind | null>(null)
   // 管理者：這一場的報到連結（有建立才有），右上角顯示複製連結與 QR Code 圖示
   const [joinToken, setJoinToken] = useState<string | null>(null)
   useEffect(() => {
@@ -95,6 +102,24 @@ function RoomDialog({
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {isAdmin && (
+              <>
+                <button type="button" className="tr-x" aria-label="新增遊戲" onClick={() => setAdding('game')}>
+                  <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="7" width="18" height="12" rx="3" />
+                    <path d="M8 10v6M5 13h6" />
+                    <circle cx="16" cy="12" r="1" />
+                    <circle cx="18.5" cy="14.5" r="1" />
+                  </svg>
+                </button>
+                <button type="button" className="tr-x" aria-label="新增成員" onClick={() => setAdding('member')}>
+                  <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="10" cy="8" r="4" />
+                    <path d="M3 20c0-3.5 3-6 7-6M18 8v6M15 11h6" />
+                  </svg>
+                </button>
+              </>
+            )}
             <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
               ✕
             </button>
@@ -135,6 +160,15 @@ function RoomDialog({
           </>
         )}
       </div>
+      {adding && (
+        <AddToGatheringDialog
+          kind={adding}
+          gatheringId={gatheringId}
+          boardGames={boardGames}
+          onClose={() => setAdding(null)}
+          onChanged={onReload}
+        />
+      )}
     </div>,
     document.body,
   )
@@ -389,6 +423,8 @@ export default function TodayGatherings({
           detail={details[room.id] ?? null}
           isAdmin={isAdmin}
           gameByName={gameByName}
+          boardGames={boardGames}
+          onReload={() => void load()}
           onClose={() => setRoomId(null)}
           onRate={startRate}
           onMine={(list) => setMine(room.id, list)}

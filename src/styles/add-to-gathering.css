@@ -1,0 +1,33 @@
+/* 今日聚會視窗：新增遊戲／新增成員（只放這個新元件的樣式） */
+.atg-backdrop { z-index: 1300; }
+.atg-sheet { max-height: 80vh; overflow-y: auto; text-align: left; }
+.atg-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 12px;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.atg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.atg-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.atg-item:disabled { opacity: 0.5; }
+.atg-error { color: #d33; margin: 6px 0; }
