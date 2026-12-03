@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
+import { askConfirm } from '../lib/askConfirm'
 import { useBackClose } from '../lib/useBackClose'
 import { MAX_DICE_GROUPS, diceSummaryText, newDiceGroup, type DiceGroup, type Draft } from '../lib/gameTable'
-import type { SheetRow } from '../lib/scoreSheet'
+import { newRowId, type SheetRow, type SheetTemplate } from '../lib/scoreSheet'
 import { fromRow, useSetupLocks, type DraftRow, type SetupLock, type SetupTool } from '../lib/setupDraftSync'
 import DiceEditor from './DiceEditor'
+import { diceRowToGroup } from './DiceSetup'
+import ToolHistory from './ToolHistory'
+import SearchToggle from './SearchToggle'
 import IconView from './IconView'
 import '../styles/today-room.css'
 import '../styles/game-invite.css'
@@ -64,6 +68,9 @@ export default function SetupHelp({
   const [work, setWork] = useState<Work>({})
   const [msg, setMsg] = useState('')
   const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
+  // 歷史工具：只有取鎖編輯中才能開；history 是正在看哪一種工具的歷史
+  const [history, setHistory] = useState<SetupTool | null>(null)
+  const [query, setQuery] = useState('')
   const { locks, refresh } = useSetupLocks(gatheringId, game.b, true)
   const workRef = useRef<Work>({})
   workRef.current = work
@@ -209,6 +216,34 @@ export default function SetupHelp({
     void refresh()
   }
 
+  // 從歷史工具套用：資源、計分表整份取代（已有內容先問）；骰子加在目前骰子後面，最多 MAX_DICE_GROUPS 組
+  async function applyHistory(tool: SetupTool, tpl: SheetTemplate) {
+    setHistory(null)
+    if (work[tool] === undefined) {
+      setMsg('你的鎖已經失效，請重新按「我來設定」。')
+      return
+    }
+    if (tool === 'dice') {
+      const add = (tpl.diceRows ?? []).map(diceRowToGroup)
+      const cur = work.dice ?? []
+      const next = [...cur, ...add].slice(0, MAX_DICE_GROUPS)
+      if (next.length < cur.length + add.length) setMsg(`骰子最多 ${MAX_DICE_GROUPS} 組，多的沒有加進來。`)
+      edit('dice', next)
+      return
+    }
+    const cur = work[tool] ?? []
+    if (cur.length > 0) {
+      const ok = await askConfirm('目前已經有設定內容，套用後會整份取代。要繼續嗎？', {
+        confirmText: '取代',
+        cancelText: '取消',
+        danger: true,
+      })
+      if (!ok) return
+    }
+    const rows: SheetRow[] = tpl.rows.map((r): SheetRow => ({ ...r, id: newRowId(), kind: tool === 'resource' ? 'count' : 'score' }))
+    edit(tool, rows)
+  }
+
   function rowsOf(tool: 'resource' | 'score'): SheetRow[] {
     return work[tool] ?? (tool === 'resource' ? draft?.resRows : draft?.scoreRows) ?? []
   }
@@ -222,9 +257,26 @@ export default function SetupHelp({
         <div className="sh-blockhead">
           <p className="gtb-sub">{TOOL_NAME[tool]}</p>
           {editing ? (
-            <button type="button" className="gtb-btn main" onClick={() => void finish(tool)}>
-              完成
-            </button>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className="gtb-link"
+                aria-label="歷史工具"
+                onClick={() => {
+                  setDiceEdit(null)
+                  setQuery('')
+                  setHistory(tool)
+                }}
+              >
+                <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </button>
+              <button type="button" className="gtb-btn main" onClick={() => void finish(tool)}>
+                完成
+              </button>
+            </span>
           ) : (
             <button type="button" className="gtb-btn" disabled={other} onClick={() => void take(tool)}>
               我來設定
@@ -264,7 +316,21 @@ export default function SetupHelp({
           {!draft && !gone && !loadError && <p className="gtb-muted">讀取中…</p>}
           {msg && <p className="gtb-error">{msg}</p>}
 
-          {draft && !gone && (
+          {draft && !gone && history !== null && (
+            <div className="gt-root">
+              <div className="ui-stog-host" style={{ display: 'flex', justifyContent: 'flex-end', minHeight: 44 }}>
+                <SearchToggle value={query} onChange={setQuery} placeholder="搜尋歷史工具" />
+              </div>
+              <ToolHistory
+                kind={history}
+                query={query}
+                onApply={(tpl) => void applyHistory(history, tpl)}
+                onClose={() => setHistory(null)}
+              />
+            </div>
+          )}
+
+          {draft && !gone && history === null && (
             <>
               <p className="gtb-muted">
                 玩家：{draft.players.length > 0 ? draft.players.map((p) => p.name).join('、') : '（管理者還沒設定）'}
@@ -308,7 +374,7 @@ export default function SetupHelp({
                   ),
                 )}
 
-              {block('dice', (editing) => {
+              {tools.includes('dice') && block('dice', (editing) => {
                 const groups = work.dice ?? draft.dice ?? []
                 if (editing && diceEdit) {
                   return (

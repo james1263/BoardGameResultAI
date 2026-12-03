@@ -623,3 +623,150 @@
 :root[data-theme='dark'] .gtb-root.gtb-root .gtb-table tbody th {
   background: #1f2a22;
 }
+
+/* 全螢幕進行畫面（Let's start 6-1）：進行中的桌子蓋滿整個畫面，層級 1240＝高於房間視窗 1230、低於確認視窗 2000 */
+.gtb-root.gtb-root.gtb-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1240;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.gtb-root.gtb-root.gtb-full .gtb-head {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid #d9d4bf;
+}
+.gtb-root.gtb-root.gtb-full .gtb-full-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 14px 12px;
+}
+.gtb-root.gtb-root .gtb-head .gtb-exit {
+  margin-left: auto;
+}
+.gtb-root.gtb-root .gtp-wrap + .gtb-exit {
+  margin-left: 8px;
+}
+.gtb-root.gtb-root .gtb-nav {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 6px 14px;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #d9d4bf;
+}
+.gtb-root.gtb-root .gtb-nav .gtb-btn {
+  flex: 1;
+}
+
+/* 上方玩家概覽列：每人一張小卡，自己固定第一張，可左右滑 */
+.gtb-root.gtb-root .gtb-strip {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+.gtb-root.gtb-root .gtb-pcard {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 96px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #d9d4bf;
+  background: #ffffff;
+  color: #26332a;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.gtb-root.gtb-root .gtb-pcard.me {
+  border-color: #2f5d3a;
+}
+.gtb-root.gtb-root .gtb-pcard.left {
+  opacity: 0.55;
+}
+.gtb-root.gtb-root .gtb-pcname {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.gtb-root.gtb-root .gtb-pcname small {
+  font-size: 12px;
+  color: #b3261e;
+}
+.gtb-root.gtb-root .gtb-pres {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 底部「快速上手」抽屜（掛在 body，不在 .gtb-root 裡，所以自己帶配色）；層級 1242 高於全螢幕 1240、低於名詞看圖視窗 1250 */
+.gfd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1242;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+}
+.gfd-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 85vh;
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+  background: #fffdf9;
+  color: #34463c;
+}
+.gfd-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e3dccb;
+}
+.gfd-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+:root[data-theme='dark'] .gtb-root.gtb-root.gtb-full .gtb-head,
+:root[data-theme='dark'] .gtb-root.gtb-root .gtb-nav {
+  border-color: #34443a;
+}
+:root[data-theme='dark'] .gtb-root.gtb-root .gtb-pcard {
+  background: #17201a;
+  border-color: #3d5646;
+  color: #e6ece4;
+}
+:root[data-theme='dark'] .gtb-root.gtb-root .gtb-pcard.me {
+  border-color: #3f8a53;
+}
+:root[data-theme='dark'] .gtb-root.gtb-root .gtb-pcname small {
+  color: #ff9d94;
+}
+:root[data-theme='dark'] .gfd-sheet {
+  background: #1e2823;
+  color: #e8eddf;
+}
+:root[data-theme='dark'] .gfd-head {
+  border-bottom-color: #34443a;
+}

@@ -61,6 +61,7 @@ import { useDiceRolls, type RollPart } from '../lib/diceRollSync'
 import { INVITES_CHANGED } from '../lib/useGameInvites'
 import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, type SetupLock } from '../lib/setupDraftSync'
 import SetupHelp, { LockBanner } from './SetupHelp'
+import { FullShell, GameFullNav } from './GameFullScreen'
 import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
@@ -1171,6 +1172,44 @@ function Play({
     <div className="gtb-body">
       {timerOn && <RoomTimer gatheringId={gatheringId} isAdmin={isAdmin} />}
 
+      {table.players.length > 0 && (
+        <div className="gtb-strip">
+          {[...table.players]
+            .sort((a, b) => Number(myId !== null && b.userId === myId) - Number(myId !== null && a.userId === myId))
+            .map((p) => {
+              const mine = myId !== null && p.userId === myId
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`gtb-pcard${mine ? ' me' : ''}${p.left ? ' left' : ''}`}
+                  onClick={() => {
+                    if (!resOn) return
+                    setTab('players')
+                    setOpenPlayer(p.id)
+                  }}
+                >
+                  <span className="gtb-pcname">
+                    <b>{p.name}</b>
+                    {mine && <span className="gtb-me">你</span>}
+                    {p.left && <small>已離場</small>}
+                  </span>
+                  {resOn && (
+                    <span className="gtb-pres">
+                      {table.resRows.slice(0, 3).map((r) => (
+                        <span key={r.id}>
+                          <IconView icon={r.icon} />
+                          {resValue(table, p.id, r)}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+        </div>
+      )}
+
       <div className="gtb-tabs">
         {tabs.map((k) => (
           <button key={k} type="button" className={shownTab === k ? 'on' : ''} onClick={() => setTab(k)}>
@@ -1910,8 +1949,10 @@ export default function GameTable({
     const box = local.dice[table.id] ?? emptyDice()
     const addable = ALL_TOOLS.filter((tool) => !table.tools.includes(tool))
     const canPlus = isAdmin && table.phase === 'play' && !table.closed && addable.length > 0
-    return (
-      <div className="gtb-root gtb-root-x">
+    // 進行中的桌子（Let's start）用全螢幕；沒設定完成的桌子維持原本的小畫面
+    const full = table.phase === 'play'
+    const shell = (
+      <div className={`gtb-root gtb-root-x${full ? ' gtb-full' : ''}`}>
         <div className="gtb-head">
           <p className="gtb-title">{table.title.trim() || '未命名的一桌'}</p>
           <span className="gtb-badge">{table.phase === 'setup' ? '未完成' : table.closed ? '已結束' : '進行中'}</span>
@@ -1952,7 +1993,15 @@ export default function GameTable({
               )}
             </span>
           )}
+          {full && (
+            <button type="button" className="ui-iconbtn ui-desktop-close gtb-exit" aria-label="離開全螢幕，回房間" onClick={() => setView({ kind: 'list' })}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          )}
         </div>
+        <div className={full ? 'gtb-full-body' : undefined}>
         {errorLine}
         {table.phase === 'setup' ? (
           <div className="gtb-body">
@@ -1995,8 +2044,11 @@ export default function GameTable({
             intent={intent}
           />
         )}
+        </div>
+        {full && <GameFullNav bggName={table.bggName} />}
       </div>
     )
+    return full ? <FullShell onExit={() => setView({ kind: 'list' })}>{shell}</FullShell> : shell
   }
 
   const counts: Record<string, number> = {}
