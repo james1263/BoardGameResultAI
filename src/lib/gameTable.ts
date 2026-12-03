@@ -166,6 +166,17 @@ export function hasConfig(x: { resRows: SheetRow[]; scoreRows: SheetRow[]; dice?
   return x.resRows.length > 0 || x.scoreRows.length > 0 || (x.dice?.length ?? 0) > 0
 }
 
+// 草稿裡已勾選、但還沒設定內容的工具（確認畫面用紅字「未設定」；成員端「協助設定」鈕也依它決定要不要出現）
+// 計時器沒有設定內容（進桌後才設定），所以不算在內
+export function unsetTools(d: { tools: TableTool[]; resRows: SheetRow[]; scoreRows: SheetRow[]; dice?: DiceGroup[] }): TableTool[] {
+  return d.tools.filter((tool) => {
+    if (tool === 'resource') return d.resRows.length === 0
+    if (tool === 'score') return d.scoreRows.length === 0
+    if (tool === 'dice') return (d.dice?.length ?? 0) === 0
+    return false
+  })
+}
+
 export function presetOf(d: Draft): Preset {
   return { tools: [...d.tools], resRows: d.resRows, scoreRows: d.scoreRows, dice: d.dice }
 }

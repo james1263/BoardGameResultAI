@@ -29,6 +29,7 @@ import {
   TOOL_INFO,
   cellValue,
   clampValue,
+  diceSummaryText,
   draftFromPreset,
   emptyDice,
   hasConfig,
@@ -44,6 +45,9 @@ import {
   toolActive,
   totalOf,
   uid,
+  unsetTools,
+  MAX_DICE,
+  MAX_FACES,
   type DiceBox,
   type DiceGroup,
   type Draft,
@@ -464,7 +468,16 @@ function RowsEditor({
 /* ───────────── 開桌設定（第 1 步：遊戲、工具、玩家；第 2、3 步：資源、計分表） ───────────── */
 // 設定只存在這支手機（草稿），按「開始這桌」才一次寫進資料庫，別人才看得到。
 
-type Step = 'basic' | 'resource' | 'score'
+type Step = 'basic' | 'tools' | 'resource' | 'score' | 'dice' | 'confirm'
+
+const STEP_LABEL: Record<Step, string> = {
+  basic: '',
+  tools: '選工具',
+  resource: '資源種類',
+  score: '計分項目',
+  dice: '骰子',
+  confirm: '確認',
+}
 
 function Setup({
   hasPreset,
@@ -494,10 +507,10 @@ function Setup({
   onStart: () => void
   // 成員協助設定中的鎖：被別人鎖住的資源／計分唯讀，管理者可強制解除
   locks: SetupLock[]
-  onUnlock: (tool: 'resource' | 'score') => void
+  onUnlock: (tool: 'resource' | 'score' | 'dice') => void
 }) {
   const [presetMsg, setPresetMsg] = useState('')
-  const lockOf = (tool: 'resource' | 'score') => locks.find((l) => l.tool === tool && !l.mine)
+  const lockOf = (tool: 'resource' | 'score' | 'dice') => locks.find((l) => l.tool === tool && !l.mine)
   function savePreset() {
     onSavePreset()
     setPresetMsg('已存成預設，之後每桌都從這組設定開始。')
@@ -507,17 +520,24 @@ function Setup({
     setPresetMsg('已清除預設；這桌的資源、計分與骰子設定也一併清空。')
   }
   const steps: Step[] = useMemo(() => {
-    const s: Step[] = ['basic']
+    const s: Step[] = ['basic', 'tools']
     // 來自預設工具、且已經有內容的項目，跳過設定步驟（按「修改」才會顯示）
     const skipRes = draft.preset === true && draft.resRows.length > 0
     const skipScore = draft.preset === true && draft.scoreRows.length > 0
+    const skipDice = draft.preset === true && (draft.dice?.length ?? 0) > 0
     if (draft.tools.includes('resource') && !skipRes) s.push('resource')
     if (draft.tools.includes('score') && !skipScore) s.push('score')
+    if (draft.tools.includes('dice') && !skipDice) s.push('dice')
+    s.push('confirm')
     return s
-  }, [draft.tools, draft.preset, draft.resRows.length, draft.scoreRows.length])
+  }, [draft.tools, draft.preset, draft.resRows.length, draft.scoreRows.length, draft.dice?.length])
   const [index, setIndex] = useState(0)
   const [guest, setGuest] = useState('')
   const [msg, setMsg] = useState('')
+  const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
+  const [showDiceHist, setShowDiceHist] = useState(false)
+  const [diceTpls, setDiceTpls] = useState<SheetTemplate[] | null>(null)
+  const [diceMsg, setDiceMsg] = useState('')
   const step = steps[Math.min(index, steps.length - 1)]
   const takenNames = new Set(draft.players.map((p) => p.name.trim()))
   const takenIds = new Set(draft.players.map((p) => p.userId).filter((x): x is string => !!x))
@@ -566,10 +586,55 @@ function Setup({
     }))
   }
 
+  // 「不使用工具」：清掉所有勾選，直接到確認畫面（沒有工具時步驟只剩 基本資料、選工具、確認）
+  function noTools() {
+    update((d) => ({ ...d, tools: [] }))
+    setMsg('')
+    setIndex(2)
+  }
+
+  async function openDiceHistory() {
+    setShowDiceHist((v) => !v)
+    if (diceTpls !== null) return
+    const res = await loadTemplates('dice')
+    if (res === null) {
+      setDiceMsg('讀不到歷史骰子。')
+      setDiceTpls([])
+      return
+    }
+    if (res.length === 0) setDiceMsg('還沒有儲存過的骰子。')
+    setDiceTpls(res)
+  }
+
+  // 套用歷史骰子：加在目前的骰子組後面（最多 MAX_DICE_GROUPS 組），之後還能編輯、刪除
+  function useDiceTemplate(tpl: SheetTemplate) {
+    if (tpl.id) void useTemplateOnce(tpl.id)
+    const add: DiceGroup[] = (tpl.diceRows ?? [])
+      .filter((r) => r.faces.length > 0)
+      .map((r) => ({
+        id: uid(),
+        name: r.name,
+        count: Math.max(1, Math.min(MAX_DICE, Math.round(r.count) || 1)),
+        faces: r.faces.slice(0, MAX_FACES),
+        results: [],
+        ...(r.icon ? { icon: r.icon } : {}),
+      }))
+    update((d) => ({ ...d, dice: [...(d.dice ?? []), ...add].slice(0, MAX_DICE_GROUPS) }))
+    setShowDiceHist(false)
+  }
+
+  const shownDiceTpls: SheetTemplate[] | null = diceTpls
+    ? draft.bggName
+      ? (() => {
+        const s = splitByGame(diceTpls, draft.bggName)
+        return [...s.game, ...s.rest]
+      })()
+      : diceTpls
+    : null
+
   function problem(): string {
     if (step === 'basic') {
       if (!draft.title.trim()) return '請輸入這桌的名稱。'
-      if (draft.tools.length === 0) return '至少選一個工具。'
       if (draft.players.length < 2) return '至少 2 位玩家。'
       if (draft.players.some((p) => !p.name.trim())) return '玩家名稱不能空白。'
       if (new Set(draft.players.map((p) => p.name.trim())).size !== draft.players.length) return '玩家名稱不能重複。'
@@ -578,11 +643,9 @@ function Setup({
       }
     }
     if (step === 'resource') {
-      if (draft.resRows.length === 0) return '至少 1 種資源。'
       if (draft.resRows.some((r) => !r.name.trim())) return '資源名稱不能空白。'
     }
     if (step === 'score') {
-      if (draft.scoreRows.length === 0) return '至少 1 個計分項目。'
       if (draft.scoreRows.some((r) => !r.name.trim())) return '計分項目名稱不能空白。'
     }
     return ''
@@ -605,7 +668,7 @@ function Setup({
     <div className="gtb-body">
       {step !== 'basic' && (
         <p className="gtb-steps">
-          設定 {Math.min(index, steps.length - 1)}／{steps.length - 1}：{step === 'resource' ? '資源種類' : '計分項目'}
+          {Math.min(index, steps.length - 1)}／{steps.length - 1}：{STEP_LABEL[step]}
         </p>
       )}
 
@@ -626,52 +689,6 @@ function Setup({
             </>
           )}
 
-          <p className="gtb-sub">要用的工具（中途也能再加）</p>
-          <div className="gtb-tools">
-            {ALL_TOOLS.map((tool) => (
-              <label key={tool} className={draft.tools.includes(tool) ? 'on' : ''}>
-                <input type="checkbox" checked={draft.tools.includes(tool)} onChange={() => toggleTool(tool)} />
-                <span>
-                  {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
-                  <small>{TOOL_INFO[tool].hint}</small>
-                </span>
-              </label>
-            ))}
-          </div>
-
-          {draft.preset === true && hasConfig(draft) && (
-            <div className="gtb-preset">
-              <span>
-                已套用新增聚會時的設定：
-                {[
-                  draft.resRows.length > 0 ? `資源 ${draft.resRows.length} 種` : '',
-                  draft.scoreRows.length > 0 ? `計分 ${draft.scoreRows.length} 項` : '',
-                  (draft.dice?.length ?? 0) > 0 ? `骰子 ${draft.dice?.length} 組` : '',
-                ]
-                  .filter(Boolean)
-                  .join('、')}
-              </span>
-              <button type="button" className="gtb-link" onClick={() => update((d) => ({ ...d, preset: false }))}>
-                修改
-              </button>
-            </div>
-          )}
-
-          {(hasConfig(draft) || hasPreset) && (
-            <div className="gtb-preset">
-              {hasConfig(draft) && (
-                <button type="button" className="gtb-link" onClick={savePreset}>
-                  把這次設定存成預設
-                </button>
-              )}
-              {hasPreset && (
-                <button type="button" className="gtb-link" onClick={clearPreset}>
-                  清除預設
-                </button>
-              )}
-              {presetMsg && <span>{presetMsg}</span>}
-            </div>
-          )}
           <details className="gtb-fold">
             <summary className="gtb-sub" style={{ cursor: 'pointer' }}>
               玩家（{draft.players.length}／{MAX_PLAYERS}）：聚會成員預設全部在內，不參加的按 ✕ 移除
@@ -723,6 +740,62 @@ function Setup({
         </>
       )}
 
+      {step === 'tools' && (
+        <>
+          <p className="gtb-sub">要用的工具（中途也能再加）</p>
+          <div className="gtb-tools">
+            {ALL_TOOLS.map((tool) => (
+              <label key={tool} className={draft.tools.includes(tool) ? 'on' : ''}>
+                <input type="checkbox" checked={draft.tools.includes(tool)} onChange={() => toggleTool(tool)} />
+                <span>
+                  {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                  <small>{TOOL_INFO[tool].hint}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+
+          {draft.preset === true && hasConfig(draft) && (
+            <div className="gtb-preset">
+              <span>
+                已套用新增聚會時的設定：
+                {[
+                  draft.resRows.length > 0 ? `資源 ${draft.resRows.length} 種` : '',
+                  draft.scoreRows.length > 0 ? `計分 ${draft.scoreRows.length} 項` : '',
+                  (draft.dice?.length ?? 0) > 0 ? `骰子 ${draft.dice?.length} 組` : '',
+                ]
+                  .filter(Boolean)
+                  .join('、')}
+              </span>
+              <button type="button" className="gtb-link" onClick={() => update((d) => ({ ...d, preset: false }))}>
+                修改
+              </button>
+            </div>
+          )}
+
+          {(hasConfig(draft) || hasPreset) && (
+            <div className="gtb-preset">
+              {hasConfig(draft) && (
+                <button type="button" className="gtb-link" onClick={savePreset}>
+                  把這次設定存成預設
+                </button>
+              )}
+              {hasPreset && (
+                <button type="button" className="gtb-link" onClick={clearPreset}>
+                  清除預設
+                </button>
+              )}
+              {presetMsg && <span>{presetMsg}</span>}
+            </div>
+          )}
+          <div className="gtb-preset">
+            <button type="button" className="gtb-link" onClick={noTools}>
+              不使用工具
+            </button>
+          </div>
+        </>
+      )}
+
       {step === 'resource' && (
         <>
           <NoteBang text="設定這桌有哪些資源與起始數量。開始後只能新增，不能刪除。" />
@@ -756,6 +829,117 @@ function Setup({
               gameName={draft.title}
             />
           </fieldset>
+        </>
+      )}
+
+      {step === 'dice' && (
+        <>
+          <NoteBang text="設定這桌的骰子組，每組可以有不同的骰面；開始後也能再新增。" />
+          {lockOf('dice') && <LockBanner name={lockOf('dice')?.name ?? ''} onUnlock={() => onUnlock('dice')} />}
+          <fieldset className="sh-fieldset" disabled={Boolean(lockOf('dice'))}>
+            {diceEdit ? (
+              <DiceEditor
+                initial={diceEdit}
+                hideCount
+                onSave={(g) => {
+                  update((d) => {
+                    const list = d.dice ?? []
+                    const exists = list.some((x) => x.id === g.id)
+                    return { ...d, dice: exists ? list.map((x) => (x.id === g.id ? g : x)) : [...list, g].slice(0, MAX_DICE_GROUPS) }
+                  })
+                  setDiceEdit(null)
+                }}
+                onCancel={() => setDiceEdit(null)}
+              />
+            ) : (
+              <>
+                <ul className="gtb-list">
+                  {(draft.dice ?? []).length === 0 && <li className="gtb-muted">還沒設定</li>}
+                  {(draft.dice ?? []).map((g) => (
+                    <li key={g.id} className="gtb-line">
+                      <span className="gtb-grow">
+                        {g.name || '骰子'}：{diceSummaryText(g)}
+                      </span>
+                      <button type="button" className="gtb-link" onClick={() => setDiceEdit(g)}>
+                        編輯
+                      </button>
+                      <button
+                        type="button"
+                        className="gtb-link"
+                        onClick={() => update((d) => ({ ...d, dice: (d.dice ?? []).filter((x) => x.id !== g.id) }))}
+                      >
+                        刪除
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="gtb-btnrow">
+                  {(draft.dice ?? []).length < MAX_DICE_GROUPS && (
+                    <button type="button" className="gtb-btn" onClick={() => setDiceEdit(newDiceGroup())}>
+                      ＋ 新增一組
+                    </button>
+                  )}
+                  <button type="button" className="gtb-btn" onClick={() => void openDiceHistory()}>
+                    用歷史骰子
+                  </button>
+                </div>
+                {showDiceHist && (
+                  <div className="gtb-presets">
+                    {diceTpls === null && !diceMsg && <p className="gtb-muted">讀取中…</p>}
+                    {diceMsg && <p className="gtb-muted">{diceMsg}</p>}
+                    {shownDiceTpls?.map((tpl) => (
+                      <button key={tpl.id ?? tpl.title} type="button" className="gtb-tpl" onClick={() => useDiceTemplate(tpl)}>
+                        {tpl.title}（{tpl.diceRows?.length ?? 0} 組
+                        {draft.bggName && tpl.bggName === draft.bggName ? '・這款遊戲' : ''}
+                        {tpl.mine ? '・我的' : ''}）
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </fieldset>
+        </>
+      )}
+
+      {step === 'confirm' && (
+        <>
+          <p className="gtb-sub">遊戲：{draft.title}</p>
+          <p className="gtb-muted">
+            玩家（{draft.players.length}）：{draft.players.map((p) => p.name).join('、')}
+          </p>
+          <p className="gtb-sub">工具</p>
+          {draft.tools.length === 0 && <p className="gtb-muted">不使用工具</p>}
+          <ul className="gtb-list">
+            {draft.tools.map((tool) => {
+              const unset = unsetTools(draft).includes(tool)
+              const detail =
+                tool === 'resource'
+                  ? `${draft.resRows.length} 種資源`
+                  : tool === 'score'
+                    ? `${draft.scoreRows.length} 個計分項目`
+                    : tool === 'dice'
+                      ? `${draft.dice?.length ?? 0} 組骰子`
+                      : '開始後在遊戲桌設定'
+              const at = steps.indexOf(tool === 'timer' ? 'confirm' : tool)
+              return (
+                <li key={tool} className="gtb-line">
+                  <span className="gtb-grow">
+                    {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                  </span>
+                  {unset ? <span className="gtb-error">未設定</span> : <span className="gtb-muted">{detail}</span>}
+                  {tool !== 'timer' && at >= 0 && (
+                    <button type="button" className="gtb-link" onClick={() => setIndex(at)}>
+                      {unset ? '去設定' : '修改'}
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          {unsetTools(draft).length > 0 && (
+            <p className="gtb-muted">紅字的工具還沒設定，也可以直接開始，之後在桌上再補。</p>
+          )}
         </>
       )}
 
@@ -1449,15 +1633,11 @@ export default function GameTable({
     setCanHelp(false)
     if (isAdmin || !preview) return
     let alive = true
-    void supabase
-      .from('game_setup_drafts')
-      .select('bgg_name')
-      .eq('gathering_id', gatheringId)
-      .eq('bgg_name', preview.b)
-      .maybeSingle()
-      .then((res) => {
-        if (alive && !res.error && res.data) setCanHelp(true)
-      })
+    // 有草稿、而且還有已勾選但沒設定的資源／計分／骰子時才出現「協助設定」
+    void fetchRemoteDraft(gatheringId, preview.b).then((r) => {
+      if (!alive || !r) return
+      if (unsetTools(r.draft).length > 0) setCanHelp(true)
+    })
     return () => {
       alive = false
     }
