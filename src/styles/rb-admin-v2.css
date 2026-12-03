@@ -129,32 +129,8 @@
 .rb .rbv-count { margin: 8px 2px 0; font-size: 12px; color: #7a8a80; }
 .rb .rbv-note { margin: 4px 2px 10px; font-size: 12px; line-height: 1.6; color: #8a7a5a; }
 
-.rb .rbv-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.rb .rbv-row {
-  background: #fbf7ec;
-  border: 1px solid #e3d9c4;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.rb .rbv-row.open { border-color: #b78a5a; }
-.rb .rbv-row-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'name arrow' 'badges arrow';
-  gap: 6px 8px;
-  align-items: center;
-  width: 100%;
-  padding: 10px 12px;
-  text-align: left;
-  font: inherit;
-  color: #34463c;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.rb .rbv-row-name { grid-area: name; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
-.rb .rbv-badges { grid-area: badges; display: flex; flex-wrap: wrap; gap: 6px; }
-.rb .rbv-arrow { grid-area: arrow; font-size: 12px; color: #7a8a80; }
+
+.rb .rbv-badges { display: flex; flex-wrap: nowrap; gap: 4px; }
 .rb .rbv-badge {
   display: inline-block;
   padding: 3px 9px;
@@ -168,7 +144,6 @@
 .rb .rbv-badge.bad { color: #a4432f; background: #fbe6df; border-color: #ecc3b6; }
 .rb .rbv-badge.muted { color: #7a6a4a; background: #efe7d3; border-color: #dccfb0; }
 
-.rb .rbv-row-body { padding: 0 12px 12px; border-top: 1px dashed #e3d9c4; }
 .rb .rbv-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
 .rb .rbv-mini {
   height: 34px;
@@ -357,16 +332,7 @@
 }
 .rb .rbv-note { margin: 2px 2px 8px; font-size: 11px; line-height: 1.5; }
 
-/* 遊戲清單：一行一款（名稱＋PDF／連結／索引＋箭頭） */
-.rb .rbv-rows { gap: 6px; }
-.rb .rbv-row-head {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: 'name badges arrow';
-  gap: 8px;
-  padding: 8px 10px;
-}
-.rb .rbv-row-name { font-size: 14px; }
-.rb .rbv-badges { flex-wrap: nowrap; gap: 4px; }
+/* 遊戲清單：一行一款，列的外觀統一用 ui-kit.css 的 ui-row */
 .rb .rbv-badge { padding: 2px 7px; font-size: 11px; white-space: nowrap; }
 
 /* 統計一行放得下：字小一點、容量縮短；「顯示 N / M 款」旁的 ⓘ */

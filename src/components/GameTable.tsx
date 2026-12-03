@@ -1539,9 +1539,29 @@ export default function GameTable({
 
   async function startDraft() {
     if (!local.draft || busy) return
-    const draft = local.draft
+    let draft = local.draft
     setBusy(true)
     setStartMsg('')
+    // 只帶「已按加入」的受邀成員；訪客、自己不受影響。沒有邀請紀錄時維持原樣
+    if (draft.bggName) {
+      const inv = await supabase
+        .from('game_room_invites')
+        .select('user_id, accepted_at')
+        .eq('gathering_id', gatheringId)
+        .eq('bgg_name', draft.bggName)
+      if (!inv.error && inv.data && inv.data.length > 0) {
+        const accepted = new Set(
+          inv.data.filter((x) => x.accepted_at !== null).map((x) => x.user_id as string),
+        )
+        const kept = draft.players.filter((p) => !p.userId || p.userId === myId || accepted.has(p.userId))
+        if (kept.length < 2) {
+          setBusy(false)
+          setStartMsg(`已按「加入」的人不足（含你目前 ${kept.length} 位）。請等對方按加入，或在設定的玩家區手動加入訪客。`)
+          return
+        }
+        draft = { ...draft, players: kept }
+      }
+    }
     const r = await api.createFromDraft(draft)
     setBusy(false)
     const newId = r.id

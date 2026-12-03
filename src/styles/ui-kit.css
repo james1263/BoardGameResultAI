@@ -131,6 +131,31 @@
   list-style: none;
   cursor: pointer;
 }
+/* 用 <button> 當列標題時，清掉瀏覽器預設按鈕外觀 */
+.ui-row > .ui-row-head {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+}
+.ui-row > .ui-row-head.is-static {
+  cursor: default;
+}
+.ui-row > .ui-row-head.is-static::after {
+  content: none;
+}
+.ui-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui-row-meta {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.65;
+}
 .ui-row > summary::-webkit-details-marker {
   display: none;
 }
@@ -146,6 +171,33 @@
 }
 .ui-row-body {
   padding: 2px 2px 12px;
+}
+
+/* ---------- 表格：細橫線、表頭淡色，成員清單等一律用這個 ---------- */
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ui-table th,
+.ui-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--ui-line);
+  text-align: left;
+  vertical-align: middle;
+}
+.ui-table th {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.65;
+}
+.ui-table tr > :first-child {
+  width: 44px;
+  text-align: center;
+}
+.ui-table input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
 }
 
 /* ---------- 小膠囊標籤（類型、來源、數量） ---------- */

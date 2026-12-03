@@ -768,7 +768,7 @@ function RulebookOverviewList({
         ) : shown.length === 0 ? (
           <p className="rb-hint">沒有符合的遊戲。</p>
         ) : (
-          <ul className="rbv-rows">
+          <ul className="ui-list">
             {shown.map((r) => {
               const id = r.game.bgg_name
               const open = openIds.includes(id)
@@ -785,14 +785,14 @@ function RulebookOverviewList({
                   ? { cls: 'ok', text: `連結 ✓${r.links > 1 ? ` ${r.links}` : ''}` }
                   : { cls: 'muted', text: '連結 ✕' }
               return (
-                <li key={id} className={`rbv-row ${open ? 'open' : ''}`}>
+                <li key={id} className={`ui-row ${open ? 'is-open' : ''}`}>
                   <button
                     type="button"
-                    className="rbv-row-head"
+                    className="ui-row-head"
                     aria-expanded={open}
                     onClick={() => onToggle(id)}
                   >
-                    <span className="rbv-row-name">
+                    <span className="ui-row-name rbv-row-name">
                       {r.game.name || id}
                       {r.linkTitles.length > 0 && (
                         <small className="rbv-row-links">
@@ -806,12 +806,9 @@ function RulebookOverviewList({
                       <span className={`rbv-badge ${linkBadge.cls}`}>{linkBadge.text}</span>
                       <span className={`rbv-badge ${idxBadge.cls}`}>{idxBadge.text}</span>
                     </span>
-                    <span className="rbv-arrow" aria-hidden="true">
-                      {open ? '▴' : '▾'}
-                    </span>
                   </button>
                   {open && (
-                    <div className="rbv-row-body">
+                    <div className="ui-row-body">
                       <div className="rbv-row-actions">
                         <button type="button" className="rbv-mini" onClick={() => onAddLink(id)}>
                           ＋ 貼這款的連結
@@ -1620,12 +1617,12 @@ export default function RulebookBatchUpload({
                 缺少「{(SCOPE_LABELS as Record<string, string>)[missingFilter]}」PDF 的遊戲，共 {missingRows.length} 款
                 {missingFilter === 'expansion' ? '（只列有擴充資料的遊戲）' : ''}。再點一次上方「缺少」標籤可取消。
               </p>
-              <ul className="rbd-list">
+              <ul className="ui-list">
                 {missingRows.map((g) => (
-                  <li className="rbd-group" key={g.bgg_name}>
-                    <div className="rbd-head">
-                      <span className="rbd-name">{g.name || g.bgg_name}</span>
-                      <span className="rbd-count">已有 {docs.filter((d) => d.bgg_name === g.bgg_name).length} 份</span>
+                  <li className="ui-row" key={g.bgg_name}>
+                    <div className="ui-row-head is-static">
+                      <span className="ui-row-name">{g.name || g.bgg_name}</span>
+                      <span className="ui-row-meta">已有 {docs.filter((d) => d.bgg_name === g.bgg_name).length} 份</span>
                     </div>
                   </li>
                 ))}
@@ -1637,27 +1634,24 @@ export default function RulebookBatchUpload({
             {docs.length === 0 ? `還沒有任何${label}。` : '沒有符合的文件。'}
           </p>
         ) : (
-          <ul className="rbd-list">
+          <ul className="ui-list">
             {groups.map((group) => {
               const open = openGames.includes(group.bggName)
               return (
-                <li className="rbd-group" key={group.bggName}>
+                <li className={`ui-row ${open ? 'is-open' : ''}`} key={group.bggName}>
                   <button
                     type="button"
-                    className="rbd-head"
+                    className="ui-row-head"
                     aria-expanded={open}
                     onClick={() => toggleGame(group.bggName)}
                   >
-                    <span className="rbd-name">
+                    <span className="ui-row-name">
                       {group.trashed ? '🗑 ' : ''}
                       {group.name}
                     </span>
-                    <span className="rbd-count">
+                    <span className="ui-row-meta">
                       {group.docs.length} 份
                       {group.bytes > 0 ? `・${formatMb(group.bytes)}` : ''}
-                    </span>
-                    <span className="rbd-arrow" aria-hidden="true">
-                      {open ? '▴' : '▾'}
                     </span>
                   </button>
                   {isPdf && (
