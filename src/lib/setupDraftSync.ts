@@ -7,7 +7,7 @@ import { cleanDraft, type Draft, type LocalStore } from './gameTable'
 // 本機 localStorage 繼續當快取；資料庫有資料時，打開設定畫面以資料庫為準。
 // 這一步只有管理者讀寫；成員的協助設定介面與鎖定是第 3 步。
 
-type DraftRow = {
+export type DraftRow = {
   gathering_id: string
   bgg_name: string
   title: string
@@ -34,7 +34,7 @@ function sig(d: Draft): string {
   })
 }
 
-function fromRow(r: DraftRow, keep: Draft): Draft | null {
+export function fromRow(r: DraftRow, keep: Draft | null): Draft | null {
   const d = cleanDraft({
     title: r.title,
     bggName: r.bgg_name,
@@ -45,7 +45,7 @@ function fromRow(r: DraftRow, keep: Draft): Draft | null {
     dice: r.dice,
   })
   if (!d) return null
-  return keep.preset === undefined ? d : { ...d, preset: keep.preset }
+  return !keep || keep.preset === undefined ? d : { ...d, preset: keep.preset }
 }
 
 export function useSetupDraftSync(
@@ -167,4 +167,74 @@ export function useSetupDraftSync(
   )
 
   return { discard }
+}
+
+// ───────────── 鎖定狀態與重讀草稿（成員協助設定第 3 步）─────────────
+
+export type SetupTool = 'resource' | 'score' | 'dice'
+// name：持有者顯示名（隱藏暱稱者對非管理者顯示「匿名玩家」）；mine：是不是我；鎖 5 分鐘沒續約就失效
+export type SetupLock = { tool: SetupTool; name: string; mine: boolean; at: string }
+
+export async function fetchSetupLocks(gatheringId: string, bgg: string): Promise<SetupLock[]> {
+  const res = await supabase.rpc('get_game_setup_locks', { p_gathering: gatheringId, p_bgg: bgg })
+  if (res.error || !Array.isArray(res.data)) return []
+  return (res.data as SetupLock[]).filter(
+    (l) => l && (l.tool === 'resource' || l.tool === 'score' || l.tool === 'dice'),
+  )
+}
+
+// 重讀資料庫草稿：開始這桌前用最新版（成員剛改完不會被舊畫面蓋掉）
+export async function fetchRemoteDraft(
+  gatheringId: string,
+  bgg: string,
+): Promise<{ draft: Draft; updatedBy: string | null } | null> {
+  const res = await supabase
+    .from('game_setup_drafts')
+    .select('*')
+    .eq('gathering_id', gatheringId)
+    .eq('bgg_name', bgg)
+    .maybeSingle()
+  if (res.error || !res.data) return null
+  const row = res.data as DraftRow
+  const draft = fromRow(row, null)
+  return draft ? { draft, updatedBy: row.updated_by } : null
+}
+
+// 這款遊戲目前有效的鎖：打開時讀一次、每 20 秒補讀、鎖表有變動就重讀
+export function useSetupLocks(
+  gatheringId: string,
+  bgg: string | null,
+  enabled: boolean,
+): { locks: SetupLock[]; refresh: () => Promise<void> } {
+  const [locks, setLocks] = useState<SetupLock[]>([])
+  const refresh = useCallback(async () => {
+    if (!bgg) {
+      setLocks([])
+      return
+    }
+    setLocks(await fetchSetupLocks(gatheringId, bgg))
+  }, [gatheringId, bgg])
+
+  useEffect(() => {
+    if (!enabled || !bgg) {
+      setLocks([])
+      return
+    }
+    void refresh()
+    const timer = window.setInterval(() => void refresh(), 20000)
+    const channel = supabase
+      .channel(`setup-locks-${gatheringId}-${bgg}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'game_setup_locks', filter: `gathering_id=eq.${gatheringId}` },
+        () => void refresh(),
+      )
+      .subscribe()
+    return () => {
+      window.clearInterval(timer)
+      void supabase.removeChannel(channel)
+    }
+  }, [enabled, bgg, gatheringId, refresh])
+
+  return { locks, refresh }
 }

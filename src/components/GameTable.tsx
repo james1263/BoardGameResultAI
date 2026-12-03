@@ -53,7 +53,8 @@ import {
 } from '../lib/gameTable'
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
 import { INVITES_CHANGED } from '../lib/useGameInvites'
-import { useSetupDraftSync } from '../lib/setupDraftSync'
+import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, type SetupLock } from '../lib/setupDraftSync'
+import SetupHelp, { LockBanner } from './SetupHelp'
 import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
@@ -475,6 +476,8 @@ function Setup({
   message,
   onBack,
   onStart,
+  locks,
+  onUnlock,
 }: {
   draft: Draft
   update: (fn: (d: Draft) => Draft) => void
@@ -487,8 +490,12 @@ function Setup({
   message: string
   onBack: () => void
   onStart: () => void
+  // 成員協助設定中的鎖：被別人鎖住的資源／計分唯讀，管理者可強制解除
+  locks: SetupLock[]
+  onUnlock: (tool: 'resource' | 'score') => void
 }) {
   const [presetMsg, setPresetMsg] = useState('')
+  const lockOf = (tool: 'resource' | 'score') => locks.find((l) => l.tool === tool && !l.mine)
   function savePreset() {
     onSavePreset()
     setPresetMsg('已存成預設，之後每桌都從這組設定開始。')
@@ -717,30 +724,36 @@ function Setup({
       {step === 'resource' && (
         <>
           <NoteBang text="設定這桌有哪些資源與起始數量。開始後只能新增，不能刪除。" />
-          <RowsEditor
-            kind="resource"
-            rows={draft.resRows}
-            onChange={(rows) => update((d) => ({ ...d, resRows: rows }))}
-            locked={new Set()}
-            resNames={[]}
-            gameBgg={draft.bggName}
-            gameName={draft.title}
-          />
+          {lockOf('resource') && <LockBanner name={lockOf('resource')?.name ?? ''} onUnlock={() => onUnlock('resource')} />}
+          <fieldset className="sh-fieldset" disabled={Boolean(lockOf('resource'))}>
+            <RowsEditor
+              kind="resource"
+              rows={draft.resRows}
+              onChange={(rows) => update((d) => ({ ...d, resRows: rows }))}
+              locked={new Set()}
+              resNames={[]}
+              gameBgg={draft.bggName}
+              gameName={draft.title}
+            />
+          </fieldset>
         </>
       )}
 
       {step === 'score' && (
         <>
           <NoteBang text="設定終局計分項目。有設定資源時，項目可以「取自資源」自動換算。" />
-          <RowsEditor
-            kind="score"
-            rows={draft.scoreRows}
-            onChange={(rows) => update((d) => ({ ...d, scoreRows: rows }))}
-            locked={new Set()}
-            resNames={draft.resRows.map((r) => r.name.trim()).filter(Boolean)}
-            gameBgg={draft.bggName}
-            gameName={draft.title}
-          />
+          {lockOf('score') && <LockBanner name={lockOf('score')?.name ?? ''} onUnlock={() => onUnlock('score')} />}
+          <fieldset className="sh-fieldset" disabled={Boolean(lockOf('score'))}>
+            <RowsEditor
+              kind="score"
+              rows={draft.scoreRows}
+              onChange={(rows) => update((d) => ({ ...d, scoreRows: rows }))}
+              locked={new Set()}
+              resNames={draft.resRows.map((r) => r.name.trim()).filter(Boolean)}
+              gameBgg={draft.bggName}
+              gameName={draft.title}
+            />
+          </fieldset>
         </>
       )}
 
@@ -1380,6 +1393,14 @@ export default function GameTable({
   // 成員協助設定第 2 步：選了遊戲的草稿同步到資料庫（目前只有管理者讀寫）
   const { discard: discardRemoteDraft } = useSetupDraftSync(gatheringId, isAdmin, myId, local, setLocal)
   const [view, setView] = useState<View>({ kind: 'list' })
+  const { locks: setupLocks, refresh: refreshLocks } = useSetupLocks(
+    gatheringId,
+    local.draft?.bggName ?? null,
+    isAdmin && view.kind === 'setup',
+  )
+  // 成員：封面預覽裡的「協助設定」（這款有草稿、且我已按加入才出現）
+  const [helpFor, setHelpFor] = useState<CoverGame | null>(null)
+  const [canHelp, setCanHelp] = useState(false)
   const [roster, setRoster] = useState<Member[]>([])
   const [busy, setBusy] = useState(false)
   const [startMsg, setStartMsg] = useState('')
@@ -1409,6 +1430,24 @@ export default function GameTable({
       alive = false
     }
   }, [preview, gatheringId])
+
+  useEffect(() => {
+    setCanHelp(false)
+    if (isAdmin || !preview) return
+    let alive = true
+    void supabase
+      .from('game_setup_drafts')
+      .select('bgg_name')
+      .eq('gathering_id', gatheringId)
+      .eq('bgg_name', preview.b)
+      .maybeSingle()
+      .then((res) => {
+        if (alive && !res.error && res.data) setCanHelp(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [isAdmin, preview, gatheringId])
 
   useEffect(() => {
     if (isAdmin || !myId) return
@@ -1546,6 +1585,20 @@ export default function GameTable({
     let draft = local.draft
     setBusy(true)
     setStartMsg('')
+    if (draft.bggName) {
+      // 還有成員在設定：先等他按完成，或在設定畫面按「解除鎖定」
+      const held = (await fetchSetupLocks(gatheringId, draft.bggName)).filter((l) => !l.mine)
+      if (held.length > 0) {
+        setBusy(false)
+        setStartMsg(`${held.map((l) => l.name).join('、')} 還在設定，請等對方按「完成」，或在設定畫面按「解除鎖定」。`)
+        return
+      }
+      // 用資料庫最新的資源／計分／骰子建桌（成員剛改完，這支手機的畫面可能還是舊的）
+      const remote = await fetchRemoteDraft(gatheringId, draft.bggName)
+      if (remote && remote.updatedBy !== myId) {
+        draft = { ...draft, resRows: remote.draft.resRows, scoreRows: remote.draft.scoreRows, dice: remote.draft.dice }
+      }
+    }
     // 只帶「已按加入」的受邀成員；訪客、自己不受影響。沒有邀請紀錄時維持原樣
     if (draft.bggName) {
       const inv = await supabase
@@ -1633,6 +1686,14 @@ export default function GameTable({
             }
           }}
           onStart={() => void startDraft()}
+          locks={setupLocks}
+          onUnlock={(tool) => {
+            const bgg = local.draft?.bggName
+            if (!bgg) return
+            void supabase
+              .rpc('game_setup_unlock', { p_gathering: gatheringId, p_bgg: bgg, p_tool: tool })
+              .then(() => refreshLocks())
+          }}
           hasPreset={local.preset != null}
           onSavePreset={() =>
             setLocal((cur) => (cur.draft ? { ...cur, preset: presetOf(cur.draft) } : cur))
@@ -1860,11 +1921,34 @@ export default function GameTable({
                 加入這款遊戲
               </button>
             )}
+            {canHelp && (
+              <button type="button" className="gtb-btn" onClick={() => setHelpFor(preview)}>
+                協助設定
+              </button>
+            )}
             <button type="button" className="gtb-link" onClick={() => setPreview(null)}>
               關閉
             </button>
           </div>
         </div>
+      )}
+      {!isAdmin && helpFor && (
+        <SetupHelp
+          gatheringId={gatheringId}
+          game={{ b: helpFor.b, name: helpFor.name }}
+          onClose={() => setHelpFor(null)}
+          renderRows={(kind, rows, onChange, resNames) => (
+            <RowsEditor
+              kind={kind}
+              rows={rows}
+              onChange={onChange}
+              locked={new Set()}
+              resNames={resNames}
+              gameBgg={helpFor.b}
+              gameName={helpFor.name}
+            />
+          )}
+        />
       )}
       {!isAdmin && choose && (
         <div className="gtb-choice" role="dialog" aria-label={choose.name}>
