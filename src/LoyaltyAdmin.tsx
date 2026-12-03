@@ -2,7 +2,7 @@ import { FilterIcon } from './components/ToolIcons'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './lib/supabase'
-import { askConfirm, askInput, showNotice } from './lib/askConfirm'
+import { askConfirm, askInput } from './lib/askConfirm'
 import {
     toDay,
     toRedemption,
@@ -14,7 +14,7 @@ import {
 } from './lib/useLoyalty'
 import PlannedGatheringsAdmin from './components/PlannedGatheringsAdmin'
 import NewGatheringWizard from './components/NewGatheringWizard'
-import QrCodeButton from './components/QrCodeButton'
+import JoinLinkIcons from './components/JoinLinkIcons'
 import WantTip from './components/WantTip'
 import SectionHelp from './components/SectionHelp'
 import SearchToggle from './components/SearchToggle'
@@ -467,6 +467,17 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
         return `已評分 ${r.ratedCount}/${r.gameCount} 款，但尚未得點（可能還沒確認出席）`
     }
 
+    // 表格用的短文字（ratingLabel 的長句留給排序判斷）
+    function ratingShort(r: RatingRow): string {
+        if (r.exempt) return '免評分'
+        if (r.gameCount === 0) return '無指定遊戲'
+        if (r.ratedCount === 0 && !r.dayQualified) return '未評分'
+        if (r.dayQualified) {
+            return r.ratedCount > 0 ? `已評分 ${r.ratedCount}/${r.gameCount} 款` : '已得點（他場評分）'
+        }
+        return `已評分 ${r.ratedCount}/${r.gameCount} 款・未得點`
+    }
+
     function renderRatingStatus(g: Gathering) {
         if (g.gatheredOn > todayLocal()) return null
         const rows = ratingRows[g.id]
@@ -491,26 +502,41 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                 {list.length === 0 ? (
                     <p className="loy-admin-note">這一場沒有一般出席者。</p>
                 ) : (
-                    <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 12px' }}>
-                        {list.map((r) => {
-                            const missing = ratingLabel(r) === '未評分'
-                            return (
-                                <li
-                                    key={r.userId}
-                                    style={{
-                                        padding: '4px 0',
-                                        color: missing ? '#b5483a' : undefined,
-                                        fontWeight: missing ? 700 : undefined,
-                                    }}
-                                >
-                                    {r.nickname}
-                                    {r.contact ? `（${r.contact}）` : ''}
-                                    ：{ratingLabel(r)}
-                                    {r.source === 'admin' ? '・手動加入' : ''}
-                                </li>
-                            )
-                        })}
-                    </ul>
+                    <div style={{ overflowX: 'auto', margin: '0 0 12px' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+                            <thead>
+                                <tr style={{ opacity: 0.7, textAlign: 'left' }}>
+                                    <th style={{ padding: '4px 6px 4px 0', fontWeight: 600 }}>名字</th>
+                                    <th style={{ padding: '4px 6px', fontWeight: 600 }}>已評分</th>
+                                    <th style={{ padding: '4px 0 4px 6px', fontWeight: 600, whiteSpace: 'nowrap' }}>加入方式</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {list.map((r) => {
+                                    const missing = ratingLabel(r) === '未評分'
+                                    return (
+                                        <tr
+                                            key={r.userId}
+                                            style={{
+                                                borderTop: '1px solid rgba(128, 128, 128, 0.25)',
+                                                color: missing ? '#b5483a' : undefined,
+                                                fontWeight: missing ? 700 : undefined,
+                                            }}
+                                        >
+                                            <td style={{ padding: '6px 6px 6px 0' }}>
+                                                {r.nickname}
+                                                {r.contact ? <small style={{ opacity: 0.7 }}>（{r.contact}）</small> : null}
+                                            </td>
+                                            <td style={{ padding: '6px' }}>{ratingShort(r)}</td>
+                                            <td style={{ padding: '6px 0 6px 6px', whiteSpace: 'nowrap' }}>
+                                                {r.source === 'admin' ? '手動加入' : '連結報到'}
+                                            </td>
+                                        </tr>
+                                    )
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
                 )}
             </>
         )
@@ -763,16 +789,6 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
             { token: crypto.randomUUID().replaceAll('-', '') },
             '已重設，請重新複製新的報到連結。',
         )
-    }
-
-    async function copyJoinLink(token: string) {
-        const link = `${window.location.origin}/?join=${token}&openExternalBrowser=1`
-        try {
-            await navigator.clipboard.writeText(link)
-            setMessage(`已複製聚會連結，可以傳給今天來玩的人：${link}`)
-        } catch {
-            await showNotice('請長按下面的網址複製，傳給今天來玩的人：\n\n' + link)
-        }
     }
 
     async function addGame(gatheringId: string, bggName: string) {
@@ -1192,6 +1208,11 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                         {status}
                     </span>
                 </button>
+                {checkins[g.id] && g.gatheredOn >= todayLocal() && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '4px 8px' }}>
+                        <JoinLinkIcons token={checkins[g.id].token} disabled={busy || (gatheringGames[g.id] ?? []).length === 0} />
+                    </div>
+                )}
                 {g.id === selectedId && selected && (
                     <section className="lga-card lga-detail">
                         <div className="lga-detail-head">
@@ -1258,6 +1279,7 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                                                 <span className="lgp-game-name">
                                                     {gameNameMap.get(bggName) ?? bggName}
                                                 </span>
+                                                <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
                                                 <button
                                                     type="button"
                                                     className="loy-mini-btn"
@@ -1281,6 +1303,7 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                                                 >
                                                     移除
                                                 </button>
+                                                </span>
                                             </div>
                                             {renderWanters(bggName, undefined, 'lgp-hint')}
                                         </li>
@@ -1379,18 +1402,6 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                                         ? '● 報到開放中（按一下關閉）'
                                         : '○ 報到已關閉（按一下開放）'}
                                 </button>
-                                <button
-                                    type="button"
-                                    className="lga-outline"
-                                    disabled={busy || selectedGames.length === 0}
-                                    onClick={() => copyJoinLink(selectedCheckin.token)}
-                                >
-                                    🔗 複製聚會連結
-                                </button>
-                                <QrCodeButton
-                                    link={`${window.location.origin}/?join=${selectedCheckin.token}&openExternalBrowser=1`}
-                                    disabled={busy || selectedGames.length === 0}
-                                />
                                 <button
                                     type="button"
                                     className="lga-danger"

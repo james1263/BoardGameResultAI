@@ -859,6 +859,8 @@ export default function MyList({
                                 boardGames={boardGames}
                                 ratings={ratings}
                                 isAdmin={isAdmin}
+                                autoOpenId={openRoomId}
+                                onAutoOpened={onRoomOpened}
                                 inlineWhenJoined
                                 onJoinedChange={setJoinedToday}
                             />

@@ -9,9 +9,12 @@ import '../styles/qr-code-dialog.css'
 export default function QrCodeButton({
   link,
   disabled,
+  iconOnly = false,
 }: {
   link: string
   disabled?: boolean
+  // 只顯示 QR 圖示（聚會管理列、今日聚會視窗用）
+  iconOnly?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [dataUrl, setDataUrl] = useState('')
@@ -53,14 +56,31 @@ export default function QrCodeButton({
 
   return (
     <>
-      <button
-        type="button"
-        className="lga-outline"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        ▦ 顯示 QR Code
-      </button>
+      {iconOnly ? (
+        <button
+          type="button"
+          className="ui-iconbtn"
+          aria-label="顯示 QR Code"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" />
+            <rect x="14" y="3" width="7" height="7" />
+            <rect x="3" y="14" width="7" height="7" />
+            <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" />
+          </svg>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="lga-outline"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        >
+          ▦ 顯示 QR Code
+        </button>
+      )}
       {open &&
         createPortal(
           <div className="qrd-backdrop" onClick={() => setOpen(false)}>

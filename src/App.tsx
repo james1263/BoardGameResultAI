@@ -345,14 +345,15 @@ function Library({
     login: checkinLogin,
   } = useCheckinLink()
 
-  function handleCheckedIn(date: string | null) {
+  // 報到完成：直接打開聚會視窗（導覽列「聚會」）並自動開這一場的房間，不再先評分、不再去集點卡
+  function handleCheckedIn(gatheringId: string | null) {
     clearCheckin()
-    if (!date) return
-    setInviteFocus(date)
+    setInviteFocus(null)
     setInviteKey((count) => count + 1)
-    setMyListMode('list')
-    setJumpCard(true)
-    setActivePage('mylist')
+    setJumpCard(false)
+    setJumpRoomId(gatheringId)
+    setMyListMode('loyalty')
+    setActivePage('loyalty')
   }
   const hadCheckinRef = useRef(false)
   useEffect(() => {
@@ -1250,8 +1251,6 @@ function Library({
       {checkinToken && checkinLoggedIn && (
         <CheckInDialog
           token={checkinToken}
-          boardGames={boardGames}
-          ratings={ratings}
           onDone={handleCheckedIn}
           onClose={clearCheckin}
         />

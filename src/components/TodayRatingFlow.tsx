@@ -33,12 +33,14 @@ type Props = {
   onFinish: () => void
   // 報到前先查好的集點狀態（報到當下可能就已經拿到點或券）
   beforeSnap?: Promise<LoyaltySnap | null>
+  // 一開始就勾選的遊戲（例如已被加進遊戲房間的）；沒給就一款都不勾
+  initialPicked?: string[]
 }
 
 // 今日遊玩任務：①勾選今天玩了哪些 → ②逐款評分（七項必填）→ ③完成、領集點
-export default function TodayRatingFlow({ games, boardGames, ratings, finishLabel, onFinish, beforeSnap }: Props) {
+export default function TodayRatingFlow({ games, boardGames, ratings, finishLabel, onFinish, beforeSnap, initialPicked }: Props) {
   const [phase, setPhase] = useState<'pick' | 'rate' | 'finish'>('pick')
-  const [picked, setPicked] = useState<string[]>([])
+  const [picked, setPicked] = useState<string[]>(() => (initialPicked ?? []).filter((name) => games.includes(name)))
   const [step, setStep] = useState(0)
   const [maxStep, setMaxStep] = useState(0)
   const [rewardLines, setRewardLines] = useState<string[]>([])
@@ -333,11 +335,15 @@ export function TodayRatingModal({
   ratings,
   onClose,
   onFinished,
+  finishLabel = '回到集點卡',
+  initialPicked,
 }: {
   games: string[]
   boardGames: BoardGame[]
   ratings: RatingsApi
   onClose: () => void
+  finishLabel?: string
+  initialPicked?: string[]
   // 按完「回到集點卡」：有給就用它（例如從俱樂部首頁開的，要真的切到集點卡）；沒給就只是關閉
   onFinished?: () => void
 }) {
@@ -356,7 +362,8 @@ export function TodayRatingModal({
             games={games}
             boardGames={boardGames}
             ratings={ratings}
-            finishLabel="回到集點卡"
+            finishLabel={finishLabel}
+            initialPicked={initialPicked}
             onFinish={onFinished ?? onClose}
           />
         </div>

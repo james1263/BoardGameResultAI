@@ -1,31 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { BoardGame } from '../data/boardGames.generated'
 import { supabase } from '../lib/supabase'
 import { PROFILE_SAVED_EVENT } from '../lib/googleLogin'
 import { useSession } from '../lib/useSession'
 import { VIP_CHANGED_EVENT } from '../lib/useVip'
-import type { RatingsApi } from '../lib/useGameRatings'
 import { useBackClose } from '../lib/useBackClose'
 import { useIsAdmin } from '../lib/useIsAdmin'
-import TodayRatingFlow from './TodayRatingFlow'
 import VipUpgradeDialog from './VipUpgradeDialog'
 import RewardDialog from './RewardDialog'
-import {
-  fetchLoyaltySnap,
-  isRewardOff,
-  markRewardSeen,
-  wasRewardSeen,
-  type LoyaltySnap,
-  type RewardKind,
-} from '../lib/rewardNotice'
+import { isRewardOff, markRewardSeen, wasRewardSeen, type RewardKind } from '../lib/rewardNotice'
 
 type JoinRow = {
   result_status: string
   result_date: string | null
   result_gathering_id: string | null
 }
-type DayInfo = { exempt: boolean; games: string[]; error: string }
 
 const MESSAGES: Record<string, string> = {
   joined: '報到成功！你已經列入今天的出席名單，也成為 VIP 朋友了。',
@@ -33,7 +22,7 @@ const MESSAGES: Record<string, string> = {
   closed: '這場聚會目前沒有開放報到，請找管理者。',
   not_started: '這場聚會還沒開始，聚會當天才能報到。',
   ended:
-    '這個連結已過期，只在聚會當天有效。如果你已經報到過，請直接按底部的「集點卡」。',
+    '這個連結已過期，只在聚會當天有效。如果你已經報到過，請直接按底部的「聚會」。',
   full: '這場聚會已經額滿，請找管理者幫你加入。',
   no_profile: '請先設定暱稱（右上角的暱稱選單），填完會自動報到。',
   no_contact:
@@ -47,15 +36,12 @@ const SUCCESS = new Set(['joined', 'already'])
 
 export default function CheckInDialog({
   token,
-  boardGames,
-  ratings,
   onDone,
   onClose,
 }: {
   token: string
-  boardGames: BoardGame[]
-  ratings: RatingsApi
-  onDone: (date: string | null) => void
+  // 報到完成後帶回這一場聚會的 id，由 App 直接打開聚會視窗
+  onDone: (gatheringId: string | null) => void
   onClose: () => void
 }) {
   // 手機返回鍵／右滑：關閉報到視窗（疊在上面的遊戲評分視窗會先關）
@@ -70,8 +56,6 @@ export default function CheckInDialog({
   // 這次報到的是哪一場聚會（同一天可能有好幾場，一律以聚會 id 為準）
   const [gatheringId, setGatheringId] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [info, setInfo] = useState<DayInfo | null>(null)
-  const [wasNeeded, setWasNeeded] = useState<boolean | null>(null)
   // 報到前不是 VIP、報到後變成 VIP：跳出「已升級 VIP」視窗（本來就是 VIP 的人不跳）
   const isAdmin = useIsAdmin()
   const isAdminRef = useRef(isAdmin)
@@ -81,9 +65,6 @@ export default function CheckInDialog({
   // 報到當下系統自動用了免費券：跳「已使用免費券」視窗
   const [reward, setReward] = useState<RewardKind | null>(null)
   const [rewardChecked, setRewardChecked] = useState(false)
-  const snapRef = useRef<Promise<LoyaltySnap | null> | null>(null)
-  // 評分流程已走完（按完「前往集點卡」前先擋住『已使用免費券』視窗）
-  const [finishing, setFinishing] = useState(false)
   const statusRef = useRef<string | null>(null)
   const startedRef = useRef(false)
   const onDoneRef = useRef(onDone)
@@ -96,9 +77,6 @@ export default function CheckInDialog({
     if (wasVipRef.current === null) {
       const pre = await supabase.rpc('is_vip')
       wasVipRef.current = pre.error ? true : pre.data === true
-      // 報到前的集點狀態：報到當下就可能拿到點／券，之後才抓就比對不出來
-      snapRef.current = fetchLoyaltySnap()
-      await snapRef.current
     }
     const { data, error: rpcError } = await supabase.rpc('join_gathering', {
       p_token: token,
@@ -157,54 +135,12 @@ export default function CheckInDialog({
     }
   }, [status])
 
-  // 報到成功後，讀取「這一場」聚會的指定遊戲、我是否免評分（以聚會 id 為準，不合併同一天的其他場）
   useEffect(() => {
-    if (!succeeded || !userId) return
-    let cancelled = false
-
-    async function loadGathering(gid: string | null, uid: string) {
-      if (!gid) {
-        if (!cancelled) {
-          setInfo({ exempt: false, games: [], error: '沒有收到聚會場次，無法帶你評分。' })
-        }
-        return
-      }
-      const a = await supabase
-        .from('gathering_attendees')
-        .select('exempt')
-        .eq('gathering_id', gid)
-        .eq('user_id', uid)
-        .limit(1)
-      const mine = (a.data ?? []) as { exempt: boolean }[]
-
-      const gg =
-        mine.length > 0
-          ? await supabase
-            .from('gathering_games')
-            .select('bgg_name')
-            .eq('gathering_id', gid)
-            .is('removed_at', null)
-          : { data: [], error: null }
-
-      if (cancelled) return
-      const games = Array.from(
-        new Set(((gg.data ?? []) as { bgg_name: string }[]).map((row) => row.bgg_name)),
-      )
-      setInfo({
-        exempt: mine.some((row) => row.exempt),
-        games,
-        error: a.error?.message ?? gg.error?.message ?? '',
-      })
+    if (!succeeded) return
+    if (!date || !userId) {
+      setRewardChecked(true)
+      return
     }
-
-    void loadGathering(gatheringId, userId)
-    return () => {
-      cancelled = true
-    }
-  }, [succeeded, gatheringId, userId])
-
-  useEffect(() => {
-    if (!succeeded || !date || !userId) return
     const uid = userId
     const day = date
     let cancelled = false
@@ -232,30 +168,12 @@ export default function CheckInDialog({
     }
   }, [succeeded, date, userId])
 
-  const ratingsReady = ratings.status === 'ready'
-
-  const resolved = info !== null && ratingsReady
-  const needRating =
-    info !== null &&
-    !info.error &&
-    !info.exempt &&
-    info.games.length > 0 &&
-    !(userId && gatheringId && wasRewardSeen(userId, `flowdone|${gatheringId}`))
-
-  // 第一次算出結果時記住「一開始需不需要評分」
+  // 報到成功後：「已升級 VIP」「已使用免費券」兩個通知看完（或沒有）就直接打開聚會視窗，評分改由聚會視窗下方的鈕進行
   useEffect(() => {
-    if (resolved && wasNeeded === null) setWasNeeded(needRating)
-  }, [resolved, wasNeeded, needRating])
-
-  const showRate = resolved && (wasNeeded ?? needRating)
-
-  // 一開始就不用評分（免評分、以前評過、沒有指定遊戲）：稍等一下直接到集點卡
-  useEffect(() => {
-    // 「已升級 VIP」視窗還開著時先不跳走
-    if (!resolved || wasNeeded !== false || showUpgrade || !rewardChecked || reward) return
-    const timer = window.setTimeout(() => onDoneRef.current(date), 1200)
+    if (!succeeded || showUpgrade || !rewardChecked || reward) return
+    const timer = window.setTimeout(() => onDoneRef.current(gatheringId), 1200)
     return () => window.clearTimeout(timer)
-  }, [resolved, wasNeeded, date, showUpgrade, rewardChecked, reward])
+  }, [succeeded, gatheringId, showUpgrade, rewardChecked, reward])
 
   return createPortal(
     <div className="modal-backdrop checkin-backdrop">
@@ -278,26 +196,7 @@ export default function CheckInDialog({
 
         {error && <p className="pd-error">{error}</p>}
 
-        {succeeded && !resolved && <p className="pd-text">正在準備評分…</p>}
-
-        {succeeded && resolved && !showRate && (
-          <p className="pd-text">正在帶你到集點卡…</p>
-        )}
-
-        {succeeded && showRate && info && (
-          <TodayRatingFlow
-            games={info.games}
-            boardGames={boardGames}
-            ratings={ratings}
-            finishLabel="前往集點卡"
-            beforeSnap={snapRef.current ?? undefined}
-            onFinish={() => {
-              if (userId && gatheringId) markRewardSeen(userId, `flowdone|${gatheringId}`)
-              if (reward) setFinishing(true)
-              else onDone(date)
-            }}
-          />
-        )}
+        {succeeded && <p className="pd-text">正在帶你到聚會視窗…</p>}
 
         {!succeeded &&
           (canRetry ? (
@@ -325,19 +224,12 @@ export default function CheckInDialog({
       {showUpgrade && (
         <VipUpgradeDialog
           mode="granted"
-          actionLabel={showRate ? '開始評分' : '我知道了'}
+          actionLabel="我知道了"
           onClose={() => setShowUpgrade(false)}
         />
       )}
-      {reward && userId && (!showRate || finishing) && (
-        <RewardDialog
-          kind={reward}
-          userId={userId}
-          onClose={() => {
-            setReward(null)
-            if (finishing) onDone(date)
-          }}
-        />
+      {reward && userId && (
+        <RewardDialog kind={reward} userId={userId} onClose={() => setReward(null)} />
       )}
     </div>,
     document.body,

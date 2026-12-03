@@ -8,10 +8,9 @@ import { ATTENDANCE_CONFIRMED_EVENT } from '../lib/useTodayTask'
 import type { RatingsApi } from '../lib/useGameRatings'
 import { useBackClose } from '../lib/useBackClose'
 import { TodayRatingModal } from './TodayRatingFlow'
-import RoomTimer from './RoomTimer'
 import GameTable from './GameTable'
+import JoinLinkIcons from './JoinLinkIcons'
 import '../styles/today-room.css'
-import '../styles/rate-pick.css'
 
 // 今日聚會：我的俱樂部最上面的卡片＋房間視窗（第一版）
 // 一律以聚會 id 為準（同一天可能有好幾場）；資料來自 get_my_gatherings（管理者看全部、玩家只看自己出席的）
@@ -28,58 +27,6 @@ type RoomGame = { b: string; n: string | null }
 type Detail = { attendees: Person[]; games: RoomGame[] }
 
 const noopActive = () => {}
-
-// 評分前先勾選今天有玩的遊戲：有被加進遊戲房間的自動勾選，沒開房間的讓使用者自己勾
-function RatePick({
-  games,
-  mine,
-  onClose,
-  onConfirm,
-}: {
-  games: Array<{ b: string; name: string }>
-  mine: string[]
-  onClose: () => void
-  onConfirm: (picked: string[]) => void
-}) {
-  useBackClose(onClose)
-  const [sel, setSel] = useState<string[]>(() => mine.filter((b) => games.some((g) => g.b === b)))
-  return createPortal(
-    <div className="rp-backdrop" onClick={onClose}>
-      <div className="rp-sheet" role="dialog" aria-modal="true" aria-label="勾選今天玩的遊戲" onClick={(event) => event.stopPropagation()}>
-        <div className="rp-head">
-          <p className="rp-title">今天玩了哪些遊戲？</p>
-          <button type="button" className="rp-x" aria-label="關閉" onClick={onClose}>
-            ✕
-          </button>
-        </div>
-        <p className="rp-hint">有進遊戲房間的已自動勾選；沒開房間的請自己勾。</p>
-        <ul className="rp-list">
-          {games.map((g) => {
-            const on = sel.includes(g.b)
-            return (
-              <li key={g.b}>
-                <button
-                  type="button"
-                  className={on ? 'on' : ''}
-                  aria-pressed={on}
-                  onClick={() => setSel((cur) => (cur.includes(g.b) ? cur.filter((b) => b !== g.b) : [...cur, g.b]))}
-                >
-                  <span className="rp-ck" aria-hidden="true">{on ? '✓' : ''}</span>
-                  <span className="rp-name">{g.name}</span>
-                  {mine.includes(g.b) && <small>已加入房間</small>}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <button type="button" className="rp-go" disabled={sel.length === 0} onClick={() => onConfirm(games.map((g) => g.b).filter((b) => sel.includes(b)))}>
-          開始評分（{sel.length}）
-        </button>
-      </div>
-    </div>,
-    document.body,
-  )
-}
 
 function rowLabel(row: TodayRow, index: number, total: number): string {
   const title = (row.title ?? '').trim()
@@ -110,6 +57,23 @@ function RoomDialog({
 }) {
   useBackClose(onClose)
   const [tableOpen, setTableOpen] = useState(false)
+  // 管理者：這一場的報到連結（有建立才有），右上角顯示複製連結與 QR Code 圖示
+  const [joinToken, setJoinToken] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isAdmin) return
+    let cancelled = false
+    void supabase
+      .from('gathering_checkins')
+      .select('token')
+      .eq('gathering_id', gatheringId)
+      .maybeSingle()
+      .then((res) => {
+        if (!cancelled) setJoinToken(res.error ? null : ((res.data as { token: string } | null)?.token ?? null))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isAdmin, gatheringId])
   const people = detail?.attendees ?? []
   const games = detail?.games ?? []
 
@@ -123,13 +87,18 @@ function RoomDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="tr-sheet-head">
-          <div>
-            <p className="tr-kicker">今日聚會</p>
-            <p className="tr-sheet-title">{label}</p>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
+            {isAdmin && joinToken && <JoinLinkIcons token={joinToken} disabled={games.length === 0} />}
+            <div>
+              <p className="tr-kicker">今日聚會</p>
+              <p className="tr-sheet-title">{label}</p>
+            </div>
           </div>
-          <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
-            ✕
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
+              ✕
+            </button>
+          </div>
         </div>
 
         {!detail ? (
@@ -152,18 +121,6 @@ function RoomDialog({
 
             {!tableOpen && (
               <>
-            <RoomTimer gatheringId={gatheringId} isAdmin={isAdmin} />
-
-            <p className="tr-section">出席（{people.length}）</p>
-            <ul className="tr-chips">
-              {people.map((person, index) => (
-                <li key={index} className={person.me ? 'me' : ''}>
-                  {person.n}
-                  {isAdmin && person.c && person.c !== person.n ? <small>{person.c}</small> : null}
-                </li>
-              ))}
-            </ul>
-
             {!isAdmin && games.length > 0 && (
               <button
                 type="button"
@@ -208,9 +165,8 @@ export default function TodayGatherings({
   const [rows, setRows] = useState<TodayRow[]>([])
   const [details, setDetails] = useState<Record<string, Detail | null>>({})
   const [roomId, setRoomId] = useState<string | null>(null)
-  const [rateGames, setRateGames] = useState<string[] | null>(null)
+  const [rate, setRate] = useState<{ games: string[]; initial: string[] } | null>(null)
   const [mineMap, setMineMap] = useState<Record<string, string[]>>({})
-  const [pickId, setPickId] = useState<string | null>(null)
   const timerRef = useRef<number | null>(null)
   const [joinedIds, setJoinedIds] = useState<Set<string>>(() => new Set())
   const channelKey = useRef(Math.random().toString(36).slice(2))
@@ -351,18 +307,19 @@ export default function TodayGatherings({
   const setMine = useCallback((id: string, list: string[]) => {
     setMineMap((cur) => (cur[id]?.join('|') === list.join('|') || (!cur[id] && list.length === 0) ? cur : { ...cur, [id]: list }))
   }, [])
-  // 選完遊戲後接力開評分：先關選單，稍等再開評分視窗
-  function confirmPick(picked: string[]) {
-    setPickId(null)
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => startRate(picked), 350)
-  }
-
   // 兩個視窗接力：先關房間視窗，稍等一下再開評分視窗，避免同時改瀏覽紀錄
-  function startRate(games: string[]) {
+  // initial＝評分視窗一開始就勾選的遊戲（封面二選一「去評分」是那一款；「評分今天玩的遊戲」是已進遊戲房間的）
+  function openRate(games: string[], initial: string[]) {
     setRoomId(null)
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => setRateGames(games), 350)
+    timerRef.current = window.setTimeout(() => setRate({ games, initial }), 350)
+  }
+  function startRate(games: string[]) {
+    openRate(games, games)
+  }
+  function pickRate(id: string) {
+    const list = (details[id]?.games ?? []).map((game) => game.b)
+    openRate(list, mineMap[id] ?? [])
   }
 
   return (
@@ -418,7 +375,7 @@ export default function TodayGatherings({
               onMineGames={(list) => setMine(row.id, list)}
             />
             {detail.games.length > 0 && (
-              <button type="button" className="tr-primary" onClick={() => setPickId(row.id)}>
+              <button type="button" className="tr-primary" onClick={() => pickRate(row.id)}>
                 評分今天玩的遊戲
               </button>
             )}
@@ -435,27 +392,17 @@ export default function TodayGatherings({
           onClose={() => setRoomId(null)}
           onRate={startRate}
           onMine={(list) => setMine(room.id, list)}
-          onPickRate={() => setPickId(room.id)}
+          onPickRate={() => pickRate(room.id)}
         />
       )}
-      {pickId && details[pickId] && (
-        <RatePick
-          games={(details[pickId]?.games ?? []).map((game) => ({
-            b: game.b,
-            name: gameByName.get(game.b)?.name ?? game.n ?? game.b,
-          }))}
-          mine={mineMap[pickId] ?? []}
-          onClose={() => setPickId(null)}
-          onConfirm={confirmPick}
-        />
-      )}
-      {rateGames && (
+      {rate && (
         <TodayRatingModal
-          games={rateGames}
+          games={rate.games}
+          initialPicked={rate.initial}
           boardGames={boardGames}
           ratings={ratings}
           onClose={() => {
-            setRateGames(null)
+            setRate(null)
             void load()
           }}
         />

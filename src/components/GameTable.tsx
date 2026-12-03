@@ -644,72 +644,69 @@ function Setup({
             </div>
           )}
 
-          <p className="gtb-sub">
-            {(hasConfig(draft) || hasPreset) && (
-              <div className="gtb-preset">
-                {hasConfig(draft) && (
-                  <button type="button" className="gtb-link" onClick={savePreset}>
-                    把這次設定存成預設
-                  </button>
-                )}
-                {hasPreset && (
-                  <button type="button" className="gtb-link" onClick={clearPreset}>
-                    清除預設
-                  </button>
-                )}
-                {presetMsg && <span>{presetMsg}</span>}
-              </div>
-            )}
-            玩家（{draft.players.length}／{MAX_PLAYERS}）：從聚會成員帶入的玩家會綁定帳號，本人就能自己改自己的數字
-          </p>
-          <ul className="gtb-list">
-            {draft.players.map((p) => (
-              <li key={p.id} className="gtb-line">
-                <input
-                  className="gtb-in gtb-grow"
-                  value={p.name}
-                  maxLength={12}
-                  onChange={(e) => update((d) => ({ ...d, players: d.players.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)) }))}
-                />
-                {p.userId && (
-                  <span className="gtb-bound" title="已綁定帳號" aria-label="已綁定帳號">
-                    🔗
-                  </span>
-                )}
-                <button type="button" className="gtb-sq" aria-label="移除玩家" onClick={() => update((d) => ({ ...d, players: d.players.filter((x) => x.id !== p.id) }))}>
-                  ✕
+          {(hasConfig(draft) || hasPreset) && (
+            <div className="gtb-preset">
+              {hasConfig(draft) && (
+                <button type="button" className="gtb-link" onClick={savePreset}>
+                  把這次設定存成預設
                 </button>
-              </li>
-            ))}
-          </ul>
-          <div className="gtb-btnrow">
-            <button type="button" className="gtb-btn" onClick={importAll}>
-              一鍵帶入聚會成員
-            </button>
-          </div>
-          {free.length > 0 && (
-            <div className="gtb-chips">
-              {free.map((m) => (
-                <button key={m.userId ?? m.name} type="button" onClick={() => addPlayer(m.name, m.userId)}>
-                  ＋ {m.name}
-                  {leftNames.includes(m.name) ? '（已離場）' : ''}
+              )}
+              {hasPreset && (
+                <button type="button" className="gtb-link" onClick={clearPreset}>
+                  清除預設
                 </button>
-              ))}
+              )}
+              {presetMsg && <span>{presetMsg}</span>}
             </div>
           )}
-          <div className="gtb-line">
-            <input className="gtb-in gtb-grow" value={guest} maxLength={12} placeholder="手動加入訪客或家族名（不綁帳號）" onChange={(e) => setGuest(e.target.value)} />
-            <button
-              type="button"
-              className="gtb-btn"
-              onClick={() => {
-                addPlayer(guest, null)
-                setGuest('')
-              }}
-            >
-              加入
-            </button>
-          </div>
+          <details className="gtb-fold">
+            <summary className="gtb-sub" style={{ cursor: 'pointer' }}>
+              玩家（{draft.players.length}／{MAX_PLAYERS}）：聚會成員預設全部在內，不參加的按 ✕ 移除
+            </summary>
+            <ul className="gtb-list">
+              {draft.players.map((p) => (
+                <li key={p.id} className="gtb-line">
+                  <input
+                    className="gtb-in gtb-grow"
+                    value={p.name}
+                    maxLength={12}
+                    onChange={(e) => update((d) => ({ ...d, players: d.players.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)) }))}
+                  />
+                  {p.userId && (
+                    <span className="gtb-bound" title="已綁定帳號" aria-label="已綁定帳號">
+                      🔗
+                    </span>
+                  )}
+                  <button type="button" className="gtb-sq" aria-label="移除玩家" onClick={() => update((d) => ({ ...d, players: d.players.filter((x) => x.id !== p.id) }))}>
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {free.length > 0 && (
+              <div className="gtb-chips">
+                {free.map((m) => (
+                  <button key={m.userId ?? m.name} type="button" onClick={() => addPlayer(m.name, m.userId)}>
+                    ＋ {m.name}
+                    {leftNames.includes(m.name) ? '（已離場）' : ''}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="gtb-line">
+              <input className="gtb-in gtb-grow" value={guest} maxLength={12} placeholder="手動加入訪客或家族名（不綁帳號）" onChange={(e) => setGuest(e.target.value)} />
+              <button
+                type="button"
+                className="gtb-btn"
+                onClick={() => {
+                  addPlayer(guest, null)
+                  setGuest('')
+                }}
+              >
+                加入
+              </button>
+            </div>
+          </details>
         </>
       )}
 
@@ -770,7 +767,6 @@ function Play({
   box,
   onBox,
   members,
-  onLeft,
   onBack,
   intent,
 }: {
@@ -990,11 +986,6 @@ function Play({
                       {mine && <span className="gtb-me">你</span>}
                       {p.left && <small>已離場</small>}
                     </button>
-                    {isAdmin && (
-                      <button type="button" className="gtb-link" onClick={() => onLeft(p.name, !p.left)}>
-                        {p.left ? '取消離場' : '離場'}
-                      </button>
-                    )}
                   </div>
                   {resOn && !open && (
                     <p className="gtb-sumline">
@@ -1817,22 +1808,6 @@ export default function GameTable({
         </ul>
       )}
         </>
-      )}
-      {isAdmin && members.length > 0 && (
-        <details className="gtb-leave">
-          <summary>出席者離場（離場的人不會被一鍵帶入新桌；只記在這支手機）</summary>
-          <div className="gtb-chips">
-            {members.map((m) => {
-              const left = local.left.includes(m.name)
-              return (
-                <button key={m.userId ?? m.name} type="button" className={left ? 'on' : ''} onClick={() => setLeft(m.name, !left)}>
-                  {m.name}
-                  {left ? '・已離場' : ''}
-                </button>
-              )
-            })}
-          </div>
-        </details>
       )}
     </div>
   )
