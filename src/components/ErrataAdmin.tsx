@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { askConfirm, askInput } from '../lib/askConfirm'
 import {
   deleteErrata,
@@ -21,13 +22,25 @@ import ErrataBody from './ErrataBody'
 import SearchToggle from './SearchToggle'
 import '../styles/errata.css'
 
+// 標題列用的＋（兩條線等長才會置中）
+function PlusSvg() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
 // 管理中心「規則書」分頁 →「＋ 玩錯紀錄」：直接打字，或讀入 .txt 後修改再儲存
 export default function ErrataAdmin({
   renderPicker,
   onChanged,
+  toolSlot,
 }: {
   renderPicker: (value: string, onChange: (bggName: string) => void) => ReactNode
   onChanged?: () => void
+  // 管理中心標題列上的位置：有傳（就算還是 null）＝「＋」與搜尋放進標題列；沒傳＝照舊放在清單上方
+  toolSlot?: HTMLElement | null
 }) {
   const [bggName, setBggName] = useState('')
   const api = useGameErrata(bggName, bggName !== '')
@@ -240,6 +253,24 @@ export default function ErrataAdmin({
     grouped.set(key, [...(grouped.get(key) ?? []), row])
   }
 
+  const headTools = (
+    <>
+      <button
+        type="button"
+        className={toolSlot === undefined ? 'rbv-add' : 'ui-iconbtn'}
+        aria-label="新增玩錯紀錄"
+        onClick={() => setFormOpen(true)}
+      >
+        {toolSlot === undefined ? '＋' : <PlusSvg />}
+      </button>
+      <SearchToggle
+        value={q}
+        onChange={setQ}
+        placeholder="搜尋遊戲、標題或內容"
+      />
+    </>
+  )
+
   return (
     <>
       <details
@@ -283,21 +314,11 @@ export default function ErrataAdmin({
       </ul>
       </details>
 
-      <div className="rbv-searchrow ui-stog-host">
-        <button
-          type="button"
-          className="rbv-add"
-          aria-label="新增玩錯紀錄"
-          onClick={() => setFormOpen(true)}
-        >
-          ＋
-        </button>
-        <SearchToggle
-          value={q}
-          onChange={setQ}
-          placeholder="搜尋遊戲、標題或內容"
-        />
-      </div>
+      {toolSlot === undefined ? (
+        <div className="rbv-searchrow ui-stog-host">{headTools}</div>
+      ) : toolSlot ? (
+        createPortal(headTools, toolSlot)
+      ) : null}
 
       {formOpen && (
         <UploadModal title="新增玩錯紀錄" locked={busy} onClose={() => setFormOpen(false)}>

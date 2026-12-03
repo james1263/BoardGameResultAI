@@ -1,5 +1,6 @@
 import { FilterIcon } from './components/ToolIcons'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from './lib/supabase'
 import { askConfirm, askInput, showNotice } from './lib/askConfirm'
 import {
@@ -114,7 +115,8 @@ function gatheringName(g: Gathering): string {
     return g.title ? `${formatDay(g.gatheredOn)} ${g.title}` : formatDay(g.gatheredOn)
 }
 
-export default function LoyaltyAdmin() {
+// toolSlot：管理中心標題列上的位置。有傳（就算還是 null）＝「集點狀況」的搜尋與篩選圖示放進標題列；沒傳＝照舊放在清單上方
+export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | null } = {}) {
     const [tab, setTab] = useState<AdminTab>('setup')
     const [, setLoading] = useState(false)
     const [busy, setBusy] = useState(false)
@@ -1510,8 +1512,29 @@ export default function LoyaltyAdmin() {
         )
     }
 
+    // 集點狀況的工具：由右到左＝搜尋（最右）、篩選
+    const statusTools = (
+        <>
+            <button
+                type="button"
+                className={`ui-iconbtn${onlyWithPoints ? ' is-on has-dot' : ''}`}
+                aria-label="只顯示有點數或有券的人"
+                aria-pressed={onlyWithPoints}
+                onClick={() => setOnlyWithPoints((value) => !value)}
+            >
+                <FilterIcon />
+            </button>
+            <SearchToggle
+                value={statusSearch}
+                onChange={setStatusSearch}
+                placeholder="搜尋暱稱或 LINE／FB 名字"
+            />
+        </>
+    )
+
     return (
         <div className="loy-admin lga-embedded">
+            {tab === 'status' && toolSlot ? createPortal(statusTools, toolSlot) : null}
             {message && <p className="loy-admin-message">{message}</p>}
 
             <div className="loy-tabs" role="tablist">
@@ -1662,22 +1685,7 @@ export default function LoyaltyAdmin() {
                         <p>還沒有任何人被列入聚會名單。</p>
                     ) : (
                         <>
-                            <div className="lgs-tools ui-toolrow ui-stog-host">
-                                <SearchToggle
-                                    value={statusSearch}
-                                    onChange={setStatusSearch}
-                                    placeholder="搜尋暱稱或 LINE／FB 名字"
-                                />
-                                <button
-                                    type="button"
-                                    className={`ui-iconbtn${onlyWithPoints ? ' is-on has-dot' : ''}`}
-                                    aria-label="只顯示有點數或有券的人"
-                                    aria-pressed={onlyWithPoints}
-                                    onClick={() => setOnlyWithPoints((value) => !value)}
-                                >
-                                    <FilterIcon />
-                                </button>
-                            </div>
+                            {toolSlot === undefined && (<div className="lgs-tools ui-toolrow ui-stog-host">{statusTools}</div>)}
                             {rankedOverview.length === 0 ? (
                                 <p className="loy-admin-note">找不到符合的玩家。</p>
                             ) : (

@@ -1977,7 +1977,7 @@ export default function RulebookBatchUpload({
       {mode === 'errata' && (
         <>
           <TermSuggestionsAdmin />
-          <ErrataAdmin onChanged={() => void loadUsage()}
+          <ErrataAdmin toolSlot={toolSlot} onChanged={() => void loadUsage()}
             renderPicker={(value, onChange) => (
               <GamePicker games={activeGames} value={value} onChange={onChange} />
             )}
@@ -1999,6 +1999,7 @@ export default function RulebookBatchUpload({
 
       {mode === 'glossary' && (
         <GlossaryAdmin
+          toolSlot={toolSlot}
           games={activeGames}
           openSignal={glossOpenTick}
           renderPicker={(value, onChange) => (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { askConfirm } from '../lib/askConfirm'
 import UploadModal from './UploadModal'
@@ -14,6 +15,15 @@ type Entry = {
   confirmed: boolean
 }
 
+// 標題列用的＋（兩條線等長才會置中）
+function PlusSvg() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
 // 管理中心「上傳檔案」→「詞庫」分頁：每款遊戲的中文詞 → 英文（或中文同義詞）搜尋詞
 // 上方新增，下方是全部詞庫（依遊戲分組、原地編輯、AI 建議的詞可一鍵確認）
 export default function GlossaryAdmin({
@@ -21,6 +31,7 @@ export default function GlossaryAdmin({
   games,
   onChanged,
   openSignal = 0,
+  toolSlot,
 }: {
   renderPicker: (value: string, onChange: (bggName: string) => void) => ReactNode
   // 貼上 AI 回覆時，用來把遊戲名稱對應回遊戲
@@ -28,6 +39,8 @@ export default function GlossaryAdmin({
   onChanged?: () => void
   // 外面數字變大就打開「新增詞庫」視窗（複製未對應詞清單後使用）
   openSignal?: number
+  // 管理中心標題列上的位置：有傳（就算還是 null）＝「＋」與搜尋放進標題列；沒傳＝照舊放在清單上方
+  toolSlot?: HTMLElement | null
 }) {
   const [bggName, setBggName] = useState('')
   const [formOpen, setFormOpen] = useState(false)
@@ -272,18 +285,31 @@ export default function GlossaryAdmin({
     onChanged?.()
   }
 
+  const headTools = (
+    <>
+      <button
+        type="button"
+        className={toolSlot === undefined ? 'rbv-add' : 'ui-iconbtn'}
+        aria-label="新增詞庫"
+        onClick={() => setFormOpen(true)}
+      >
+        {toolSlot === undefined ? '＋' : <PlusSvg />}
+      </button>
+      <SearchToggle
+        value={query}
+        onChange={setQuery}
+        placeholder="搜尋遊戲、中文詞或對應詞"
+      />
+    </>
+  )
+
   return (
     <>
-      <div className="rbv-searchrow ui-stog-host">
-        <button type="button" className="rbv-add" aria-label="新增詞庫" onClick={() => setFormOpen(true)}>
-          ＋
-        </button>
-        <SearchToggle
-          value={query}
-          onChange={setQuery}
-          placeholder="搜尋遊戲、中文詞或對應詞"
-        />
-      </div>
+      {toolSlot === undefined ? (
+        <div className="rbv-searchrow ui-stog-host">{headTools}</div>
+      ) : toolSlot ? (
+        createPortal(headTools, toolSlot)
+      ) : null}
 
       {formOpen && (
         <UploadModal title="新增詞庫" locked={busy} onClose={() => setFormOpen(false)}>

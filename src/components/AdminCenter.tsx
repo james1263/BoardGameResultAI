@@ -148,7 +148,7 @@ export default function AdminCenter({
                   key={tab}
                   title="管理中心"
                   onClose={onClose}
-                  slotRef={tab === 'members' || tab === 'rulebooks' ? setHeadSlot : undefined}
+                  slotRef={tab === 'members' || tab === 'gatherings' || tab === 'rulebooks' ? setHeadSlot : undefined}
                 />
               </div>
 
@@ -185,7 +185,7 @@ export default function AdminCenter({
                 )}
                 {(warm || visited.has('gatherings')) && (
                   <div key={`gatherings-${epoch}`} style={{ display: tab === 'gatherings' ? 'contents' : 'none' }}>
-                    <LoyaltyAdmin />
+                    <LoyaltyAdmin toolSlot={tab === 'gatherings' ? headSlot : null} />
                   </div>
                 )}
                 {(warm || visited.has('rulebooks')) && (
