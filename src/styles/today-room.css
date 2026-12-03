@@ -209,7 +209,8 @@
   opacity: 0.7;
 }
 
-.tr-sheet-x .tr-primary {
+.tr-sheet-x .tr-primary,
+.gd-inline-room .tr-primary {
   display: block;
   width: 100%;
   margin-top: 18px;
@@ -221,6 +222,11 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* 聚會視窗裡直接顯示的今天遊戲（不在房間視窗內）：按鈕跟房間視窗同款，只是上下間距小一點 */
+.gd-inline-room .tr-primary {
+  margin: 12px 0 8px;
 }
 
 /* ===== 深色模式 ===== */
@@ -287,7 +293,8 @@
   color: #fff;
 }
 
-:root[data-theme="dark"] .tr-sheet-x .tr-primary {
+:root[data-theme="dark"] .tr-sheet-x .tr-primary,
+:root[data-theme="dark"] .gd-inline-room .tr-primary {
   background: #4f7a5c;
   color: #fff;
 }
