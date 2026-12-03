@@ -1381,7 +1381,23 @@ export default function GameTable({
   const [intent, setIntent] = useState<{ tool: TableTool; n: number } | null>(null)
   const [hint, setHint] = useState('')
   const [choose, setChoose] = useState<CoverGame | null>(null)
+  // 管理者還沒完成遊戲設定前，成員點封面只看得到：聚會成員、各人玩過這款幾次、歷史最高分
+  const [preview, setPreview] = useState<CoverGame | null>(null)
+  const [previewStats, setPreviewStats] = useState<{ members: Array<{ n: string; plays: number }>; best: number | null } | null>(null)
   const { armed, press } = useArm()
+
+  useEffect(() => {
+    setPreviewStats(null)
+    if (!preview) return
+    let alive = true
+    void supabase.rpc('get_game_room_preview', { p_gathering: gatheringId, p_bgg: preview.b }).then((res) => {
+      if (!alive || res.error || !res.data) return
+      setPreviewStats(res.data as { members: Array<{ n: string; plays: number }>; best: number | null })
+    })
+    return () => {
+      alive = false
+    }
+  }, [preview, gatheringId])
 
   useEffect(() => {
     saveStore(gatheringId, local)
@@ -1691,11 +1707,14 @@ export default function GameTable({
     }
     // 一般出席者：被加進這款遊戲的桌 → 二選一（去評分／使用工具）；沒被加進 → 只提醒
     if (list.filter(isMine).length === 0) {
+      // 還沒被加進這款的桌（管理者還在設定、或沒把你加進去）：只看聚會成員、玩過次數與歷史最高分
       setChoose(null)
-      setHint(list.length > 0 ? `管理者還沒把你加進「${g.name}」這桌。` : '')
+      setHint('')
+      setPreview(g)
       return
     }
     setHint('')
+    setPreview(null)
     setChoose(g)
   }
   function openToolsOf(g: CoverGame) {
@@ -1721,7 +1740,7 @@ export default function GameTable({
                 key={g.b}
                 game={g}
                 badge={badgeOf(g)}
-                enabled={has || isAdmin}
+                enabled
                 onOpen={() => openCover(g)}
                 onLong={isAdmin && has ? () => openSetupFor(g) : null}
               />
@@ -1733,6 +1752,32 @@ export default function GameTable({
         <NoteBang text="點封面開桌或進入；已有桌的遊戲，長按封面可再開一桌。" />
       )}
       {!isAdmin && hint && <p className="gtb-muted">{hint}</p>}
+      {!isAdmin && preview && (
+        <div className="gtb-choice" role="dialog" aria-label={preview.name}>
+          <p className="gtb-sub">{preview.name}</p>
+          <p className="gtb-muted">管理者還在設定這款遊戲，設定完成後會通知你加入。</p>
+          <p className="gtb-sub">今天的成員（{members.length}）</p>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4, textAlign: 'left' }}>
+            {members.map((m) => {
+              const plays = previewStats?.members.find((x) => x.n === m.name)?.plays
+              return (
+                <li key={m.userId ?? m.name}>
+                  {m.name}
+                  {plays !== undefined && <span className="gtb-muted">・玩過 {plays} 次</span>}
+                </li>
+              )
+            })}
+          </ul>
+          {previewStats && (
+            <p className="gtb-muted">{previewStats.best !== null ? `歷史最高分 ${previewStats.best} 分` : '還沒有這款的計分紀錄'}</p>
+          )}
+          <div className="gtb-btnrow">
+            <button type="button" className="gtb-link" onClick={() => setPreview(null)}>
+              關閉
+            </button>
+          </div>
+        </div>
+      )}
       {!isAdmin && choose && (
         <div className="gtb-choice" role="dialog" aria-label={choose.name}>
           <p className="gtb-sub">{choose.name}</p>

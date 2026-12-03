@@ -606,8 +606,10 @@ export default function MyList({
     useEffect(() => {
         if (isOpen && mode === 'loyalty' && showUpcomingTab) {
             onPlannedSeen?.()
+            // 管理者確認完畢後新加入我的聚會、被移除的指定遊戲：打開「聚會」視窗就算看過，導覽列紅點消失
+            onAlertsSeen?.()
         }
-    }, [isOpen, mode, showUpcomingTab, onPlannedSeen])
+    }, [isOpen, mode, showUpcomingTab, onPlannedSeen, onAlertsSeen])
 
     // 打開留言板就把新留言記成已看過
     useEffect(() => {

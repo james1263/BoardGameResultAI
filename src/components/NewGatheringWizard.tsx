@@ -316,11 +316,27 @@ export default function NewGatheringWizard({
     return list
   }
 
+  // 管理員按「確認完畢」才算聚會成立：寫入 confirmed_at，被加入的成員導覽列「聚會」才會亮紅點
+  async function confirmThenFinish(gatheringId: string) {
+    if (busy) return
+    setBusy(true)
+    const { error: confirmError } = await supabase
+      .from('gatherings')
+      .update({ confirmed_at: new Date().toISOString() })
+      .eq('id', gatheringId)
+    setBusy(false)
+    if (confirmError) {
+      setError('確認失敗：' + confirmError.message)
+      return
+    }
+    onCreated(gatheringId)
+  }
+
   async function requestClose() {
     if (busy) return
     if (created) {
       // 聚會已經建好了：關閉等於「確認完畢」，讓管理中心重新讀資料
-      onCreated(created.id)
+      void confirmThenFinish(created.id)
       return
     }
     if (done || !dirty) {
@@ -539,7 +555,7 @@ export default function NewGatheringWizard({
         id,
         link: `${window.location.origin}/?join=${joinToken}&openExternalBrowser=1`,
       })
-    } else onCreated(id)
+    } else void confirmThenFinish(id)
   }
 
   // 分享聚會連結：手機叫出系統分享選單；不支援時（多半是電腦）改成複製
@@ -602,7 +618,7 @@ export default function NewGatheringWizard({
               </section>
             </div>
             <div className="ngw-footer">
-              <button type="button" className="ngw-primary" onClick={() => onCreated(created.id)}>
+              <button type="button" className="ngw-primary" onClick={() => void confirmThenFinish(created.id)}>
                 確認完畢
               </button>
             </div>
@@ -619,7 +635,7 @@ export default function NewGatheringWizard({
               <p className="ngw-hint">請到「近期聚會」展開這一場補設定。</p>
             </div>
             <div className="ngw-footer">
-              <button type="button" className="ngw-primary" onClick={() => onCreated(done.id)}>
+              <button type="button" className="ngw-primary" onClick={() => void confirmThenFinish(done.id)}>
                 前往這場聚會
               </button>
             </div>

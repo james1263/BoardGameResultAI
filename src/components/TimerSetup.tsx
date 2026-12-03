@@ -24,12 +24,15 @@ export default function TimerSetup({
   initial,
   nextLabel,
   askSave = false,
+  onDirty,
   onPrev,
   onNext,
 }: {
   initial?: TimerConfig | null
   nextLabel: string
   askSave?: boolean
+  // 有沒有改過任何設定（工作區用來決定離開時要不要問）
+  onDirty?: (dirty: boolean) => void
   onPrev: () => void
   // savedId：這次有儲存就是範本 id，沒儲存是 null
   onNext: (cfg: TimerConfig, savedId?: string | null) => void
@@ -50,6 +53,19 @@ export default function TimerSetup({
   const [customName, setCustomName] = useState('')
   const [shareIt, setShareIt] = useState(false)
   const [busy, setBusy] = useState(false)
+
+  const dirty =
+    mode !== base.mode ||
+    singleMin !== String(Math.floor(base.singleSec / 60)) ||
+    singleSec !== String(base.singleSec % 60) ||
+    turnSec !== String(base.turnSec) ||
+    poolMin !== String(Math.round(base.poolSec / 60)) ||
+    byoSec !== String(base.byoSec) ||
+    periods !== String(base.periods)
+  useEffect(() => {
+    onDirty?.(dirty)
+    return () => onDirty?.(false)
+  }, [dirty, onDirty])
 
   useEffect(() => {
     if (!askSave) return

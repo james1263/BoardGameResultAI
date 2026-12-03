@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ScoreSheetTool, { PlayView } from './ScoreSheetTool'
 import DiceTool from './DiceTool'
@@ -16,6 +16,7 @@ import { MAX_DICE_GROUPS } from '../lib/gameTable'
 import {
   WS_INFO,
   WS_KINDS,
+  DEFAULT_TIMER,
   defaultNames,
   newToolId,
   type DiceConfig,
@@ -128,6 +129,11 @@ export default function ToolWorkspace({
   const [hadPlayersPage, setHadPlayersPage] = useState(() => d0?.hadPlayersPage ?? false)
   const [forcePlayers, setForcePlayers] = useState(false)
   const [formStage, setFormStage] = useState<'選表單' | '編輯表單'>('選表單')
+  // 計時器設定頁有沒有改過（沒改過、也沒填第二頁內容，離開時就不問）
+  const timerDirty = useRef(false)
+  const markTimerDirty = useCallback((d: boolean) => {
+    timerDirty.current = d
+  }, [])
   const snapRef = useRef<Draft | null>(null)
   const [history, setHistory] = useState<string[]>([])
   const [plusMenu, setPlusMenu] = useState<{ left: number; top: number } | null>(null)
@@ -281,6 +287,13 @@ export default function ToolWorkspace({
       cancelSetup()
       return
     }
+    // 完全沒填第二頁的東西（玩家頁、選表單、計時器沒改）就直接離開，不問
+    const filledSecondPage =
+      !needsPlayersPage && ((kind === 'timer' && timerDirty.current) || ((kind === 'resource' || kind === 'score') && formStage === '編輯表單'))
+    if (!filledSecondPage) {
+      onExitToGrid()
+      return
+    }
     void askConfirm('要離開設定嗎？目前設定的進度會暫存，下次打開這個工具可以接著設定。', {
       confirmText: '離開',
       cancelText: '繼續設定',
@@ -302,12 +315,18 @@ export default function ToolWorkspace({
 
   // 還沒儲存的工具（VIP 才問）：問要不要先儲存；回傳 false＝使用者決定先不移除／不離開
   async function offerSave(target: Tool): Promise<boolean> {
+    // 只問「真的填了內容」的工具：空的資源／計分表、沒動過的預設骰子與計時器不問
+    const diceFilled = (d: DiceConfig) =>
+      groupsOfConfig(d).length > 0 && (Boolean(d.groups?.length) || Boolean(d.group) || d.count !== 2 || d.sides !== 6)
     const unsaved =
       target.kind === 'dice'
-        ? Boolean(target.dice) && !target.saved
+        ? Boolean(target.dice) && diceFilled(target.dice as DiceConfig) && !target.saved
         : target.kind === 'timer'
-          ? Boolean(target.timer) && !target.saved
-          : (target.kind === 'resource' || target.kind === 'score') && target.tpl !== null && target.tpl.id === null
+          ? Boolean(target.timer) && JSON.stringify(target.timer) !== JSON.stringify(DEFAULT_TIMER) && !target.saved
+          : (target.kind === 'resource' || target.kind === 'score') &&
+            target.tpl !== null &&
+            target.tpl.id === null &&
+            target.tpl.rows.length > 0
     if (!unsaved || !(await checkVip())) return true
     const yes = await askConfirm(`「${WS_INFO[target.kind].name}」還沒有儲存。要先儲存嗎？之後可以從右上角的時鐘快速帶入。`, {
       confirmText: '儲存',
@@ -494,7 +513,8 @@ export default function ToolWorkspace({
           askSave
           nextLabel={nextLabel}
           onPrev={goPrev}
-          onNext={(cfg, savedId) => finish({ kind, tpl: null, dice: null, timer: cfg, saved: Boolean(savedId) })}
+          onDirty={markTimerDirty}
+          onNext={(cfg) => finish({ kind, tpl: null, dice: null, timer: cfg, saved: true })}
         />
       )
     }
@@ -506,7 +526,7 @@ export default function ToolWorkspace({
           nextLabel={nextLabel}
           inject={diceInject}
           onPrev={goPrev}
-          onNext={(cfg, savedId) => finish({ kind, tpl: null, dice: cfg, saved: Boolean(savedId) })}
+          onNext={(cfg) => finish({ kind, tpl: null, dice: cfg, saved: true })}
         />
       )
     }

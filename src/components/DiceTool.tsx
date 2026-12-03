@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { diceSummaryText, rollGroup, summarize } from '../lib/gameTable'
 import { type DiceConfig } from '../lib/toolWorkspace'
-import type { DiceGroup } from '../lib/gameTable'
+import { MAX_DICE, type DiceGroup } from '../lib/gameTable'
 
 const DICE_KEY = 'boardgame-dice-settings'
 const ROLL_MS = 2000
@@ -351,6 +351,9 @@ function MultiDice({
   const [rolling, setRolling] = useState(false)
   const [done, setDone] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  // 每組這次要擲幾顆（A 骰幾顆、B 骰幾顆）：預設是設定時的顆數，擲之前可以用 − ＋ 調整
+  const [counts, setCounts] = useState<Record<string, number>>({})
+  const countOf = (g: DiceGroup) => counts[g.id] ?? g.count
   const intervalRef = useRef<number | null>(null)
   const timeoutRef = useRef<number | null>(null)
 
@@ -362,10 +365,19 @@ function MultiDice({
   }
   useEffect(() => clearTimers, [])
 
-  const draw = () => Object.fromEntries(groups.map((g) => [g.id, rollGroup(g)])) as Record<string, string[]>
+  function setCount(g: DiceGroup, next: number) {
+    if (rolling) return
+    setCounts((cur) => ({ ...cur, [g.id]: Math.max(0, Math.min(MAX_DICE, next)) }))
+    setRes({})
+    setDone(false)
+  }
+
+  const draw = () =>
+    Object.fromEntries(groups.map((g) => [g.id, rollGroup({ ...g, count: countOf(g) })])) as Record<string, string[]>
 
   function roll() {
     if (rolling) return
+    if (groups.every((g) => countOf(g) === 0)) return
     clearTimers()
     setRolling(true)
     setDone(false)
@@ -377,7 +389,12 @@ function MultiDice({
       setRes(final)
       setRolling(false)
       setDone(true)
-      onRecord(groups.map((g) => `${labelOf(g)}：${summarize(final[g.id] ?? [])}`).join('；'))
+      onRecord(
+        groups
+          .filter((g) => countOf(g) > 0)
+          .map((g) => `${labelOf(g)}：${summarize(final[g.id] ?? [])}`)
+          .join('；'),
+      )
     }, ROLL_MS)
   }
 
@@ -390,16 +407,44 @@ function MultiDice({
       <div className="gt-settings">
         <span className="gt-formula">{groups.length} 組骰子</span>
       </div>
+      <ul style={{ listStyle: 'none', margin: '0 0 8px', padding: 0, display: 'grid', gap: 6 }}>
+        {groups.map((g) => (
+          <li key={g.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <span>{labelOf(g)}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className="gt-secondary"
+                aria-label={`${labelOf(g)}少一顆`}
+                disabled={rolling || countOf(g) <= 0}
+                onClick={() => setCount(g, countOf(g) - 1)}
+              >
+                −
+              </button>
+              <b aria-label={`${labelOf(g)}顆數`}>{countOf(g)} 顆</b>
+              <button
+                type="button"
+                className="gt-secondary"
+                aria-label={`${labelOf(g)}多一顆`}
+                disabled={rolling || countOf(g) >= MAX_DICE}
+                onClick={() => setCount(g, countOf(g) + 1)}
+              >
+                ＋
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
       <button type="button" className="gt-dice-area" aria-label="投骰" disabled={rolling} onClick={roll}>
-        {groups.map((g) => {
+        {groups.filter((g) => countOf(g) > 0).map((g) => {
           const list = res[g.id] ?? []
           return (
             <span key={g.id} style={{ display: 'block', marginBottom: 6 }}>
               <span className="gt-hint" style={{ display: 'block' }}>
-                {labelOf(g)} × {g.count}
+                {labelOf(g)} × {countOf(g)}
               </span>
               <span className="gt-dice-row" style={{ flexWrap: 'wrap' }}>
-                {Array.from({ length: g.count }, (_, i) => (
+                {Array.from({ length: countOf(g) }, (_, i) => (
                   <span key={i} className={`gt-die${rolling ? ' rolling' : ''}`} style={{ animationDelay: `${(i % 5) * 0.06}s` }}>
                     {list[i] ?? '?'}
                   </span>
@@ -417,7 +462,7 @@ function MultiDice({
         <div className="gt-counts">
           <div className="gt-counts-title">各組結果</div>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7 }}>
-            {groups.map((g) => (
+            {groups.filter((g) => countOf(g) > 0).map((g) => (
               <li key={g.id}>
                 <b>{labelOf(g)}</b>：{summarize(res[g.id] ?? [])}
               </li>

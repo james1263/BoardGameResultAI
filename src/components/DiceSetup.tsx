@@ -4,6 +4,7 @@ import { loadDice } from './DiceTool'
 import { HelpNote } from './HelpNote'
 import { checkVip, saveWithGame, type DiceRow } from '../lib/scoreSheet'
 import {
+  MAX_DICE,
   MAX_DICE_GROUPS,
   diceSummaryText,
   diceTemplate,
@@ -181,6 +182,24 @@ export function DiceSetup({
                 骰面：{diceSummaryText(g)}
               </span>
             </span>
+            <button
+              type="button"
+              className="gt-secondary"
+              aria-label={`${nameOf(g)}少一顆`}
+              disabled={asking || g.count <= 1}
+              onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count - 1 } : x)))}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="gt-secondary"
+              aria-label={`${nameOf(g)}多一顆`}
+              disabled={asking || g.count >= MAX_DICE}
+              onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count + 1 } : x)))}
+            >
+              ＋
+            </button>
             <button type="button" className="gt-secondary" disabled={asking} onClick={() => setEditingId(g.id)}>
               編輯
             </button>

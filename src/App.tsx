@@ -1257,7 +1257,7 @@ function Library({
       )}
       <InAppBrowserNotice />
       <TopBar
-        loyaltyBadge={planned.unseenCount}
+        loyaltyBadge={planned.unseenCount + loyaltyAlerts.count}
         clubCount={clubCountShown}
         clubPoints={clubPointsShown}
         activePage={activePage}
