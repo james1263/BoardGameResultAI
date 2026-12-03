@@ -140,6 +140,10 @@
 131. iPhone 的數字鍵盤（`inputMode="numeric"`）沒有 Enter／確定鍵，「按確定跳下一格」做不到；要靠鍵盤上方自己的工具列（`visualViewport` 算位置、按鈕 `onMouseDown` 取消預設避免搶焦點、`createPortal` 到 body）。要把樣式寫在 `.gt-root` 外面，深色另寫。
 132. 中文圓體（粉圓）通常只有一個字重，網站裡的 `font-weight: 700／800` 會變成瀏覽器合成的粗體，看起來糊或太粗；字檔很大要自己託管並 `font-display: swap`；缺字會退回備援字體，`--app-font` 要寫好備援（動工前查官方授權頁）。
 133. 容器裡看含中文的檔案用 Python 讀寫（以位元組讀、`utf-8` 解碼、保留 CRLF），不要用 `cut -c`、`head -c`、`tail -c`（按位元組切、會切斷中文，輸出會變成無效 UTF-8 整個吃掉）。
+134. 標題列搬家前，先用 `Select-String` 找出各畫面真正畫「＋」與搜尋的檔：玩錯紀錄、詞庫的工具列在 `ErrataAdmin.tsx`、`GlossaryAdmin.tsx`，標題列位置卻要從上層 `RulebookBatchUpload.tsx` 往下傳，只看一個檔會漏。外層視窗給位置、內容檔用 `toolSlot` 加 `createPortal` 放進去（做法範本＝`MemberAdmin.tsx`）。
+135. 搬到標題列時先保留 `toolSlot === undefined` 的備用分支（沒傳位置就照舊放內容區），等手機確認全部走新位置，再一起刪備用分支與舊 CSS（規則 13）；刪之前用 `Select-String` 確認舊 class 沒人用。
+136. 額度快用完時，先請 AI 更新 `生成後.md`（計數、待辦），不要等最後；容器被限流寫不出檔時，先把要貼的段落貼在對話，之後再產生檔案，不要硬重試。
+137. 名稱同名不同物要寫清楚：`WsKind` 的 `'timer'`（單機倒數計時器，工作區工具）與 `NewGatheringWizard.tsx`／`gameTable.ts` 的 `'timer'`（房間多人同步計時器，`RoomTimer.tsx`）是兩個東西；動手前先確認指哪個。
 
 ## 7. 技術提醒與陷阱（去重）
 1. plpgsql 函式建立成功不代表能執行；欄位名稱先查 `information_schema.columns`；`player_profiles` 主鍵是 `id`；搜尋失敗排查＝F12 Console／Network Response。
@@ -178,6 +182,7 @@
 32. 全站圖示化：搜尋框用 `SearchToggle`（`ui-stog-*` 在 `ui-kit.css`）、排序用 `SortButton`（`sort-sheet.css`，層級 2200）、說明用 `SectionHelp`；`sort-sheet.css` 末段用 `!important` 蓋掉我的統計 `.cls-sticky`／`.cls-searchbox`／`.ms-head`／`.lb-pages` 的外框與陰影，原 `.cls-*` CSS 沒看過〔未驗證〕；規則助手主搜尋框永遠顯示是唯一例外。
 
 ## 8.（續）歷次重新產生紀錄（拆自 `QUICKSTART.md` 第 8 節）
+- 更早：前一次重新產生：2026-12-01（第三十三次，合併重生；`生成後.md` 更新次數逾期到 6 才做，使用者要求「開始合併」）：只動 6 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構_前端畫面與圖鑑.md`、`連帶關係圖_近期新增.md`、`畫面清單.md`）；`生成後.md` 兩個計數歸零，教訓併入 `QUICKSTART_教訓與陷阱.md` 第 6 節 108～122 項。（第三十二次的紀錄已搬到 `QUICKSTART_教訓與陷阱.md` 第 8 節（續）。）
 - 更早：前一次重新產生：2026-12-01（第三十二次，合併重生；更新次數滿 3 時做，之後逾期到 6）：只動 8 份檔；`生成後.md` 兩個計數歸零；3.2 的 15 條教訓併入 `QUICKSTART_教訓與陷阱.md` 第 6 節 91～105 項、另加 106～107。（第三十一次的紀錄已搬到 `QUICKSTART_教訓與陷阱.md` 第 8 節（續）。）
 - 更早：前一次重新產生：2026-12-01（第三十一次，合併重生；更新次數滿 3 時做）：只動 5 份檔（`QUICKSTART.md`、`生成後.md`、`畫面清單.md`、`連帶關係圖_近期新增.md`、`架構_前端畫面與圖鑑.md`）；`生成後.md` 兩個計數歸零；`QUICKSTART_教訓與陷阱.md` 沒傳，3.2 兩條新教訓留在 `生成後.md`。
 - 更早：前一次重新產生：2026-11-30（第三十次，合併重生；更新次數 3 時準時做）：只動 10 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構_前端畫面與圖鑑.md`、`架構_聚會房間與小工具.md`、`連帶關係圖_近期新增.md`、`快速複習.md`、`畫面清單.md`，另 `BGG討論整理規則.md`、`商業模式.md` 只改檔頭路徑）；`生成後.md` 兩個計數歸零；〔使用者決定〕以後合併只傳相關檔（見下一條）；所有 .md 搬進 `docs\`。`bggName清單.md`、`claude.ai該上傳甚麼.md` 這次沒傳、沒改。
