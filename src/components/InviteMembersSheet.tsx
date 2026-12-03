@@ -5,8 +5,8 @@ import { useBackClose } from '../lib/useBackClose'
 import '../styles/today-room.css'
 import '../styles/game-invite.css'
 
-// 管理者點封面開這款遊戲時，先選這款要玩的成員（預設全選；之前邀請過就帶出上次的名單）。
-// 確定後寫入邀請，被選到的人會在自己的畫面看到「已被加入遊戲」。成員清單平常收合，只顯示「已選 N／M 人」。
+// 管理者點封面開這款遊戲時，先選這款要玩的成員（表格直接展開、預設全選；之前邀請過就帶出上次的名單）。
+// 按「下一步」寫入邀請並進入遊戲設定；被選到的人會在自己的畫面看到「已被加入遊戲」。
 export type InviteMember = { userId: string; name: string }
 
 export default function InviteMembersSheet({
@@ -20,14 +20,13 @@ export default function InviteMembersSheet({
   game: { b: string; name: string }
   members: InviteMember[]
   onClose: () => void
-  // 邀請完成或選擇不邀請：外層接著進入遊戲設定
+  // 邀請完成：外層接著進入遊戲設定
   onDone: () => void
 }) {
   useBackClose(onClose)
   // user_id → 是否已按「加入」（沒有紀錄＝尚未邀請）
   const [status, setStatus] = useState<Map<string, boolean>>(() => new Map())
   const [picked, setPicked] = useState<Set<string>>(() => new Set(members.map((m) => m.userId)))
-  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -97,63 +96,52 @@ export default function InviteMembersSheet({
           </button>
         </div>
 
-        <button type="button" className="gi-summary" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <span>
-            已選 {picked.size}／{members.length} 人
-          </span>
-          <span aria-hidden="true">{open ? '收合' : '調整'}</span>
-        </button>
-
-        {open && (
-          <>
-            <div className="gi-tools">
-              <button type="button" className="gi-later" onClick={() => setPicked(new Set(members.map((m) => m.userId)))}>
-                全選
-              </button>
-              <button type="button" className="gi-later" onClick={() => setPicked(new Set())}>
-                全不選
-              </button>
-            </div>
-            <table className="ui-table">
-              <thead>
-                <tr>
-                  <th scope="col">邀請</th>
-                  <th scope="col">成員</th>
-                  <th scope="col">狀態</th>
+        <p className="gi-count">
+          已選 {picked.size}／{members.length} 人
+        </p>
+        <div className="gi-tools">
+          <button type="button" className="gi-later" onClick={() => setPicked(new Set(members.map((m) => m.userId)))}>
+            全選
+          </button>
+          <button type="button" className="gi-later" onClick={() => setPicked(new Set())}>
+            全不選
+          </button>
+        </div>
+        <table className="ui-table">
+          <thead>
+            <tr>
+              <th scope="col">邀請</th>
+              <th scope="col">成員</th>
+              <th scope="col">狀態</th>
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((m) => {
+              const st = status.get(m.userId)
+              return (
+                <tr key={m.userId}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`邀請 ${m.name}`}
+                      checked={picked.has(m.userId)}
+                      onChange={() => toggle(m.userId)}
+                    />
+                  </td>
+                  <td>{m.name}</td>
+                  <td>
+                    <span className="ui-chip">{st === undefined ? '未邀請' : st ? '已加入' : '已邀請'}</span>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {members.map((m) => {
-                  const st = status.get(m.userId)
-                  return (
-                    <tr key={m.userId}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          aria-label={`邀請 ${m.name}`}
-                          checked={picked.has(m.userId)}
-                          onChange={() => toggle(m.userId)}
-                        />
-                      </td>
-                      <td>{m.name}</td>
-                      <td>
-                        <span className="ui-chip">{st === undefined ? '未邀請' : st ? '已加入' : '已邀請'}</span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </>
-        )}
+              )
+            })}
+          </tbody>
+        </table>
 
         {error && <p className="gi-error">{error}</p>}
         <div className="gi-btnrow">
           <button type="button" className="tr-primary" disabled={busy} onClick={() => void confirm()}>
-            邀請並開始設定
-          </button>
-          <button type="button" className="gi-later" disabled={busy} onClick={onDone}>
-            不邀請，直接設定
+            {busy ? '處理中…' : '下一步'}
           </button>
         </div>
       </div>

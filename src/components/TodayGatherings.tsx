@@ -9,7 +9,6 @@ import type { RatingsApi } from '../lib/useGameRatings'
 import { useBackClose } from '../lib/useBackClose'
 import { TodayRatingModal } from './TodayRatingFlow'
 import GameTable from './GameTable'
-import JoinLinkIcons from './JoinLinkIcons'
 import AddToGatheringDialog, { type AddKind } from './AddToGatheringDialog'
 import '../styles/today-room.css'
 
@@ -64,23 +63,6 @@ function RoomDialog({
   const [tableOpen, setTableOpen] = useState(false)
   // 管理者中途新增遊戲／成員（一開始沒設定到的遊戲、臨時加入的人）
   const [adding, setAdding] = useState<AddKind | null>(null)
-  // 管理者：這一場的報到連結（有建立才有），右上角顯示複製連結與 QR Code 圖示
-  const [joinToken, setJoinToken] = useState<string | null>(null)
-  useEffect(() => {
-    if (!isAdmin) return
-    let cancelled = false
-    void supabase
-      .from('gathering_checkins')
-      .select('token')
-      .eq('gathering_id', gatheringId)
-      .maybeSingle()
-      .then((res) => {
-        if (!cancelled) setJoinToken(res.error ? null : ((res.data as { token: string } | null)?.token ?? null))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [isAdmin, gatheringId])
   const people = detail?.attendees ?? []
   const games = detail?.games ?? []
 
@@ -94,12 +76,9 @@ function RoomDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="tr-sheet-head">
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
-            {isAdmin && joinToken && <JoinLinkIcons token={joinToken} disabled={games.length === 0} />}
-            <div>
-              <p className="tr-kicker">今日聚會</p>
-              <p className="tr-sheet-title">{label}</p>
-            </div>
+          <div style={{ minWidth: 0 }}>
+            <p className="tr-kicker">今日聚會</p>
+            <p className="tr-sheet-title">{label}</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {isAdmin && (

@@ -618,6 +618,9 @@ export default function NewGatheringWizard({
               </section>
             </div>
             <div className="ngw-footer">
+              <button type="button" className="lga-outline" onClick={() => onCreated(created.id)}>
+                先進聚會房間（成員還看不到）
+              </button>
               <button type="button" className="ngw-primary" onClick={() => void confirmThenFinish(created.id)}>
                 確認完畢
               </button>

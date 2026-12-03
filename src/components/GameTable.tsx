@@ -593,10 +593,11 @@ function Setup({
 
   return (
     <div className="gtb-body">
-      <p className="gtb-steps">
-        設定 {Math.min(index, steps.length - 1) + 1}／{steps.length}：
-        {step === 'basic' ? '遊戲、工具、玩家' : step === 'resource' ? '資源種類' : '計分項目'}
-      </p>
+      {step !== 'basic' && (
+        <p className="gtb-steps">
+          設定 {Math.min(index, steps.length - 1)}／{steps.length - 1}：{step === 'resource' ? '資源種類' : '計分項目'}
+        </p>
+      )}
 
       {step === 'basic' && (
         <>
@@ -746,7 +747,7 @@ function Setup({
       {message && <p className="gtb-error">{message}</p>}
       <div className="gtb-btnrow">
         <button type="button" className="gtb-btn" disabled={busy} onClick={index === 0 ? onBack : () => setIndex(index - 1)}>
-          {index === 0 ? '‹ 回房間（草稿會保留）' : '上一步'}
+          上一步
         </button>
         <button type="button" className="gtb-btn main" disabled={busy} onClick={next}>
           {busy ? '建立中…' : last ? '開始這桌' : '下一步'}
@@ -1619,7 +1620,14 @@ export default function GameTable({
           leftNames={local.left}
           busy={busy}
           message={startMsg}
-          onBack={() => setView({ kind: 'list' })}
+          onBack={() => {
+            // 第一步按「上一步」：回去重選這款的成員（草稿會保留）；沒有其他成員就回房間
+            const d = local.draft
+            setView({ kind: 'list' })
+            if (d && d.bggName && members.some((m) => m.userId && m.userId !== myId)) {
+              setInviting({ b: d.bggName, name: d.title })
+            }
+          }}
           onStart={() => void startDraft()}
           hasPreset={local.preset != null}
           onSavePreset={() =>

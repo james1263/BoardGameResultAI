@@ -164,8 +164,9 @@ export default function AddToGatheringDialog({
           onChange={(event) => setQuery(event.target.value)}
         />
 
-        {loading && <p className="tr-muted">讀取中…</p>}
-        {message && <p className="atg-error">{message}</p>}
+        <p className={message ? 'atg-error atg-status' : 'tr-muted atg-status'} aria-live="polite">
+          {message || (loading ? '讀取中…' : '')}
+        </p>
 
         {!loading && needle && kind === 'game' && gameMatches.length === 0 && <p className="tr-muted">找不到可以新增的遊戲。</p>}
         {!loading && needle && kind === 'member' && personMatches.length === 0 && <p className="tr-muted">找不到可以新增的玩家。</p>}

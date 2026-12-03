@@ -1208,25 +1208,26 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                         {status}
                     </span>
                 </button>
-                {checkins[g.id] && g.gatheredOn >= todayLocal() && (
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '4px 8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, padding: '4px 8px' }}>
+                    {checkins[g.id] && g.gatheredOn >= todayLocal() && (
                         <JoinLinkIcons token={checkins[g.id].token} disabled={busy || (gatheringGames[g.id] ?? []).length === 0} />
-                    </div>
-                )}
+                    )}
+                    <button
+                        type="button"
+                        className="ui-iconbtn"
+                        aria-label="刪除這一場"
+                        disabled={busy}
+                        onClick={() => void deleteGathering(g)}
+                    >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7" />
+                        </svg>
+                    </button>
+                </div>
                 {g.id === selectedId && selected && (
                     <section className="lga-card lga-detail">
                         <div className="lga-detail-head">
                             <h3>聚會詳情 — {gatheringName(selected)}</h3>
-                            <div className="lga-detail-actions">
-                                <button
-                                    type="button"
-                                    className="lga-danger"
-                                    disabled={busy}
-                                    onClick={() => deleteGathering(selected)}
-                                >
-                                    刪除這一場
-                                </button>
-                            </div>
                         </div>
 
                         {renderRatingStatus(selected)}

@@ -31,3 +31,5 @@
 }
 .atg-item:disabled { opacity: 0.5; }
 .atg-error { color: #d33; margin: 6px 0; }
+.atg-status { min-height: 1.5em; margin: 6px 0; }
+.atg-list { min-height: 132px; }

@@ -1862,6 +1862,9 @@
 :root[data-theme="dark"] .ngw-results button {
   color: #ecefe6;
 }
+:root[data-theme="dark"] .ngw-results button.on {
+  background: rgba(91, 140, 90, 0.24);
+}
 :root[data-theme="dark"] .ngw-results li + li,
 :root[data-theme="dark"] .ngw-game,
 :root[data-theme="dark"] .ngw-player {
