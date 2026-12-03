@@ -53,6 +53,7 @@ import {
 } from '../lib/gameTable'
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
 import { INVITES_CHANGED } from '../lib/useGameInvites'
+import { useSetupDraftSync } from '../lib/setupDraftSync'
 import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
@@ -1376,6 +1377,8 @@ export default function GameTable({
   const myId = session?.user?.id ?? null
   const api = useRoomTables(gatheringId)
   const [local, setLocal] = useState<LocalStore>(() => loadStore(gatheringId))
+  // 成員協助設定第 2 步：選了遊戲的草稿同步到資料庫（目前只有管理者讀寫）
+  const { discard: discardRemoteDraft } = useSetupDraftSync(gatheringId, isAdmin, myId, local, setLocal)
   const [view, setView] = useState<View>({ kind: 'list' })
   const [roster, setRoster] = useState<Member[]>([])
   const [busy, setBusy] = useState(false)
@@ -1570,6 +1573,7 @@ export default function GameTable({
       setStartMsg(r.message || '建立失敗，請再試一次。')
       return
     }
+    void discardRemoteDraft(draft.bggName)
     // 新增聚會精靈設好的骰子（草稿帶來的）搬到這桌的骰子盒，並預設擲出設定的顆數
     const groups = draft.dice ?? []
     setLocal((cur) => ({

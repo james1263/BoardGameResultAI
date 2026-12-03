@@ -123,7 +123,7 @@ function cleanDiceGroups(raw: unknown): DiceGroup[] | undefined {
   return out.slice(0, MAX_DICE_GROUPS)
 }
 
-function cleanDraft(raw: unknown): Draft | null {
+export function cleanDraft(raw: unknown): Draft | null {
   if (typeof raw !== 'object' || raw === null) return null
   const d = raw as Partial<Draft>
   if (!Array.isArray(d.players) || !Array.isArray(d.tools)) return null
