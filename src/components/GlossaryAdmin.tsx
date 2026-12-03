@@ -186,6 +186,31 @@ export default function GlossaryAdmin({
     await load()
   }
 
+  // 全部遊戲的 AI 建議詞一次確認（分批、每批 20 組同時送出，筆數多時不會卡住）
+  async function confirmEverything() {
+    const list = all.filter((item) => !item.confirmed)
+    if (list.length === 0) return
+    const games = new Set(list.map((item) => item.bgg_name)).size
+    if (!(await askConfirm(`要把全部 ${games} 款遊戲的 ${list.length} 組 AI 建議詞一次標為已確認嗎？`))) return
+    setError('')
+    setMessage('')
+    setBusy(true)
+    let failed = 0
+    for (let i = 0; i < list.length; i += 20) {
+      const results = await Promise.all(
+        list
+          .slice(i, i + 20)
+          .map((item) => saveRpc(item.id, item.bgg_name, item.zh_term, item.en_term, item.note, true)),
+      )
+      failed += results.filter((r) => r.error).length
+      setMessage(`確認中… ${Math.min(i + 20, list.length)} / ${list.length}`)
+    }
+    await load()
+    setBusy(false)
+    if (failed) setError(`有 ${failed} 組確認失敗，請再按一次。`)
+    setMessage(`已確認 ${list.length - failed} 組。`)
+  }
+
   async function remove(item: Entry) {
     if (!(await askConfirm(`確定要刪除「${item.zh_term} → ${item.en_term}」嗎？`))) return
     setError('')
@@ -391,6 +416,10 @@ export default function GlossaryAdmin({
         <p className="rb-hint">
           <button type="button" className="admin-link" onClick={() => setOnlyPending((v) => !v)}>
             {onlyPending ? '顯示全部' : `只看 AI 建議待確認（${pendingTotal}）`}
+          </button>
+          {' ・ '}
+          <button type="button" className="admin-link" disabled={busy} onClick={() => void confirmEverything()}>
+            全部遊戲一次確認（{pendingTotal}）
           </button>
         </p>
       )}
