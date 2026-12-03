@@ -144,6 +144,12 @@
 135. 搬到標題列時先保留 `toolSlot === undefined` 的備用分支（沒傳位置就照舊放內容區），等手機確認全部走新位置，再一起刪備用分支與舊 CSS（規則 13）；刪之前用 `Select-String` 確認舊 class 沒人用。
 136. 額度快用完時，先請 AI 更新 `生成後.md`（計數、待辦），不要等最後；容器被限流寫不出檔時，先把要貼的段落貼在對話，之後再產生檔案，不要硬重試。
 137. 名稱同名不同物要寫清楚：`WsKind` 的 `'timer'`（單機倒數計時器，工作區工具）與 `NewGatheringWizard.tsx`／`gameTable.ts` 的 `'timer'`（房間多人同步計時器，`RoomTimer.tsx`）是兩個東西；動手前先確認指哪個。
+138. 新元件要沿用別的元件的 CSS class（例如 `tr-*`）時，先用 `Select-String -Path src\styles\*.css -Pattern "tr-backdrop"` 找出定義在哪個檔再 import，不要憑檔名猜；那份 CSS 若只在別的元件載入，換個地方用就沒有樣式（這次 `tr-*` 在 `today-room.css`，不在 `room-timer.css`）。
+139. 資料表只開 SELECT 政策、寫入靠 `security definer` 函式時，新功能優先做「獨立新表＋新函式」，不去改沒看過線上定義的既有函式；先請使用者貼相關函式（例如 `game_table_visible`、`get_room_players`）看管理者與出席者的判斷寫法，新函式照同樣寫法。
+140. Supabase SQL Editor 一次執行多段查詢只顯示最後一段的結果；驗證查詢要一段一段跑，或把多項合成一個查詢（例如 `select (select count(*) …) as tables, (select count(*) …) as functions`），否則看不出前面幾項有沒有成功。
+141. 使用者提出的規則要再問「是哪一個入口」：這次「聚會連結上限 +1」只用在今日聚會視窗的新增成員（連結已發出才臨時加人），聚會設定頁的手動加入因為先於設定上限，使用者決定維持不變。
+142. 深色模式：加「選中／on」狀態的淺色底時，同一個選擇器在 `dark-theme-all.css` 也要有深色版，否則字是淺色、底還是淺色就看不到（這次 `.ngw-results button.on`）；新增狀態樣式後用 `Select-String -Path src\styles\dark-theme-all.css -Pattern "選擇器"` 確認有對應規則。
+143. 給使用者的指令不要留 `<…>` 占位符：PowerShell 會把 `<` 當重新導向運算子而整段不執行（`git add <路徑>` 這次就失敗）；路徑不確定時先給 `Get-ChildItem -Path src -Recurse -Include 檔名 | Select-Object -ExpandProperty FullName` 查，再寫完整指令。
 
 ## 7. 技術提醒與陷阱（去重）
 1. plpgsql 函式建立成功不代表能執行；欄位名稱先查 `information_schema.columns`；`player_profiles` 主鍵是 `id`；搜尋失敗排查＝F12 Console／Network Response。
@@ -182,6 +188,7 @@
 32. 全站圖示化：搜尋框用 `SearchToggle`（`ui-stog-*` 在 `ui-kit.css`）、排序用 `SortButton`（`sort-sheet.css`，層級 2200）、說明用 `SectionHelp`；`sort-sheet.css` 末段用 `!important` 蓋掉我的統計 `.cls-sticky`／`.cls-searchbox`／`.ms-head`／`.lb-pages` 的外框與陰影，原 `.cls-*` CSS 沒看過〔未驗證〕；規則助手主搜尋框永遠顯示是唯一例外。
 
 ## 8.（續）歷次重新產生紀錄（拆自 `QUICKSTART.md` 第 8 節）
+- 更早：前一次重新產生：2026-12-02（第三十四次，合併重生；更新次數滿 3 後由使用者要求「幫我合併」）：動了 9 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構與資料庫.md`、`架構_聚會房間與小工具.md`、`連帶關係圖_近期新增.md`、`畫面清單.md`、`未來目標.md`、`商業模式.md`；`未來目標_產品路線.md` 已含 13.9、沒動；`架構_前端畫面與圖鑑.md`、`畫面改版_近期.md`、`claude.ai該上傳甚麼.md` 沒傳）；`生成後.md` 兩個計數歸零，3.1 把 ⓪s 設計全文搬到 `架構_聚會房間與小工具.md` 第 25 節、⓪r 做法搬到 `連帶關係圖_近期新增.md` 第 21 節、⓪p／⓪q／⓪r／⓪t／⓪v 縮成只留未完成與〔未驗證〕，新增 ⓪w 現況；3.2 教訓併入 `QUICKSTART_教訓與陷阱.md` 第 6 節 123～133 項；容器沒有 `架構_前端畫面與圖鑑.md`，所以原定的「首頁圖示列第 24 節」改記在 `連帶關係圖_近期新增.md` 第 21 節。
 - 更早：前一次重新產生：2026-12-01（第三十三次，合併重生；`生成後.md` 更新次數逾期到 6 才做，使用者要求「開始合併」）：只動 6 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構_前端畫面與圖鑑.md`、`連帶關係圖_近期新增.md`、`畫面清單.md`）；`生成後.md` 兩個計數歸零，教訓併入 `QUICKSTART_教訓與陷阱.md` 第 6 節 108～122 項。（第三十二次的紀錄已搬到 `QUICKSTART_教訓與陷阱.md` 第 8 節（續）。）
 - 更早：前一次重新產生：2026-12-01（第三十二次，合併重生；更新次數滿 3 時做，之後逾期到 6）：只動 8 份檔；`生成後.md` 兩個計數歸零；3.2 的 15 條教訓併入 `QUICKSTART_教訓與陷阱.md` 第 6 節 91～105 項、另加 106～107。（第三十一次的紀錄已搬到 `QUICKSTART_教訓與陷阱.md` 第 8 節（續）。）
 - 更早：前一次重新產生：2026-12-01（第三十一次，合併重生；更新次數滿 3 時做）：只動 5 份檔（`QUICKSTART.md`、`生成後.md`、`畫面清單.md`、`連帶關係圖_近期新增.md`、`架構_前端畫面與圖鑑.md`）；`生成後.md` 兩個計數歸零；`QUICKSTART_教訓與陷阱.md` 沒傳，3.2 兩條新教訓留在 `生成後.md`。
