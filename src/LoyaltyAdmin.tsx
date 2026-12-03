@@ -1237,14 +1237,14 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                                 '報到的人會依這份清單評分：任一款評分完整就得 1 點，評分可以在家補。建立連結前至少要有一款。' +
                                 (wantMap ? '想玩人數只統計 VIP 玩家，僅供參考，想玩不等於會來。' : '')
                             }
+                            tools={
+                                <SearchToggle
+                                    value={gameSearch}
+                                    onChange={setGameSearch}
+                                    placeholder="搜尋遊戲名稱…"
+                                />
+                            }
                         />
-                        <div className="ui-toolrow ui-stog-host">
-                            <SearchToggle
-                                value={gameSearch}
-                                onChange={setGameSearch}
-                                placeholder="搜尋遊戲名稱…"
-                            />
-                        </div>
                         {gameMatches.length > 0 && (
                             <ul className="loy-picker-results">
                                 {gameMatches.map((game) => (
