@@ -1831,6 +1831,30 @@
 :root[data-theme="dark"] .ngw-field input::placeholder {
   color: #7f8f85;
 }
+:root[data-theme="dark"] .ngw-search {
+  background: #2a352e;
+  border-color: rgba(236, 239, 230, 0.2);
+  color: #ecefe6;
+}
+:root[data-theme="dark"] .ngw-search::placeholder {
+  color: #7f8f85;
+}
+:root[data-theme="dark"] .ngw-count,
+:root[data-theme="dark"] .ngw-results small {
+  color: #a3b1a7;
+}
+:root[data-theme="dark"] .ngw-un-name {
+  color: #ecefe6;
+}
+:root[data-theme="dark"] .ngw-ck {
+  background: #2a352e;
+  border-color: #a47a4a;
+  color: #fff;
+}
+:root[data-theme="dark"] .ngw-results button.on .ngw-ck {
+  background: #4a7a58;
+  border-color: #4a7a58;
+}
 :root[data-theme="dark"] .ngw-results {
   background: #2a352e;
   border-color: rgba(236, 239, 230, 0.2);

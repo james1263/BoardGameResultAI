@@ -1,8 +1,8 @@
-/* QR Code 視窗：固定配色（白底黑碼，深色模式也要能掃），層級高於 .modal-backdrop(1220) */
+/* QR Code 視窗：固定配色（白底黑碼，深色模式也要能掃），層級高於 .modal-backdrop(1220) 與新增聚會精靈 .ngw-backdrop(1260) */
 .qrd-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1230;
+  z-index: 1400;
   display: flex;
   align-items: center;
   justify-content: center;
