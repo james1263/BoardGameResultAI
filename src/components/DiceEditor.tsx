@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { DeleteButton, SwipeRow } from './SwipeRow'
 import {
   MAX_DICE,
   MAX_FACES,
@@ -68,6 +69,13 @@ export default function DiceEditor({
   const [iconOpen, setIconOpen] = useState(false)
   const [count, setCount] = useState(initial.count)
   const [faces, setFaces] = useState<DiceFace[]>(initial.faces)
+  // 每個骰面一個固定編號：刪掉中間一個時，右滑刪除的狀態不會跑到下一列
+  const nextKey = useRef(initial.faces.length)
+  const [keys, setKeys] = useState<number[]>(() => initial.faces.map((_, i) => i))
+  // 「同一面出現多次」平常收起來（絕大多數骰子每面只有一個），有骰面多於 1 個時一定顯示
+  const anyMulti = faces.some((f) => f.qty > 1)
+  const [qtyOn, setQtyOn] = useState(anyMulti)
+  const showQty = qtyOn || anyMulti
 
   const total = faceTotal(faces)
   const emptyLabel = faces.some((f) => !f.label.trim())
@@ -75,6 +83,22 @@ export default function DiceEditor({
 
   function setFace(i: number, patch: Partial<DiceFace>) {
     setFaces((cur) => cur.map((f, k) => (k === i ? { ...f, ...patch } : f)))
+  }
+
+  function resetFaces(next: DiceFace[]) {
+    setFaces(next)
+    setKeys(next.map(() => nextKey.current++))
+  }
+
+  function addFace() {
+    const k = nextKey.current++
+    setFaces((cur) => [...cur, { label: '', qty: 1 }])
+    setKeys((cur) => [...cur, k])
+  }
+
+  function removeFace(i: number) {
+    setFaces((cur) => cur.filter((_, k) => k !== i))
+    setKeys((cur) => cur.filter((_, k) => k !== i))
   }
 
   function save() {
@@ -144,7 +168,7 @@ export default function DiceEditor({
       <div className="de-field">
         <div className="de-quick">
           {QUICK.map((n) => (
-            <button key={n} type="button" className="de-chip" onClick={() => setFaces(diceTemplate(n))}>
+            <button key={n} type="button" className="de-chip" onClick={() => resetFaces(diceTemplate(n))}>
               d{n}
             </button>
           ))}
@@ -152,36 +176,51 @@ export default function DiceEditor({
       </div>
 
       <div className="de-field">
-        <span className="de-count">
-          骰面 {total}／{MAX_FACES}
-        </span>
+        <div className="de-facehead">
+          <span className="de-count">
+            骰面 {total}／{MAX_FACES}
+          </span>
+          <label className="de-qtyopt">
+            <input
+              type="checkbox"
+              checked={showQty}
+              disabled={anyMulti}
+              onChange={(event) => setQtyOn(event.target.checked)}
+            />
+            同一面出現多次
+          </label>
+        </div>
+        {showQty && (
+          <div className="de-fcols" aria-hidden="true">
+            <span>骰面內容</span>
+            <span>出現次數</span>
+          </div>
+        )}
         <ul className="de-faces">
           {faces.map((f, i) => (
-            <li key={i}>
-              <input
-                className="de-text de-face"
-                type="text"
-                maxLength={MAX_LABEL}
-                value={f.label}
-                aria-label={`第 ${i + 1} 個骰面（最多 ${MAX_LABEL} 字）`}
-                onChange={(event) => setFace(i, { label: event.target.value })}
-              />
-              <span className="de-x">×</span>
-              <NumField
-                value={f.qty}
-                min={1}
-                max={Math.max(1, MAX_FACES - (total - f.qty))}
-                onCommit={(n) => setFace(i, { qty: n })}
-                label={`第 ${i + 1} 個骰面的數量`}
-              />
-              <button
-                type="button"
-                className="de-del"
-                aria-label="刪除這個骰面"
-                onClick={() => setFaces((cur) => cur.filter((_, k) => k !== i))}
-              >
-                ✕
-              </button>
+            <li key={keys[i] ?? i}>
+              <SwipeRow onDelete={() => removeFace(i)}>
+                <div className="de-frow">
+                  <input
+                    className="de-text de-face"
+                    type="text"
+                    maxLength={MAX_LABEL}
+                    value={f.label}
+                    aria-label={`第 ${i + 1} 個骰面（最多 ${MAX_LABEL} 字）`}
+                    onChange={(event) => setFace(i, { label: event.target.value })}
+                  />
+                  {showQty && (
+                    <NumField
+                      value={f.qty}
+                      min={1}
+                      max={Math.max(1, MAX_FACES - (total - f.qty))}
+                      onCommit={(n) => setFace(i, { qty: n })}
+                      label={`第 ${i + 1} 個骰面的數量`}
+                    />
+                  )}
+                  <DeleteButton className="de-del" onDelete={() => removeFace(i)} />
+                </div>
+              </SwipeRow>
             </li>
           ))}
         </ul>
@@ -190,7 +229,7 @@ export default function DiceEditor({
           className="de-chip de-addface"
           aria-label="新增骰面"
           disabled={total >= MAX_FACES}
-          onClick={() => setFaces((cur) => [...cur, { label: '', qty: 1 }])}
+          onClick={addFace}
         >
           ＋
         </button>

@@ -388,5 +388,7 @@ export function summarize(results: string[]): string {
 }
 
 export function diceSummaryText(g: DiceGroup): string {
+    // 面數太多時只寫頭尾（例：d20 → 20 面（1…20）），不然卡片會被撐出邊界
+  if (g.faces.length > 8) return `${g.faces.length} 面（${g.faces[0].label}…${g.faces[g.faces.length - 1].label}）`
   return g.faces.map((f) => (f.qty > 1 ? `${f.label}×${f.qty}` : f.label)).join(' ')
 }

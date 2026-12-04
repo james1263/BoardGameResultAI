@@ -444,6 +444,7 @@ export default function GameTools({
   // 返回鍵、點視窗外面關閉前，先問工作區：有還沒儲存的工具就問要不要儲存
   const guardRef = useRef<(() => Promise<boolean>) | null>(null)
   const [reg, setReg] = useState(true)
+  const innerRef = useRef<(() => boolean) | null>(null)
 
   async function requestClose() {
     const guard = guardRef.current
@@ -456,7 +457,17 @@ export default function GameTools({
     onClose()
   }
 
-  useBackClose(requestClose, view !== null && reg)
+// 返回鍵：最裡面一層（骰面編輯、歷史工具）先退一層；沒有才走關閉流程
+  function handleBack() {
+    if (innerRef.current?.()) {
+      setReg(false)
+      window.setTimeout(() => setReg(true), 200)
+      return
+    }
+    void requestClose()
+  }
+
+  useBackClose(handleBack, view !== null && reg)
 
   // 關掉小工具視窗就清掉資源數量（只放記憶體），全螢幕也一起收回
   useEffect(() => {
@@ -495,7 +506,7 @@ export default function GameTools({
             <div className="gt-head">
               <span className="gt-title">🧰 小工具</span>
               <span className="gt-head-actions">
-                <button type="button" className="gt-close" aria-label="關閉" onClick={handleX}>
+                <button type="button" className="gt-close ui-desktop-close" aria-label="關閉" onClick={handleX}>
                   ×
                 </button>
               </span>
@@ -512,6 +523,7 @@ export default function GameTools({
             full={full}
             onToggleFull={() => setFull((v) => !v)}
             guardRef={guardRef}
+            innerRef={innerRef}
           />
         )}
       </div>

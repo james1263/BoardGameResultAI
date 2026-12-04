@@ -1,4 +1,5 @@
 import { FilterIcon } from './ToolIcons'
+import SearchToggle from './SearchToggle'
 import { useBackClose } from '../lib/useBackClose'
 import { askConfirm } from '../lib/askConfirm'
 import {
@@ -191,6 +192,7 @@ export default function GameModal({
   const [qrNoteOpen, setQrNoteOpen] = useState(false)
   const [qrPanelOpen, setQrPanelOpen] = useState(false)
   const [qrFiltered, setQrFiltered] = useState(false)
+  const [qrSearch, setQrSearch] = useState('')
   // 底部彈窗的全螢幕閱讀（快速複習、FAQ 類彈窗用）
   const [sheetFull, setSheetFull] = useState(false)
   const [showAllWall, setShowAllWall] = useState(false)
@@ -232,6 +234,7 @@ export default function GameModal({
       setQrNoteOpen(false)
       setQrPanelOpen(false)
       setQrFiltered(false)
+      setQrSearch('')
     }
   }, [sheet])
   useBackClose(onClose)
@@ -836,15 +839,18 @@ export default function GameModal({
             }
             headerExtra={
               sheet === 'review' ? (
-                <button
-                  type="button"
-                  className={`ui-iconbtn${qrPanelOpen || qrFiltered ? ' is-on' : ''}${qrFiltered ? ' has-dot' : ''}`}
-                  aria-label="篩選"
-                  aria-expanded={qrPanelOpen}
-                  onClick={() => setQrPanelOpen((value) => !value)}
-                >
-                  <FilterIcon />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={`ui-iconbtn${qrPanelOpen || qrFiltered ? ' is-on' : ''}${qrFiltered ? ' has-dot' : ''}`}
+                    aria-label="篩選"
+                    aria-expanded={qrPanelOpen}
+                    onClick={() => setQrPanelOpen((value) => !value)}
+                  >
+                    <FilterIcon />
+                  </button>
+                  <SearchToggle value={qrSearch} onChange={setQrSearch} placeholder="搜尋快速複習" />
+                </>
               ) : sheet === 'errata' ? (
                 <>
                   {canSeeErrata && (
@@ -922,18 +928,18 @@ export default function GameModal({
                   />
                   <strong className="grs-name">{game.name}</strong>
                 </div>
-              <RatingSection
-                key={`${game.bggName}-${ratings.status}`}
-                bggName={game.bggName}
-                api={ratings}
-                hideCommunity
-                beforeSave={
-                  personal.getEntry(game.bggName).played || ratings.getMine(game.bggName)
-                    ? undefined
-                    : () =>
+                <RatingSection
+                  key={`${game.bggName}-${ratings.status}`}
+                  bggName={game.bggName}
+                  api={ratings}
+                  hideCommunity
+                  beforeSave={
+                    personal.getEntry(game.bggName).played || ratings.getMine(game.bggName)
+                      ? undefined
+                      : () =>
                         askConfirm('這款你還沒標為「已玩」。儲存評分會同時把它標為已玩，確定要儲存嗎？')
-                }
-              />
+                  }
+                />
               </div>
             )}
             {sheet === 'errata' && !sheetReady && <p className="er-note">載入中…</p>}
@@ -958,6 +964,7 @@ export default function GameModal({
                 panelOpen={qrPanelOpen}
                 onPanelChange={setQrPanelOpen}
                 onFilteredChange={setQrFiltered}
+                searchQuery={qrSearch}
               />
             )}
           </GameInfoSheet>

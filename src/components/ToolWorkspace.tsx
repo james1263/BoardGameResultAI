@@ -103,6 +103,7 @@ export default function ToolWorkspace({
   full = false,
   onToggleFull,
   guardRef,
+  innerRef,
 }: {
   initialKind: WsKind
   onExitToGrid: () => void
@@ -110,6 +111,7 @@ export default function ToolWorkspace({
   onToggleFull?: () => void
   // 手機返回鍵、點視窗外面關閉前，外層會先問這裡（有還沒儲存的工具就問要不要儲存）；回傳 false＝不要關
   guardRef?: { current: (() => Promise<boolean>) | null }
+  innerRef?: { current: (() => boolean) | null }
 }) {
   const draft = useRef<Draft | null>(savedDraft && savedDraft.initialKind === initialKind ? savedDraft : null)
   const d0 = draft.current
@@ -407,6 +409,21 @@ export default function ToolWorkspace({
       guardRef.current = null
     }
   })
+  // 返回鍵（手機）：和 × 一樣，最裡面一層先退；沒有才讓外層關閉整個視窗
+  useEffect(() => {
+    if (!innerRef) return
+    innerRef.current = () => {
+      if (runInnerBack(backStack)) return true
+      if (historyOpen) {
+        closeHistory()
+        return true
+      }
+      return false
+    }
+    return () => {
+      innerRef.current = null
+    }
+  })
 
   function handleX() {
     // 最裡面一層（骰面編輯、歷史工具的編輯）先退一層
@@ -662,7 +679,7 @@ export default function ToolWorkspace({
           )}
           <button
             type="button"
-            className="gt-close"
+            className="gt-close ui-desktop-close"
             aria-label={setup ? '取消設定' : '回到小工具'}
             onClick={handleX}
           >

@@ -26,12 +26,18 @@
 }
 .de-chip:disabled, .de-btn:disabled, .dt-btn:disabled { opacity: 0.4; cursor: default; }
 .de-btn.main, .dt-btn.main { background: #2f6b4f; border-color: #2f6b4f; color: #fff; font-weight: 700; }
-.de-faces { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
-.de-faces li { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.de-faces { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.de-faces li { min-width: 0; }
+.de-frow { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .de-faces .de-text, .de-faces .de-num { min-height: 40px; padding: 6px 8px; }
-.de-faces .de-num { width: 42px; flex: none; padding: 6px 2px; }
-.de-x { opacity: 0.7; }
-.de-del { flex: none; border: 0; background: transparent; color: inherit; font-size: 16px; cursor: pointer; opacity: 0.7; padding: 4px; }
+.de-faces .de-num { width: 56px; flex: none; padding: 6px 2px; }
+.de-del { flex: none; width: 40px; height: 40px; align-items: center; justify-content: center; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: 0.7; padding: 0; }
+.de-del.armed { opacity: 1; color: #e0662a; }
+.de-facehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.de-qtyopt { display: flex; align-items: center; gap: 6px; font-size: 12px; opacity: 0.85; cursor: pointer; }
+.de-fcols { display: flex; gap: 8px; font-size: 11px; opacity: 0.6; }
+.de-fcols span:first-child { flex: 1; }
+.de-fcols span:last-child { width: 56px; text-align: center; margin-right: 48px; }
 .de-warn { margin: 0; color: #e0662a; font-size: 12px; }
 .de-btns, .dt-btns { display: flex; gap: 8px; }
 .de-btns .de-btn, .dt-btns .dt-btn { flex: 1; }
