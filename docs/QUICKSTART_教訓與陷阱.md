@@ -129,27 +129,13 @@
 120. 整排圖示靠右、順序反過來，優先用 `flex-direction: row-reverse`（外層與各小群組都加），DOM 順序已是「由右到左」時不必動 tsx；絕對定位蓋在某圖示旁的搜尋框，`left`／`right` 要跟著反過來。
 121. 把子元件的工具圖示放進外層視窗標題列：外層在 `headerExtra` 放 `<span ref={setSlot} className="xxx-head-slot" />`（CSS `display: contents`），子元件新增 `toolSlot` 參數用 `createPortal` 放進去；`toolSlot === undefined` 時退回原位置，避免別的使用處圖示消失；不需要動外層元件的標題列結構。
 122. 使用者說「那幾個不要 add 的檔我確定可以 push」時照他說的 add，但先 `git status` 確認仍是 modified、帶 .ts 的先 `npm.cmd run build`；那是別聊天室改的資料檔，`index.ts` 登記與格式要對得上。
-123. 判斷 CSS class 有沒有人用，只比對完整名稱不夠：class 常在 tsx 用樣板字串拼出來（`game-art-${game.id}`、`view-${viewMode}`、`mrh-${row.status}`），要直接搜前綴字串本身（`Select-String -SimpleMatch 'mrh'`），連片段都沒有才算死規則。
-124. PowerShell 掃描指令不要加 `Select-Object -First N` 就下結論（前 N 筆可能被別的命中佔滿）；貼多行指令結尾不要帶空行，否則會停在 `>>` 續行、整段沒執行（Ctrl+C 跳出後分段貼）。
-125. 只刪「選擇器清單中的一項」和「整條規則」要分開處理，改完用 `git --no-pager diff` 看那個檔（清單最後一項後面要接 `{`）；結果出現名字相近的行（`.mrh-sortrow`）先確認是不是誤報。
-126. 防閃爍不要用「確定前先隱形」：會變成「整排消失再出現」，比逐顆冒出來更怪。照上次的樣子先畫（記住上次有沒有登入與身分，確定後再覆寫），跟暱稱、俱樂部數字同一套。
-127. 把元素從一邊搬到另一邊（暱稱從右上搬到左上），要一起檢查「往哪邊展開」的東西（帳號選單 `right: 0` 要改 `left: 0`）與「推到右邊」的 `margin-left: auto` 跟著誰。
-128. 改資料庫函式簽名（多一個參數、多一個回傳欄位）要先 `drop function` 舊簽名再建新的，並存 rollback 檔；骰子等新種類寫進同一張表時，舊的讀取函式要先排除（`loadTemplates` 排除 `tool = dice`），否則會被當成計分表顯示。
-129. 刪掉畫面區塊後，逐一檢查「只在那個區塊用到的」變數、props、import、函式（例如拿掉玩家名字框後的 `currentName`、`setPlayers`、`WS_*` 常數）：用 `Select-String` 搜名字，不要等 build 報 TS6133；交付前先自己 grep。
-130. build 通過不代表功能有作用：選填 props（`onToggleFull`）沒傳也會過；交付含新 props 的功能時，除了 build，還要給 `Select-String` 驗證「呼叫端有傳」，並請使用者實際點一次。
-131. iPhone 的數字鍵盤（`inputMode="numeric"`）沒有 Enter／確定鍵，「按確定跳下一格」做不到；要靠鍵盤上方自己的工具列（`visualViewport` 算位置、按鈕 `onMouseDown` 取消預設避免搶焦點、`createPortal` 到 body）。要把樣式寫在 `.gt-root` 外面，深色另寫。
-132. 中文圓體（粉圓）通常只有一個字重，網站裡的 `font-weight: 700／800` 會變成瀏覽器合成的粗體，看起來糊或太粗；字檔很大要自己託管並 `font-display: swap`；缺字會退回備援字體，`--app-font` 要寫好備援（動工前查官方授權頁）。
-133. 容器裡看含中文的檔案用 Python 讀寫（以位元組讀、`utf-8` 解碼、保留 CRLF），不要用 `cut -c`、`head -c`、`tail -c`（按位元組切、會切斷中文，輸出會變成無效 UTF-8 整個吃掉）。
-134. 標題列搬家前，先用 `Select-String` 找出各畫面真正畫「＋」與搜尋的檔：玩錯紀錄、詞庫的工具列在 `ErrataAdmin.tsx`、`GlossaryAdmin.tsx`，標題列位置卻要從上層 `RulebookBatchUpload.tsx` 往下傳，只看一個檔會漏。外層視窗給位置、內容檔用 `toolSlot` 加 `createPortal` 放進去（做法範本＝`MemberAdmin.tsx`）。
-135. 搬到標題列時先保留 `toolSlot === undefined` 的備用分支（沒傳位置就照舊放內容區），等手機確認全部走新位置，再一起刪備用分支與舊 CSS（規則 13）；刪之前用 `Select-String` 確認舊 class 沒人用。
-136. 額度快用完時，先請 AI 更新 `生成後.md`（計數、待辦），不要等最後；容器被限流寫不出檔時，先把要貼的段落貼在對話，之後再產生檔案，不要硬重試。
-137. 名稱同名不同物要寫清楚：`WsKind` 的 `'timer'`（單機倒數計時器，工作區工具）與 `NewGatheringWizard.tsx`／`gameTable.ts` 的 `'timer'`（房間多人同步計時器，`RoomTimer.tsx`）是兩個東西；動手前先確認指哪個。
-138. 新元件要沿用別的元件的 CSS class（例如 `tr-*`）時，先用 `Select-String -Path src\styles\*.css -Pattern "tr-backdrop"` 找出定義在哪個檔再 import，不要憑檔名猜；那份 CSS 若只在別的元件載入，換個地方用就沒有樣式（這次 `tr-*` 在 `today-room.css`，不在 `room-timer.css`）。
-139. 資料表只開 SELECT 政策、寫入靠 `security definer` 函式時，新功能優先做「獨立新表＋新函式」，不去改沒看過線上定義的既有函式；先請使用者貼相關函式（例如 `game_table_visible`、`get_room_players`）看管理者與出席者的判斷寫法，新函式照同樣寫法。
-140. Supabase SQL Editor 一次執行多段查詢只顯示最後一段的結果；驗證查詢要一段一段跑，或把多項合成一個查詢（例如 `select (select count(*) …) as tables, (select count(*) …) as functions`），否則看不出前面幾項有沒有成功。
-141. 使用者提出的規則要再問「是哪一個入口」：這次「聚會連結上限 +1」只用在今日聚會視窗的新增成員（連結已發出才臨時加人），聚會設定頁的手動加入因為先於設定上限，使用者決定維持不變。
-142. 深色模式：加「選中／on」狀態的淺色底時，同一個選擇器在 `dark-theme-all.css` 也要有深色版，否則字是淺色、底還是淺色就看不到（這次 `.ngw-results button.on`）；新增狀態樣式後用 `Select-String -Path src\styles\dark-theme-all.css -Pattern "選擇器"` 確認有對應規則。
-143. 給使用者的指令不要留 `<…>` 占位符：PowerShell 會把 `<` 當重新導向運算子而整段不執行（`git add <路徑>` 這次就失敗）；路徑不確定時先給 `Get-ChildItem -Path src -Recurse -Include 檔名 | Select-Object -ExpandProperty FullName` 查，再寫完整指令。
+
+123. build 型別錯誤 TS2345：`tpl.rows.map(r => ({...r, kind: cond ? 'count' : 'score'}))` 的 `kind` 會被推成 `string`；要寫 `const rows: SheetRow[] = ...map((r): SheetRow => ({...}))`。
+124. 使用者說「找不到檔案」時，先確認 AI 交付的檔案是否真的放進專案：用 `Get-ChildItem src -Recurse -Filter "檔名*"` 與 `Select-String -Path src\components\GameTable.tsx -Pattern "GameFullScreen"` 查；不存在就重放，不要在不存在的檔上修 bug。
+125. 抽屜／全螢幕層級先查表再定：房間視窗 1230、全螢幕 1240、抽屜 1242、名詞看圖 1250、邀請 1350、確認 2000、快速複習篩選 2950；外殼 portal 到 body 時要自帶 `gtb-root`，因為 `game-table.css` 樣式都掛在 `.gtb-root.gtb-root` 下。
+126. 樣式只寫給某容器（如 `.tr-sheet-x .tr-primary`）時，換到別的容器（`.gd-inline-room`）按鈕會掉回預設灰；先查按鈕 class 的選擇器範圍，直接改原規則加選擇器，不要另寫蓋寫檔。
+127. 使用者連續補需求時，先拆批並列預設值等「照建議」；需要新資料庫欄位的批次排最後，並先請使用者貼 `information_schema.columns`、`gameTableSync.ts`、`gameTable.ts`。
+128. AI 沒有最新的 `生成後.md`／`QUICKSTART.md` 時，不要憑舊版重寫；只交增補段落，請使用者以電腦上現在那份為底。
 
 ## 7. 技術提醒與陷阱（去重）
 1. plpgsql 函式建立成功不代表能執行；欄位名稱先查 `information_schema.columns`；`player_profiles` 主鍵是 `id`；搜尋失敗排查＝F12 Console／Network Response。
@@ -188,9 +174,6 @@
 32. 全站圖示化：搜尋框用 `SearchToggle`（`ui-stog-*` 在 `ui-kit.css`）、排序用 `SortButton`（`sort-sheet.css`，層級 2200）、說明用 `SectionHelp`；`sort-sheet.css` 末段用 `!important` 蓋掉我的統計 `.cls-sticky`／`.cls-searchbox`／`.ms-head`／`.lb-pages` 的外框與陰影，原 `.cls-*` CSS 沒看過〔未驗證〕；規則助手主搜尋框永遠顯示是唯一例外。
 
 ## 8.（續）歷次重新產生紀錄（拆自 `QUICKSTART.md` 第 8 節）
-- 更早：前一次重新產生：2026-12-02（第三十四次，合併重生；更新次數滿 3 後由使用者要求「幫我合併」）：動了 9 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構與資料庫.md`、`架構_聚會房間與小工具.md`、`連帶關係圖_近期新增.md`、`畫面清單.md`、`未來目標.md`、`商業模式.md`；`未來目標_產品路線.md` 已含 13.9、沒動；`架構_前端畫面與圖鑑.md`、`畫面改版_近期.md`、`claude.ai該上傳甚麼.md` 沒傳）；`生成後.md` 兩個計數歸零，3.1 把 ⓪s 設計全文搬到 `架構_聚會房間與小工具.md` 第 25 節、⓪r 做法搬到 `連帶關係圖_近期新增.md` 第 21 節、⓪p／⓪q／⓪r／⓪t／⓪v 縮成只留未完成與〔未驗證〕，新增 ⓪w 現況；3.2 教訓併入 `QUICKSTART_教訓與陷阱.md` 第 6 節 123～133 項；容器沒有 `架構_前端畫面與圖鑑.md`，所以原定的「首頁圖示列第 24 節」改記在 `連帶關係圖_近期新增.md` 第 21 節。
-- 更早：前一次重新產生：2026-12-01（第三十三次，合併重生；`生成後.md` 更新次數逾期到 6 才做，使用者要求「開始合併」）：只動 6 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構_前端畫面與圖鑑.md`、`連帶關係圖_近期新增.md`、`畫面清單.md`）；`生成後.md` 兩個計數歸零，教訓併入 `QUICKSTART_教訓與陷阱.md` 第 6 節 108～122 項。（第三十二次的紀錄已搬到 `QUICKSTART_教訓與陷阱.md` 第 8 節（續）。）
-- 更早：前一次重新產生：2026-12-01（第三十二次，合併重生；更新次數滿 3 時做，之後逾期到 6）：只動 8 份檔；`生成後.md` 兩個計數歸零；3.2 的 15 條教訓併入 `QUICKSTART_教訓與陷阱.md` 第 6 節 91～105 項、另加 106～107。（第三十一次的紀錄已搬到 `QUICKSTART_教訓與陷阱.md` 第 8 節（續）。）
 - 更早：前一次重新產生：2026-12-01（第三十一次，合併重生；更新次數滿 3 時做）：只動 5 份檔（`QUICKSTART.md`、`生成後.md`、`畫面清單.md`、`連帶關係圖_近期新增.md`、`架構_前端畫面與圖鑑.md`）；`生成後.md` 兩個計數歸零；`QUICKSTART_教訓與陷阱.md` 沒傳，3.2 兩條新教訓留在 `生成後.md`。
 - 更早：前一次重新產生：2026-11-30（第三十次，合併重生；更新次數 3 時準時做）：只動 10 份檔（`生成後.md`、`QUICKSTART.md`、`QUICKSTART_教訓與陷阱.md`、`架構_前端畫面與圖鑑.md`、`架構_聚會房間與小工具.md`、`連帶關係圖_近期新增.md`、`快速複習.md`、`畫面清單.md`，另 `BGG討論整理規則.md`、`商業模式.md` 只改檔頭路徑）；`生成後.md` 兩個計數歸零；〔使用者決定〕以後合併只傳相關檔（見下一條）；所有 .md 搬進 `docs\`。`bggName清單.md`、`claude.ai該上傳甚麼.md` 這次沒傳、沒改。
 - 更早：最近一次重新產生：2026-11-30（第二十九次，合併重生；更新次數 10，已逾期）：`生成後.md` 兩個計數歸零，3.1 只留還沒做的項目；`bggName清單.md` 補四款；各主文件的增補以「可貼入的段落」交付（容器沒有那些檔，不能用腳本改），使用者貼入後才算完整；`未來目標.md`、`卡表與資源資料蒐集清單.md` 沒收到、沒有動；AI 沒讀過各程式檔，只依 `生成後.md` 與使用者貼的 build 輸出整理，標〔未驗證〕。
