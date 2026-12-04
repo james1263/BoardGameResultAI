@@ -8,6 +8,7 @@ import ScatterChart, { type ScatterPoint } from './ScatterChart'
 import { createPortal } from 'react-dom'
 import SearchToggle from './SearchToggle'
 import SortButton from './SortButton'
+import HintButton from './HintButton'
 import '../styles/stats-chart.css'
 
 type Metric = 'overall' | 'composite' | RatingKey
@@ -185,7 +186,6 @@ function ScoreList({
     const [search, setSearch] = useState('')
     const [low, setLow] = useState(false)
     const [base, setBase] = useState<'composite' | 'overall'>('composite')
-    const [showInfo, setShowInfo] = useState(false)
 
     const scored = useMemo(() => rows.filter((row) => row.values[base] != null), [rows, base])
     const unscoredCount = rows.length - scored.length
@@ -208,24 +208,26 @@ function ScoreList({
 
     return (
         <>
-            <div className="ms-head">
-                <div className="lb-pages pb-toggle">
-                    <button type="button" className={base === 'composite' ? 'active' : ''} onClick={() => setBase('composite')}>
-                        綜合評分
-                    </button>
-                    <button type="button" className={base === 'overall' ? 'active' : ''} onClick={() => setBase('overall')}>
-                        整體評分
-                    </button>
-                </div>
-                <button type="button" className="ms-info ui-help" aria-label="說明" aria-expanded={showInfo} onClick={() => setShowInfo((v) => !v)}>
-                    !
-                </button>
+            <div className="ui-pilltabs" role="tablist">
+                <HintButton
+                    role="tab"
+                    aria-selected={base === 'composite'}
+                    className={`ui-pilltab ${base === 'composite' ? 'active' : ''}`}
+                    hint={`綜合分數＝喜歡度、玩家影響性、溝通度、變化度、獨特性、適合留下來，六項加總（最高 30 分，不含整體分數）。${csv ? '管理者以 CSV 換算分數為準，不看手動評分。' : '只算你自己的評分。'}`}
+                    onClick={() => setBase('composite')}
+                >
+                    綜合評分
+                </HintButton>
+                <HintButton
+                    role="tab"
+                    aria-selected={base === 'overall'}
+                    className={`ui-pilltab ${base === 'overall' ? 'active' : ''}`}
+                    hint={`整體評分＝你給的 1～10 分。${csv ? '管理者以 CSV 換算分數為準，不看手動評分。' : '只算你自己的評分。'}`}
+                    onClick={() => setBase('overall')}
+                >
+                    整體評分
+                </HintButton>
             </div>
-            {showInfo && (
-                <p className="st-tip">
-                    綜合分數＝喜歡度、玩家影響性、溝通度、變化度、獨特性、適合留下來，六項加總（最高 30 分，不含整體分數）；整體評分＝你給的 1～10 分。{csv ? '管理者以 CSV 換算分數為準，不看手動評分。' : '只算你自己的評分。'}
-                </p>
-            )}
             {toolSlot ? (
                 createPortal(
                     <>

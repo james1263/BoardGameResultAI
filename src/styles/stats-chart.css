@@ -337,35 +337,6 @@
   max-width: 100%;
 }
 
-/* 我的統計：綜合／整體切換列與 ⓘ 說明鈕 */
-.ms-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-}
-.ms-head .lb-pages.pb-toggle {
-  flex: 1;
-}
-.ms-head .lb-pages.pb-toggle button {
-  flex: 1;
-  padding: 6px 10px;
-  font-size: 13px;
-}
-.ms-info {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #d9ceb4;
-  border-radius: 50%;
-  background: #fff;
-  color: #5d6f64;
-  font: inherit;
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-}
-
 /* 分布圖：預設只擋橫向手勢，縱向滑動交給頁面（打開「拖曳縮放」才整個接管） */
 .sc-svg.sc-pan-y {
   touch-action: pan-y;
