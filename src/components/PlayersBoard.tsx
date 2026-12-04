@@ -220,18 +220,20 @@ export default function PlayersBoard({
 
       {currentGroup.tabs.length > 1 && (
         <div className="lb-hintrow">
-          <span className="lb-pages pb-toggle">
+          <div className="ui-pilltabs" role="tablist">
             {currentGroup.tabs.map((item) => (
               <HintButton
                 key={item.key}
                 hint={tabHint(item.key)}
-                className={tab === item.key ? 'active' : ''}
+                role="tab"
+                aria-selected={tab === item.key}
+                className={`ui-pilltab ${tab === item.key ? 'active' : ''}`}
                 onClick={() => setTab(item.key)}
               >
                 {item.label}
               </HintButton>
             ))}
-          </span>
+          </div>
         </div>
       )}
 

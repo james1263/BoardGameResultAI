@@ -280,12 +280,12 @@ export default function MyRatingsHub({
                                 </p>
                             )}
 
-                            <div className="mrh-seg" role="tablist" aria-label="清單範圍">
+                            <div className="ui-pilltabs" role="tablist" aria-label="清單範圍">
                                 <button
                                     type="button"
                                     role="tab"
                                     aria-selected={scope === 'played'}
-                                    className={scope === 'played' ? 'active' : ''}
+                                    className={`ui-pilltab ${scope === 'played' ? 'active' : ''}`}
                                     onClick={() => setScope('played')}
                                 >
                                     已玩的遊戲 {playedRows.length}
@@ -294,21 +294,21 @@ export default function MyRatingsHub({
                                     type="button"
                                     role="tab"
                                     aria-selected={scope === 'all'}
-                                    className={scope === 'all' ? 'active' : ''}
+                                    className={`ui-pilltab ${scope === 'all' ? 'active' : ''}`}
                                     onClick={() => setScope('all')}
                                 >
                                     全部桌遊 {allRows.length}
                                 </button>
                             </div>
 
-                            <div className="mrh-filters" role="tablist" aria-label="評分狀態">
+                            <div className="ui-pilltabs" role="tablist" aria-label="評分狀態">
                                 {FILTERS.map((item) => (
                                     <button
                                         key={item.key}
                                         type="button"
                                         role="tab"
                                         aria-selected={filter === item.key}
-                                        className={`mrh-filter ${filter === item.key ? 'active' : ''}`}
+                                        className={`ui-pilltab ${filter === item.key ? 'active' : ''}`}
                                         onClick={() => setFilter(item.key)}
                                     >
                                         {item.label} {counts[item.key]}

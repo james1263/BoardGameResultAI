@@ -125,13 +125,8 @@
 
 /* 我的統計：拿掉搜尋列周圍多出來的外框、圓弧與陰影（使用者 2026-11-30 截圖；舊 .cls-* 樣式沒看過，先強制蓋掉〔未驗證〕） */
 body .mylist-drawer.club-stats .cls-sticky,
-body .mylist-drawer.club-stats .cls-searchbox,
-body .mylist-drawer.club-stats .ms-head,
-body .mylist-drawer.club-stats .lb-pages {
-  box-shadow: none !important;
-}
-body .mylist-drawer.club-stats .cls-sticky,
 body .mylist-drawer.club-stats .cls-searchbox {
   border: 0 !important;
   border-radius: 0 !important;
+  box-shadow: none !important;
 }

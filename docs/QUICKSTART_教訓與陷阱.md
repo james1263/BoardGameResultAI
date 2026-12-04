@@ -144,6 +144,9 @@
 134. 專案裡的 `生成後.md`、`claude.ai該上傳甚麼.md` 副本可能是舊版或傳錯檔：2026-12-04 發現 `claude.ai該上傳甚麼.md` 的內容其實是 `架構_聚會房間與小工具.md` 的完整複本（位元組完全相同，兩次上傳都是），而 `架構_聚會房間與小工具.md` 缺第 25 節；整合前用 `cmp` 或檔頭確認檔案內容對得上檔名，並檢查文件中被引用的章節編號是否真的存在。
 135. 重生時，上一次重生沒帶走的內容（例如只記在 `生成後.md` 的 12-04 補記）要逐項搬到對應主文件，並用 `Select-String` 抽查（`game_final_scores`、`seat_info`、`useInnerBack`、`回合計數器` 在 `架構與資料庫.md`、`架構_聚會房間與小工具.md`、`連帶關係圖_近期新增.md` 各出現一次以上）。
 136. 使用者說「那時候搞錯」時，把更正寫成〔使用者決定〕並明確標示舊描述作廢（例：暫停只凍結時間，只有「結束回合」換人；6-3 原定義作廢），並問新的定義，不要沿用舊名稱繼續做。
+137. 刪共用 class 的 CSS 前，先用 `Select-String -Path src\*.tsx,src\components\*.tsx -Pattern "class1|class2"` 確認 .tsx 沒人用，再連同深色規則（`dark-theme-all.css`）、`sort-sheet.css`、各抽屜範圍檔（`club-stats.css`、`club-leaderboard.css`）一起刪；只 grep CSS 會漏掉 .tsx，只改 .tsx 會留下死規則（2026-12-04 `lb-pages`、`mrh-seg`、`mrh-filter`、`pb-toggle` 清理，連 `sort-sheet.css` 末段都有殘留）。
+138. 使用者上傳的檔案有時只列路徑、內容沒進對話（這次 `MyRatingsHub.tsx`、`dark-theme-all.css`）：用 `bash` 讀 `/mnt/user-data/uploads/`，不要說沒收到、也不要憑記憶改。改檔用 Python 以 `newline=''` 讀寫保留原換行，交付前用 Python 數 `b'\r\n'` 核對（`bash -c` 單引號裡的 `$"\r"` 不是換行字元，`grep -c` 會亂數）；大括號展開（`{a,b}`）在 `/bin/sh` 不能用，要寫 `bash -c`。
+139. 主檔變大（`QUICKSTART.md` 90 KB、`生成後.md` 85 KB）是因為「不可刪未完成項、使用者決定、〔未驗證〕」只增不減；解法是原文搬到存檔檔（`QUICKSTART_現況存檔.md`、`生成後_待辦存檔.md`），主檔只留現況、下一步、使用者決定、規則，存檔檔平常不傳；之後每次合併重生把已穩定或已完成的 ⓪z 項目搬進存檔，不要再長回來。
 
 ## 7. 技術提醒與陷阱（去重）
 1. plpgsql 函式建立成功不代表能執行；欄位名稱先查 `information_schema.columns`；`player_profiles` 主鍵是 `id`；搜尋失敗排查＝F12 Console／Network Response。
@@ -182,6 +185,7 @@
 32. 全站圖示化：搜尋框用 `SearchToggle`（`ui-stog-*` 在 `ui-kit.css`）、排序用 `SortButton`（`sort-sheet.css`，層級 2200）、說明用 `SectionHelp`；`sort-sheet.css` 末段用 `!important` 蓋掉我的統計 `.cls-sticky`／`.cls-searchbox`／`.ms-head`／`.lb-pages` 的外框與陰影，原 `.cls-*` CSS 沒看過〔未驗證〕；規則助手主搜尋框永遠顯示是唯一例外。
 
 ## 8.（續）歷次重新產生紀錄（拆自 `QUICKSTART.md` 第 8 節）
+- 更早：重新產生：2026-12-04（第三十七次，合併重生，`c291ddb`）：只動 .md；12-04 補記當時仍只留在 `生成後.md`，第三十八次才搬進各主文件。第三十五、三十六次紀錄已搬到 `QUICKSTART_教訓與陷阱.md` 第 8 節（續）。
 - 更早：2026-12-03（第三十六次，合併重生；更新次數 4 已逾期後由使用者要求）：動了 8 份檔；`生成後.md` 兩個計數歸零。
 - 更早：2026-12-03（第三十五次，合併重生）：動了 10 份檔；`連帶關係圖_近期新增.md`、`商業模式.md` 當時沒傳，連帶關係已在第三十六次補入。
 - 更早：2026-12-04（第三十七次，合併重生，`c291ddb`）：只動 .md；但 12-04 補記（回合計數器、終局分數、骰子畫面批）仍只留在 `生成後.md`，第三十八次才搬進各主文件。

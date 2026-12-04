@@ -1329,16 +1329,6 @@
 }
 
 /* ---------- 切換列、說明字 ---------- */
-:root[data-theme="dark"] .lb-pages {
-  background: #2b362f;
-}
-:root[data-theme="dark"] .lb-pages button {
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .lb-pages button.active {
-  background: #4a7a58;
-  color: #f5f1e4;
-}
 :root[data-theme="dark"] .sc-note,
 :root[data-theme="dark"] .st-tip {
   color: #a3b1a7;
@@ -1540,26 +1530,6 @@
 :root[data-theme="dark"] .mrh-date,
 :root[data-theme="dark"] .mrh-chev {
   color: #a3b1a7;
-}
-:root[data-theme="dark"] .mrh-seg {
-  background: #2b362f;
-}
-:root[data-theme="dark"] .mrh-seg button {
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .mrh-seg button.active {
-  background: #4a7a58;
-  color: #f5f1e4;
-}
-:root[data-theme="dark"] .mrh-filter {
-  background: #2a352e;
-  border-color: rgba(236, 239, 230, 0.16);
-  color: #ecefe6;
-}
-:root[data-theme="dark"] .mrh-filter.active {
-  background: #4a7a58;
-  border-color: #4a7a58;
-  color: #fff;
 }
 :root[data-theme="dark"] .mrh-detail {
   background: #1d2822;

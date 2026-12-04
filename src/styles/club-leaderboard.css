@@ -147,19 +147,9 @@
   color: var(--lc-accent);
 }
 
-/* ---------- 說明列、最高／最低切換（沿用 .lb-pages.pb-toggle） ---------- */
+/* ---------- 說明列 ---------- */
 .mylist-drawer.club-leaderboard .mylist-body {
   padding: 12px 16px 28px;
-}
-.mylist-drawer.club-leaderboard .lb-pages {
-  background: var(--lc-tab-bg);
-}
-.mylist-drawer.club-leaderboard .lb-pages button {
-  color: var(--lc-ink);
-}
-.mylist-drawer.club-leaderboard .lb-pages button.active {
-  background: var(--lc-tab-on);
-  color: var(--lc-tab-on-ink);
 }
 .mylist-drawer.club-leaderboard .mylist-empty,
 .mylist-drawer.club-leaderboard .st-tip,

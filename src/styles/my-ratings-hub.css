@@ -31,63 +31,6 @@
   color: #6b6455;
 }
 
-/* 範圍切換：已玩的遊戲｜全部桌遊 */
-.mrh-seg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: #efe6d2;
-  border-radius: 12px;
-  padding: 3px;
-  gap: 3px;
-  margin-bottom: 8px;
-}
-.mrh-seg button {
-  border: 0;
-  background: transparent;
-  color: #34463c;
-  border-radius: 9px;
-  padding: 7px 6px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.mrh-seg button.active {
-  background: #456b50;
-  color: #fbf7ec;
-}
-
-.mrh-filters {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.mrh-filter {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  border: 1px solid #d8cdb5;
-  background: #fbf7ec;
-  color: #34463c;
-  border-radius: 999px;
-  padding: 0 2px;
-  font-size: 13px;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  white-space: nowrap;
-  min-width: 0;
-  cursor: pointer;
-}
-.mrh-filter.active {
-  background: #34463c;
-  border-color: #34463c;
-  color: #fbf7ec;
-}
-
 .mrh-tools {
   display: flex;
   flex-direction: column;

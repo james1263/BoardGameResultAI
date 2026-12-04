@@ -1,29 +1,4 @@
-/* 排行榜三頁切換（遊戲榜｜統計表）與統計表分布圖 */
-.lb-pages {
-  display: flex;
-  gap: 6px;
-  margin: 0 0 10px;
-  padding: 4px;
-  background: #efe6d2;
-  border-radius: 12px;
-}
-.lb-pages button {
-  flex: 1;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: #34463c;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.lb-pages button.active {
-  background: #456b50;
-  color: #fbf7ec;
-}
-
+/* 統計表分布圖 */
 /* 統計表嵌在排行榜頁面裡：不要視窗外框 */
 .st-modal.st-embedded {
   position: static;
@@ -143,17 +118,6 @@
   font-size: 12px;
   color: #7a8a80;
 }
-.lb-pages.pb-toggle {
-  margin: 0;
-  padding: 2px;
-  gap: 2px;
-}
-.lb-pages.pb-toggle button {
-  flex: none;
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
 /* 分布圖：縮放、拖曳 */
 .sc-svg.sc-zoomable {
   touch-action: none;

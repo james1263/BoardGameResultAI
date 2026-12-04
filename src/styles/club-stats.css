@@ -349,16 +349,6 @@
 }
 
 /* ---------- 綜合評分（MyRatingsPanel，只在這個抽屜內調色與卡片化） ---------- */
-.mylist-drawer.club-stats .lb-pages {
-  background: var(--cs-tab-bg);
-}
-.mylist-drawer.club-stats .lb-pages button {
-  color: var(--cs-ink);
-}
-.mylist-drawer.club-stats .lb-pages button.active {
-  background: var(--cs-tab-on);
-  color: var(--cs-tab-on-ink);
-}
 .mylist-drawer.club-stats .cls-sticky {
   background: var(--cs-bg);
 }
