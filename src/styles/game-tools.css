@@ -277,6 +277,16 @@
   color: #26331f;
   cursor: pointer;
 }
+.gt-root.gt-root .gt-dice-area.gt-dice-multi {
+  min-height: 0;
+  gap: 8px;
+  padding: 12px 8px;
+}
+.gt-root.gt-root .gt-dice-multi .gt-die {
+  min-width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
 .gt-root.gt-root .gt-dice-area:disabled {
   opacity: 1;
   cursor: default;
@@ -585,7 +595,7 @@
 }
 :root[data-theme="dark"] .gt-root.gt-root .gt-formula { color: #9fd0a8; }
 :root[data-theme="dark"] .gt-root.gt-root .gt-hint,
-:root[data-theme="dark"] .gt-root.gt-root .gt-counts-title,
+:root[data-theme="dark"] .gt-root.gt-root .gt-counts-title { color: #b7c4ae; }
 :root[data-theme="dark"] .gt-root.gt-root .gt-primary,
 :root[data-theme="dark"] .gt-root.gt-root .gt-ok { background: #3b7a49; }
 :root[data-theme="dark"] .gt-root.gt-root .gt-secondary {

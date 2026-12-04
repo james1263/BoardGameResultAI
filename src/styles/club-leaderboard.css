@@ -200,22 +200,23 @@
 /* ---------- 榜單列表：卡片（名次、封面、名稱、數值） ---------- */
 .mylist-drawer.club-leaderboard .mylist-list {
   display: grid;
-  gap: 8px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .mylist-drawer.club-leaderboard .mylist-list > .mylist-item {
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  padding: 8px 12px 8px 10px;
-  border: 1px solid var(--lc-line);
-  border-radius: 14px;
-  background: var(--lc-card);
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--lc-line);
+  border-radius: 0;
+  background: transparent;
 }
 .mylist-drawer.club-leaderboard .mylist-list .mylist-thumb {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   border-radius: 10px;
 }
 .mylist-drawer.club-leaderboard .mylist-info {
@@ -230,8 +231,10 @@
   white-space: nowrap;
 }
 .mylist-drawer.club-leaderboard .lb-rank {
-  width: 2em;
+  width: 1.4em;
   color: var(--lc-accent);
+  font-size: 26px;
+  line-height: 1;
 }
 .mylist-drawer.club-leaderboard .lb-rank.top {
   color: var(--lc-gold); /* 前三名金色強調 */
@@ -242,6 +245,7 @@
 }
 .mylist-drawer.club-leaderboard .lb-value strong {
   color: var(--lc-ink);
+  font-size: 18px;
 }
 .mylist-drawer.club-leaderboard .lb-value span {
   color: var(--lc-sub);
@@ -260,18 +264,12 @@
   cursor: pointer;
 }
 .mylist-drawer.club-leaderboard .mylist-list > .lb-people-row {
-  margin-top: -8px;
-  padding: 8px 12px 10px;
-  border: 1px solid var(--lc-line);
-  border-top: 0;
-  border-radius: 0 0 14px 14px;
-  background: var(--lc-card);
+  padding: 8px 4px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--lc-line);
+  background: transparent;
   color: var(--lc-ink);
   list-style: none;
-}
-.mylist-drawer.club-leaderboard .mylist-list > .mylist-item:has(+ .lb-people-row) {
-  border-bottom-right-radius: 0;
-  border-bottom-left-radius: 0;
 }
 
 /* ---------- 空狀態 ---------- */

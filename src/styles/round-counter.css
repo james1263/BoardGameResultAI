@@ -1,0 +1,129 @@
+/* 回合計數器（全新元件的樣式，掛在 GameFinal.tsx；顏色用 currentColor／半透明，深淺色都能看） */
+.rc-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-height: 44px;
+  max-width: 132px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  line-height: 1.15;
+}
+.rc-chip b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.rc-chip small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.rc-chip.mine {
+  border-color: #ff6a00;
+  background: rgba(255, 106, 0, 0.16);
+}
+.gtb-arrow.rc-go:not(:disabled) {
+  background: #ff6a00;
+  border-color: #ff6a00;
+  color: #fff;
+}
+
+.rc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 10px;
+  opacity: 0.6;
+}
+.rc-list li.on {
+  opacity: 1;
+}
+.rc-check {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rc-check span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-cur {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rc-mv {
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.rc-mv:disabled {
+  opacity: 0.3;
+}
+.rc-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.rc-n {
+  width: 84px;
+}
+.rc-warn {
+  color: #d64545;
+}
+
+/* 輪到你了：醒目的橘色，浮在最上面但不擋操作（pointer-events: none），約 2.5 秒淡出 */
+.rc-toast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  left: 50%;
+  z-index: 1300;
+  padding: 12px 26px;
+  border-radius: 999px;
+  background: #ff6a00;
+  box-shadow: 0 6px 22px rgba(255, 106, 0, 0.55);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: rc-pop 2.5s ease both;
+}
+@keyframes rc-pop {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.85); }
+  10% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  18% { transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}

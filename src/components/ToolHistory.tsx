@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { askConfirm } from '../lib/askConfirm'
 import { useBackClose } from '../lib/useBackClose'
+import { useInnerBack, type BackStack } from '../lib/useInnerBack'
 import { WS_INFO, type TimerConfig, type WsKind } from '../lib/toolWorkspace'
 import {
   checkVip,
@@ -50,16 +51,22 @@ function diceName(r: { name: string; faces: Array<{ label: string; qty: number }
 
 export default function ToolHistory({
   kind,
-  query,
+  query: extQuery,
   onApply,
   onClose,
+  backStack,
 }: {
   // 只顯示目前這種工具的歷史（資源計數器只看資源計數器，計分表只看計分表，骰子只看骰子）
   kind: WsKind
-  query: string
+  // 外面（例如成員協助設定視窗）自己放搜尋時才傳；沒傳就用這裡內建的搜尋列
+  query?: string
   onApply: (tpl: SheetTemplate) => void
   onClose: () => void
+  // 標題列 ×：編輯、挑骰子都只退一層；退到清單後再按才關歷史工具
+  backStack?: BackStack
 }) {
+  const [ownQuery, setQuery] = useState('')
+  const query = extQuery ?? ownQuery
   const [list, setList] = useState<SheetTemplate[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'novip'>('loading')
   const [editing, setEditing] = useState<SheetTemplate | null>(null)
@@ -68,6 +75,17 @@ export default function ToolHistory({
   const supported = kind === 'resource' || kind === 'score' || kind === 'dice' || kind === 'timer'
   // 手機返回鍵只關歷史工具，回到上一個設定階段
   useBackClose(onClose, true)
+  useInnerBack(backStack, editing !== null || pick !== null, 1, () => {
+    if (pick) {
+      setPick(null)
+      return true
+    }
+    if (editing) {
+      setEditing(null)
+      return true
+    }
+    return false
+  })
 
   const refresh = useCallback(async () => {
     if (!supported) {
@@ -161,7 +179,7 @@ export default function ToolHistory({
       }
       return (
         <div className="tw-setup th-root">
-          <DiceSetup askSave nextLabel="完成" seed={seed} onPrev={back} onNext={done} />
+          <DiceSetup askSave nextLabel="完成" seed={seed} backStack={backStack} onNext={done} />
         </div>
       )
     }
@@ -210,10 +228,22 @@ export default function ToolHistory({
           {WS_INFO[kind].name}・歷史工具
         </b>
         <span className="gt-hint">自訂名稱 {customUsed}/{MAX_CUSTOM}</span>
-        <button type="button" className="ss-link" onClick={onClose}>
-          ‹ 關閉歷史
-        </button>
       </div>
+      {extQuery === undefined && (
+      <label className="th-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="M16 16l4.5 4.5" />
+        </svg>
+        <input
+          type="search"
+          value={query}
+          placeholder="搜尋表單或遊戲名稱"
+          aria-label="搜尋表單或遊戲名稱"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </label>
+      )}
 
       {status === 'loading' && <p className="gt-hint">讀取中…</p>}
       {status === 'novip' && <p className="gt-hint">歷史工具需要 VIP。</p>}

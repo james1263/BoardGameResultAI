@@ -14,6 +14,7 @@ import {
   type DiceGroup,
 } from '../lib/gameTable'
 import { type DiceConfig } from '../lib/toolWorkspace'
+import { useInnerBack, type BackStack } from '../lib/useInnerBack'
 
 // 擲骰設定頁（小工具工作區、歷史工具編輯、新增聚會精靈共用）。
 // askSave＝按「下一步」後，VIP 會被問要不要儲存（可輸入名稱與自訂遊戲名稱、可分享）。
@@ -53,6 +54,7 @@ export function DiceSetup({
   seed,
   inject,
   onPrev,
+  backStack,
 }: {
   // savedId：這次有儲存就是範本 id，沒儲存是 null
   onNext: (cfg: DiceConfig, savedId?: string | null) => void
@@ -63,6 +65,8 @@ export function DiceSetup({
   // 歷史工具套用：把選到的組加進目前這一頁（n 變了才加一次）
   inject?: { n: number; groups: DiceGroup[] } | null
   onPrev?: () => void
+  // 標題列 ×：骰面編輯、儲存提問都只退一層，由這裡接手
+  backStack?: BackStack
 }) {
   const saved = loadDice()
   // 每一組骰子各自設定顆數與骰面（最多 MAX_DICE_GROUPS 組）；快速選 d4～d20 或自訂骰面
@@ -80,6 +84,20 @@ export function DiceSetup({
   const [msg, setMsg] = useState('')
   const editing = groups.find((g) => g.id === editingId) ?? null
   const lastInject = useRef(0)
+
+  useInnerBack(backStack, editing !== null || asking, 2, () => {
+    if (editing) {
+      if (fresh) setGroups((cur) => cur.filter((x) => x.id !== editing.id))
+      setEditingId(null)
+      setFresh(false)
+      return true
+    }
+    if (asking) {
+      setAsking(false)
+      return true
+    }
+    return false
+  })
 
   useEffect(() => {
     if (!askSave) return
@@ -155,6 +173,7 @@ export function DiceSetup({
         <div className="gtb-root gtb-root tw-dice-editor">
           <DiceEditor
             initial={editing}
+            hideCount
             onSave={(g) => {
               setGroups((cur) => cur.map((x) => (x.id === g.id ? g : x)))
               setEditingId(null)
@@ -178,41 +197,42 @@ export function DiceSetup({
         {groups.map((g) => (
           <li key={g.id}>
             <SwipeRow disabled={asking || groups.length <= 1} onDelete={() => setGroups((cur) => cur.filter((x) => x.id !== g.id))}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <b>{nameOf(g)}</b> × {g.count} 顆
-                  <span className="gt-hint" style={{ display: 'block' }}>
-                    骰面：{diceSummaryText(g)}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="gt-secondary"
-                  aria-label={`${nameOf(g)}少一顆`}
-                  disabled={asking || g.count <= 1}
-                  onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count - 1 } : x)))}
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  className="gt-secondary"
-                  aria-label={`${nameOf(g)}多一顆`}
-                  disabled={asking || g.count >= MAX_DICE}
-                  onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count + 1 } : x)))}
-                >
-                  ＋
-                </button>
-                <button type="button" className="gt-secondary" disabled={asking} onClick={() => setEditingId(g.id)}>
-                  編輯
-                </button>
-                {groups.length > 1 && (
-                  <DeleteButton
+              <div className="ds-row">
+                <div className="ds-main">
+                  <b>{nameOf(g)}</b>
+                  <span className="gt-hint ds-sum">骰面：{diceSummaryText(g)}</span>
+                </div>
+                <div className="ds-ctl">
+                  <button
+                    type="button"
                     className="gt-secondary"
-                    disabled={asking}
-                    onDelete={() => setGroups((cur) => cur.filter((x) => x.id !== g.id))}
-                  />
-                )}
+                    aria-label={`${nameOf(g)}少一顆`}
+                    disabled={asking || g.count <= 1}
+                    onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count - 1 } : x)))}
+                  >
+                    −
+                  </button>
+                  <span className="ds-n">{g.count} 顆</span>
+                  <button
+                    type="button"
+                    className="gt-secondary"
+                    aria-label={`${nameOf(g)}多一顆`}
+                    disabled={asking || g.count >= MAX_DICE}
+                    onClick={() => setGroups((cur) => cur.map((x) => (x.id === g.id ? { ...x, count: x.count + 1 } : x)))}
+                  >
+                    ＋
+                  </button>
+                  <button type="button" className="gt-secondary" disabled={asking} onClick={() => setEditingId(g.id)}>
+                    編輯
+                  </button>
+                  {groups.length > 1 && (
+                    <DeleteButton
+                      className="gt-secondary"
+                      disabled={asking}
+                      onDelete={() => setGroups((cur) => cur.filter((x) => x.id !== g.id))}
+                    />
+                  )}
+                </div>
               </div>
             </SwipeRow>
           </li>

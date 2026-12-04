@@ -5,9 +5,9 @@ import { MAX_VALUE, parseRows, rowPoints, type SheetRow } from './scoreSheet'
 // 這支手機的瀏覽器只留三樣東西：離場名單、還沒開始的設定草稿、骰子（骰子不同步）。
 // 每桌有自己的遊戲、玩家、要用的工具（資源計數器、計分表、骰子、計時器）。
 
-export type TableTool = 'resource' | 'score' | 'dice' | 'timer'
+export type TableTool = 'resource' | 'score' | 'dice' | 'timer' | 'round'
 
-export const ALL_TOOLS: TableTool[] = ['resource', 'score', 'dice', 'timer']
+export const ALL_TOOLS: TableTool[] = ['resource', 'score', 'dice', 'timer', 'round']
 
 // 圖示一律用 Emoji 11（2018）以前的符號
 export const TOOL_INFO: Record<TableTool, { label: string; icon: string; hint: string }> = {
@@ -15,6 +15,7 @@ export const TOOL_INFO: Record<TableTool, { label: string; icon: string; hint: s
   score: { label: '計分表', icon: '🧮', hint: '終局算分、看排名' },
   dice: { label: '骰子', icon: '🎲', hint: '多組自訂骰面（骰子組存在這支手機，擲出結果同步）' },
   timer: { label: '計時器', icon: '⏳', hint: '輪流計時（同步）' },
+  round: { label: '回合計數器', icon: '🔄', hint: '結束回合提醒下一位、倒數回合（同步）' },
 }
 
 export const MAX_PLAYERS = 12
@@ -55,6 +56,12 @@ export type GameTableData = {
   // 倒數回合：roundsLeft＝還剩幾回合（null＝沒設定）；finalAt＝終局時間（毫秒，null＝還沒到）
   roundsLeft?: number | null
   finalAt?: number | null
+  // 回合計數器：turnOrder＝玩家格 id 依輪流順序（空＝還沒設定）；turnIdx＝目前輪到第幾位（0 起算）；
+  // roundNo＝第幾回合；turnSeq＝每換一次人 +1（手機靠它知道「輪到你了」）
+  turnOrder?: string[]
+  turnIdx?: number
+  roundNo?: number
+  turnSeq?: number
 }
 
 // ───────────── 這支手機自己留的資料 ─────────────
@@ -178,6 +185,19 @@ export function unsetTools(d: { tools: TableTool[]; resRows: SheetRow[]; scoreRo
     if (tool === 'dice') return (d.dice?.length ?? 0) === 0
     return false
   })
+}
+
+// 回合計數器：有勾選、沒停用、而且管理者已設定玩家順序，才算開著
+export function roundOn(t: GameTableData): boolean {
+  return toolActive(t, 'round') && (t.turnOrder?.length ?? 0) > 0
+}
+
+// 現在輪到的玩家格（沒開回合計數器回 null）
+export function currentTurnPlayer(t: GameTableData): TablePlayer | null {
+  const order = t.turnOrder ?? []
+  if (order.length === 0) return null
+  const id = order[t.turnIdx ?? 0]
+  return t.players.find((p) => p.id === id) ?? null
 }
 
 export function presetOf(d: Draft): Preset {

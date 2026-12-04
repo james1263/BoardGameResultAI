@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackClose } from '../lib/useBackClose'
-import { cellValue, toolActive, totalOf, type GameTableData } from '../lib/gameTable'
+import { cellValue, currentTurnPlayer, roundOn, toolActive, totalOf, type GameTableData } from '../lib/gameTable'
+import { supabase } from '../lib/supabase'
+import '../styles/round-counter.css'
 import { rowPoints } from '../lib/scoreSheet'
 import type { RoomTablesApi } from '../lib/gameTableSync'
 
-// 倒數回合與終局記分板（Let's start 6-3＋6-4 的第一版）。
-// RoundControl：全螢幕底部導覽列最右邊的箭頭。管理者：沒設定時按一下設定回合數 N（0＝馬上終局），
-//   設定後每按一次 N-1，歸 0 時資料庫記下 final_at，每支手機（Realtime）自動跳出終局記分板；其他人只看到「剩 N 回合」。
+// 回合計數器與終局記分板（Let's start 6-3＋6-4）。
+// 回合計數器是一個小工具（TableTool 'round'）：管理者設定玩家順序、現在輪到誰、要不要倒數 N 回合（N 含正在進行的這一回合）。
+//   每位玩家結束自己的回合按箭頭（有計時器時改按計時器的「結束回合」），下一位手機跳出「輪到你了」；
+//   最後一位結束＝過一回合，倒數歸 0 時資料庫記下 final_at，每支手機（Realtime）自動跳出終局記分板。
 // FinalBoard：第一列是自己，其後依目前總分由高到低；有人改分數就即時重排。
 
 const MAX_ROUNDS = 99
@@ -81,112 +84,338 @@ function ScoreChart({ table, meId }: { table: GameTableData; meId: string | unde
   )
 }
 
-export function RoundControl({
+export const ROUND_SETUP_EVENT = 'boardgame-round-setup'
+
+const openRoundSetup = (tableId: string) => window.dispatchEvent(new CustomEvent(ROUND_SETUP_EVENT, { detail: { tableId } }))
+
+// 全螢幕底部導覽列最右邊：回合計數器的狀態與箭頭（每位玩家都有箭頭，輪到自己或管理者才按得下去）。
+// 有計時器時箭頭隱藏——結束回合改用計時器的「結束回合」，計時器會同時通知回合計數器。
+export function RoundButtons({
   table,
   api,
   isAdmin,
+  myId,
   onOpenBoard,
 }: {
   table: GameTableData
   api: RoomTablesApi
   isAdmin: boolean
+  myId: string | null
   onOpenBoard: () => void
 }) {
-  const [setOpen, setSetOpen] = useState(false)
-  const [value, setValue] = useState('3')
   const [busy, setBusy] = useState(false)
-  useBackClose(() => setSetOpen(false), setOpen)
-
-  const left = table.roundsLeft ?? null
-  const final = table.finalAt ?? null
-  const counting = left !== null && final === null
-
-  async function apply(n: number | null) {
-    setBusy(true)
-    const ok = await api.setRounds(table.id, n)
-    setBusy(false)
-    if (ok) setSetOpen(false)
-  }
-
-  function openSet() {
-    setValue(String(left ?? 3))
-    setSetOpen(true)
-  }
-
-  let control = null
-  if (final !== null) {
-    control = (
+  if (!toolActive(table, 'round')) return null
+  const final = table.finalAt != null
+  if (final) {
+    return (
       <button type="button" className="gtb-btn gtb-arrow" onClick={onOpenBoard}>
         記分板
       </button>
     )
-  } else if (isAdmin) {
-    control = (
-      <>
-        {counting && (
-          <button type="button" className="gtb-btn gtb-arrow" aria-label="修改倒數回合" onClick={openSet}>
-            剩 {left}
-          </button>
-        )}
+  }
+  if (!roundOn(table)) {
+    return isAdmin && !table.closed ? (
+      <button type="button" className="gtb-btn gtb-arrow" aria-label="設定回合計數器" onClick={() => openRoundSetup(table.id)}>
+        回合
+      </button>
+    ) : null
+  }
+  const cur = currentTurnPlayer(table)
+  const mine = !!cur && cur.userId !== null && cur.userId === myId
+  const can = !table.closed && !busy && (isAdmin || mine)
+  const left = table.roundsLeft ?? null
+  const chipInner = (
+    <>
+      <b>{cur ? cur.name : '—'}</b>
+      <small>{left !== null ? `剩 ${left} 回合` : `第 ${table.roundNo ?? 1} 回合`}</small>
+    </>
+  )
+  return (
+    <>
+      {isAdmin ? (
+        <button type="button" className={`rc-chip${mine ? ' mine' : ''}`} aria-label="修改回合計數器" onClick={() => openRoundSetup(table.id)}>
+          {chipInner}
+        </button>
+      ) : (
+        <span className={`rc-chip${mine ? ' mine' : ''}`}>{chipInner}</span>
+      )}
+      {!toolActive(table, 'timer') && (
         <button
           type="button"
-          className="gtb-btn gtb-arrow"
-          aria-label={counting ? '下一回合' : '設定倒數回合'}
-          disabled={table.closed}
-          onClick={() => (counting ? void api.nextRound(table.id) : openSet())}
+          className={`gtb-btn gtb-arrow${mine ? ' rc-go' : ''}`}
+          aria-label="我的回合結束"
+          disabled={!can}
+          onClick={async () => {
+            setBusy(true)
+            await api.endTurn(table.id)
+            setBusy(false)
+          }}
         >
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
         </button>
-      </>
-    )
-  } else if (counting) {
-    control = <span className="gtb-rounds">剩 {left} 回合</span>
+      )}
+    </>
+  )
+}
+
+type OrderItem = { id: string; name: string; on: boolean }
+
+function RoundSetup({
+  table,
+  api,
+  gatheringId,
+  onClose,
+}: {
+  table: GameTableData
+  api: RoomTablesApi
+  gatheringId: string
+  onClose: () => void
+}) {
+  const timerOn = toolActive(table, 'timer')
+  const already = roundOn(table)
+  const bound = table.players.filter((p) => p.userId)
+  const unbound = table.players.length - bound.length
+  const [items, setItems] = useState<OrderItem[]>([])
+  const [ready, setReady] = useState(false)
+  const [curId, setCurId] = useState('')
+  const [count, setCount] = useState(table.roundsLeft != null)
+  const [n, setN] = useState(String(table.roundsLeft ?? 3))
+  const [busy, setBusy] = useState(false)
+  const [armed, setArmed] = useState(false)
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    let dead = false
+    void (async () => {
+      let ids: string[] = []
+      let fromTimer = false
+      if (already) {
+        ids = (table.turnOrder ?? []).filter((id) => bound.some((p) => p.id === id))
+      } else if (timerOn) {
+        const r = await supabase.from('room_timers').select('order_user_ids').eq('gathering_id', gatheringId).maybeSingle()
+        const uids = ((r.data as { order_user_ids?: string[] | null } | null)?.order_user_ids ?? []) as string[]
+        ids = uids.map((u) => bound.find((p) => p.userId === u)?.id).filter((x): x is string => !!x)
+        fromTimer = ids.length > 0
+      }
+      if (ids.length === 0) ids = bound.map((p) => p.id)
+      const list: OrderItem[] = [
+        ...ids.map((id) => ({ id, name: table.players.find((p) => p.id === id)?.name ?? '', on: true })),
+        ...bound.filter((p) => !ids.includes(p.id)).map((p) => ({ id: p.id, name: p.name, on: false })),
+      ]
+      if (dead) return
+      setItems(list)
+      setCurId(already ? (currentTurnPlayer(table)?.id ?? ids[0] ?? '') : (ids[0] ?? ''))
+      if (fromTimer) setNote('已照計時器的順序排好。')
+      setReady(true)
+    })()
+    return () => {
+      dead = true
+    }
+    // 只在打開時排一次，之後玩家自己調
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const onItems = items.filter((i) => i.on)
+  const rounds = Math.round(Number(n))
+  const roundsOk = !count || (n.trim() !== '' && Number.isFinite(rounds) && rounds >= 0 && rounds <= MAX_ROUNDS)
+  const canSave = ready && !busy && onItems.length >= 2 && roundsOk
+
+  function move(index: number, dir: -1 | 1) {
+    const to = index + dir
+    if (to < 0 || to >= items.length) return
+    const next = items.slice()
+    const tmp = next[index]
+    next[index] = next[to]
+    next[to] = tmp
+    setItems(next)
   }
 
-  return (
-    <>
-      {control}
-      {setOpen &&
-        createPortal(
-          <div className="gfb-backdrop" onClick={() => setSetOpen(false)}>
-            <div className="gfb-sheet gfb-small" role="dialog" aria-label="倒數回合" onClick={(event) => event.stopPropagation()}>
-              <div className="gfb-head">
-                <b>倒數幾回合</b>
-              </div>
+  function toggle(index: number) {
+    const next = items.map((it, i) => (i === index ? { ...it, on: !it.on } : it))
+    setItems(next)
+    const target = next[index]
+    if (!target.on && target.id === curId) setCurId(next.find((x) => x.on)?.id ?? '')
+    if (target.on && !curId) setCurId(target.id)
+  }
+
+  async function save() {
+    if (!canSave) return
+    const order = onItems.map((i) => i.id)
+    const idx = Math.max(0, order.indexOf(curId))
+    setBusy(true)
+    const ok = await api.roundSetup(table.id, order, idx, count ? rounds : null)
+    setBusy(false)
+    if (ok) onClose()
+  }
+
+  async function clear() {
+    if (!armed) {
+      setArmed(true)
+      return
+    }
+    setBusy(true)
+    const ok = await api.roundClear(table.id)
+    setBusy(false)
+    if (ok) onClose()
+  }
+
+  return createPortal(
+    <div className="gfb-backdrop" onClick={onClose}>
+      <div className="gfb-sheet rc-sheet" role="dialog" aria-label="回合計數器" onClick={(event) => event.stopPropagation()}>
+        <div className="gfb-head">
+          <b>回合計數器</b>
+          <button type="button" className="ui-iconbtn" aria-label="關閉" onClick={onClose}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        {!ready ? (
+          <p className="gfb-hint">讀取中…</p>
+        ) : (
+          <>
+            <p className="gfb-hint">
+              玩家順序（打勾的才輪流）。每位玩家結束自己的回合就按箭頭，下一位的手機會跳出「輪到你了」。
+              {timerOn ? ' 這桌有計時器：順序要和計時器一樣，結束回合請按計時器的「結束回合」，箭頭會隱藏。' : ''}
+            </p>
+            {note && <p className="gfb-hint">{note}</p>}
+            {unbound > 0 && <p className="gfb-hint">有 {unbound} 位玩家沒綁帳號，不能放進順序。</p>}
+            <ul className="rc-list">
+              {items.map((it, i) => (
+                <li key={it.id} className={it.on ? 'on' : ''}>
+                  <label className="rc-check">
+                    <input type="checkbox" checked={it.on} onChange={() => toggle(i)} />
+                    <span>{it.name}</span>
+                  </label>
+                  {it.on && (
+                    <label className="rc-cur">
+                      <input type="radio" name="rc-cur" checked={curId === it.id} onChange={() => setCurId(it.id)} />
+                      <span>現在輪到</span>
+                    </label>
+                  )}
+                  <button type="button" className="rc-mv" aria-label="上移" disabled={i === 0} onClick={() => move(i, -1)}>
+                    ↑
+                  </button>
+                  <button type="button" className="rc-mv" aria-label="下移" disabled={i === items.length - 1} onClick={() => move(i, 1)}>
+                    ↓
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {onItems.length < 2 && <p className="gfb-hint rc-warn">至少要 2 位玩家。</p>}
+            <label className="rc-count">
+              <input type="checkbox" checked={count} onChange={(event) => setCount(event.target.checked)} />
+              <span>倒數回合</span>
               <input
-                className="gfb-input"
+                className="gfb-input rc-n"
                 type="number"
                 inputMode="numeric"
                 min={0}
                 max={MAX_ROUNDS}
-                value={value}
+                value={n}
+                disabled={!count}
                 aria-label="回合數"
-                onChange={(event) => setValue(event.target.value)}
+                onChange={(event) => setN(event.target.value)}
               />
-              <p className="gfb-hint">
-                之後每按一次箭頭少 1 回合，到 0 時每個人的手機會跳出終局記分板。填 0＝現在就跳出。
-              </p>
-              <div className="gfb-btns">
-                {counting && (
-                  <button type="button" className="gfb-btn" disabled={busy} onClick={() => void apply(null)}>
-                    取消倒數
-                  </button>
-                )}
-                <button type="button" className="gfb-btn" disabled={busy} onClick={() => setSetOpen(false)}>
-                  關閉
+            </label>
+            <p className="gfb-hint">
+              倒數的回合數包含正在進行的這一回合：中途才設定也行，「現在輪到」選到誰，就從他開始，輪完剩下的人就算過一回合。到 0 時每個人的手機會跳出終局記分板；填 0＝現在就終局。不勾＝只提醒換人、不倒數。
+            </p>
+            <div className="gfb-btns">
+              {already && (
+                <button type="button" className="gfb-btn" disabled={busy} onClick={() => void clear()}>
+                  {armed ? '再按一次關閉' : '關閉計數器'}
                 </button>
-                <button
-                  type="button"
-                  className="gfb-btn main"
-                  disabled={busy || value.trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > MAX_ROUNDS}
-                  onClick={() => void apply(Math.round(Number(value)))}
-                >
-                  {Number(value) === 0 ? '馬上終局' : '開始倒數'}
-                </button>
-              </div>
+              )}
+              <button type="button" className="gfb-btn main" disabled={!canSave} onClick={() => void save()}>
+                {already ? '更新' : '開始'}
+              </button>
             </div>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+// 常駐在全螢幕外層（不依賴底部導覽列有沒有顯示）：管理者的設定視窗、忘了設定時自動跳出一次、「輪到你了」提示
+export function RoundHost({
+  table,
+  api,
+  gatheringId,
+  isAdmin,
+  myId,
+}: {
+  table: GameTableData
+  api: RoomTablesApi
+  gatheringId: string
+  isAdmin: boolean
+  myId: string | null
+}) {
+  const tool = toolActive(table, 'round')
+  const set = roundOn(table)
+  const final = table.finalAt != null
+  const [open, setOpen] = useState(false)
+  const [show, setShow] = useState(false)
+  const prompted = useRef(new Set<string>())
+  const prevSeq = useRef<number | null>(null)
+  const hideTimer = useRef<number | null>(null)
+  useBackClose(() => setOpen(false), open)
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ tableId?: string }>).detail
+      if (detail?.tableId === table.id) setOpen(true)
+    }
+    window.addEventListener(ROUND_SETUP_EVENT, handler)
+    return () => window.removeEventListener(ROUND_SETUP_EVENT, handler)
+  }, [table.id])
+
+  // 勾了回合計數器卻還沒設定：管理者進全螢幕時自動跳出設定，每桌只跳一次
+  useEffect(() => {
+    if (!isAdmin || !tool || set || final || table.closed) return
+    if (prompted.current.has(table.id)) return
+    prompted.current.add(table.id)
+    setOpen(true)
+  }, [isAdmin, tool, set, final, table.closed, table.id])
+
+  // 「輪到你了」：每換一次人 turnSeq 就 +1；剛進畫面不提示，只有「這次換到我」才提示約 2.5 秒
+  const seq = table.turnSeq ?? 0
+  const cur = currentTurnPlayer(table)
+  const mineNow = !!cur && !!myId && cur.userId === myId
+  useEffect(() => {
+    prevSeq.current = null
+  }, [table.id])
+  useEffect(() => {
+    if (prevSeq.current === null) {
+      prevSeq.current = seq
+      return
+    }
+    if (prevSeq.current === seq) return
+    prevSeq.current = seq
+    if (!tool || !set || final || table.closed || !mineNow) return
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate([200, 100, 200])
+    setShow(true)
+    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
+    hideTimer.current = window.setTimeout(() => setShow(false), 2500)
+  }, [seq, tool, set, final, table.closed, mineNow])
+  useEffect(
+    () => () => {
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
+    },
+    [],
+  )
+
+  return (
+    <>
+      {open && tool && isAdmin && <RoundSetup table={table} api={api} gatheringId={gatheringId} onClose={() => setOpen(false)} />}
+      {show &&
+        createPortal(
+          <div className="rc-toast" role="status" aria-live="assertive">
+            輪到你了！
           </div>,
           document.body,
         )}

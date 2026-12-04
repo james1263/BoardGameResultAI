@@ -5,10 +5,10 @@ import DiceTool from './DiceTool'
 import TimerSetup from './TimerSetup'
 import TimerTool from './TimerTool'
 import { DiceSetup, diceConfigOf, diceRowToGroup, groupToDiceRow, groupsOfConfig } from './DiceSetup'
-import SearchToggle from './SearchToggle'
 import LadderTool, { LadderIcon } from './LadderTool'
 import PlayersSetup from './PlayersSetup'
 import ToolHistory from './ToolHistory'
+import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { askConfirm } from '../lib/askConfirm'
 import { checkVip, clearResourceSnapshot, historyKindOf, saveWithGame, type SheetTemplate } from '../lib/scoreSheet'
@@ -141,7 +141,9 @@ export default function ToolWorkspace({
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [helpOpen, setHelpOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [historyQuery, setHistoryQuery] = useState('')
+  // 骰子工作畫面按 ×：回到骰子設定頁（只有骰子一個工具時）；存這個工具的 id
+  const [redoDiceId, setRedoDiceId] = useState<string | null>(null)
+  const backStack = useRef<BackStack['current']>([]) as unknown as BackStack
   const [diceInject, setDiceInject] = useState<{ n: number; groups: ReturnType<typeof diceRowToGroup>[] } | null>(null)
   const plusRef = useRef<HTMLButtonElement>(null)
   const confirmTimer = useRef<number | null>(null)
@@ -208,7 +210,6 @@ export default function ToolWorkspace({
   // 從歷史工具套用：該種工具已經在工作區就換成這份表單（數字重填），否則新增一個
   function closeHistory() {
     setHistoryOpen(false)
-    setHistoryQuery('')
   }
 
   function applyHistory(tpl: SheetTemplate) {
@@ -278,6 +279,7 @@ export default function ToolWorkspace({
     setBatchTools(1)
     setHadPlayersPage(false)
     setForcePlayers(false)
+    setRedoDiceId(null)
     if (tools.length === 0) onExitToGrid()
   }
 
@@ -407,8 +409,32 @@ export default function ToolWorkspace({
   })
 
   function handleX() {
+    // 最裡面一層（骰面編輯、歷史工具的編輯）先退一層
+    if (runInnerBack(backStack)) return
+    // 歷史工具：× 回到上一個畫面
+    if (historyOpen) {
+      closeHistory()
+      return
+    }
+    // 重新設定骰子時按 ×：只有骰子一個工具就離開小工具（其他情況回工作畫面）
+    if (setup && redoDiceId !== null) {
+      setRedoDiceId(null)
+      setQueue([])
+      if (tools.length === 1) void leaveAll()
+      return
+    }
     if (setup) {
       exitSetup()
+      return
+    }
+    // 骰子工作畫面（只有骰子）：× 回到骰子設定頁
+    if (tools.length === 1 && tools[0].kind === 'dice' && tools[0].dice) {
+      setRedoDiceId(tools[0].id)
+      setStepDone(0)
+      setBatchTools(1)
+      setHadPlayersPage(false)
+      setForcePlayers(false)
+      setQueue(['dice'])
       return
     }
     if (tools.length === 0) {
@@ -460,6 +486,12 @@ export default function ToolWorkspace({
   const ap = Math.max(0, Math.min(activePlayer, players.length - 1))
   // 連續設定時，最後一頁顯示「開始」
   const nextLabel = queue.length === 1 && batchTools > 1 ? '開始' : '下一步'
+
+  const redoTool = redoDiceId !== null ? tools.find((x) => x.id === redoDiceId) : undefined
+  const redoSeed =
+    redoTool && redoTool.dice
+      ? { id: null, title: '', customName: '', shared: false, groups: groupsOfConfig(redoTool.dice) }
+      : undefined
 
   function renderSetup() {
     if (!setup) return null
@@ -521,12 +553,26 @@ export default function ToolWorkspace({
     if (kind === 'dice') {
       return (
         <DiceSetup
-          key="dice"
+          key={redoDiceId ?? 'dice'}
           askSave
           nextLabel={nextLabel}
           inject={diceInject}
-          onPrev={goPrev}
-          onNext={(cfg) => finish({ kind, tpl: null, dice: cfg, saved: true })}
+          seed={redoSeed}
+          backStack={backStack}
+          // 上一步只在要連續設定很多東西時才出現
+          onPrev={hadPlayersPage || stepDone > 0 ? goPrev : undefined}
+          onNext={(cfg) => {
+            if (redoDiceId !== null) {
+              // 重新設定：換掉原本那個骰子工具，不新增
+              const id = redoDiceId
+              setTools((cur) => cur.map((x) => (x.id === id ? { ...x, dice: cfg, saved: true } : x)))
+              setActiveId(id)
+              setRedoDiceId(null)
+              setQueue([])
+              return
+            }
+            finish({ kind, tpl: null, dice: cfg, saved: true })
+          }}
         />
       )
     }
@@ -614,9 +660,6 @@ export default function ToolWorkspace({
               </svg>
             </button>
           )}
-          {historyOpen && (
-            <SearchToggle value={historyQuery} onChange={setHistoryQuery} placeholder="搜尋表單或遊戲名稱" />
-          )}
           <button
             type="button"
             className="gt-close"
@@ -640,7 +683,7 @@ export default function ToolWorkspace({
           {historyOpen && (
             <ToolHistory
               kind={(setup ? kind : activeTool?.kind) ?? kind}
-              query={historyQuery}
+              backStack={backStack}
               onApply={applyHistory}
               onClose={closeHistory}
             />

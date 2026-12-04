@@ -38,6 +38,7 @@ import {
   newDiceGroup,
   presetOf,
   resValue,
+  roundOn,
   rollDie,
   rollGroup,
   saveStore,
@@ -62,7 +63,7 @@ import { INVITES_CHANGED } from '../lib/useGameInvites'
 import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, type SetupLock } from '../lib/setupDraftSync'
 import SetupHelp, { LockBanner } from './SetupHelp'
 import { FullShell, GameFullNav } from './GameFullScreen'
-import { FinalBoard, RoundControl } from './GameFinal'
+import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost } from './GameFinal'
 import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
@@ -923,7 +924,7 @@ function Setup({
                     : tool === 'dice'
                       ? `${draft.dice?.length ?? 0} 組骰子`
                       : '開始後在遊戲桌設定'
-              const at = steps.indexOf(tool === 'timer' ? 'confirm' : tool)
+              const at = steps.indexOf(tool === 'timer' || tool === 'round' ? 'confirm' : tool)
               return (
                 <li key={tool} className="gtb-line">
                   <span className="gtb-grow">
@@ -1056,6 +1057,7 @@ function Play({
       setTab('dice')
       setDiceEdit(newDiceGroup())
     }
+    if (tool === 'round') window.dispatchEvent(new CustomEvent(ROUND_SETUP_EVENT, { detail: { tableId: table.id } }))
   }
 
   useEffect(() => {
@@ -1187,7 +1189,13 @@ function Play({
 
   return (
     <div className="gtb-body">
-      {timerOn && <RoomTimer gatheringId={gatheringId} isAdmin={isAdmin} />}
+      {timerOn && (
+        <RoomTimer
+          gatheringId={gatheringId}
+          isAdmin={isAdmin}
+          onTurnEnd={roundOn(table) ? () => void api.endTurn(table.id) : undefined}
+        />
+      )}
 
       {table.players.length > 0 && (
         <div className="gtb-strip">
@@ -2084,11 +2092,12 @@ export default function GameTable({
           />
         )}
         </div>
+        {full && <RoundHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
         {full && (
           <GameFullNav
             bggName={table.bggName}
             gameName={table.title.trim()}
-            extra={<RoundControl table={table} api={api} isAdmin={isAdmin} onOpenBoard={() => setBoardOpen(true)} />}
+            extra={<RoundButtons table={table} api={api} isAdmin={isAdmin} myId={myId} onOpenBoard={() => setBoardOpen(true)} />}
           />
         )}
         {full && (
@@ -2101,7 +2110,7 @@ export default function GameTable({
               setBoardOpen(false)
               setBoardSeen((cur) => ({ ...cur, [table.id]: table.finalAt ?? 0 }))
             }}
-            onAgain={(n) => void api.setRounds(table.id, n)}
+            onAgain={(n) => void api.roundAgain(table.id, n)}
           />
         )}
       </div>

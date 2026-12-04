@@ -429,7 +429,13 @@ function MultiDice({
           </li>
         ))}
       </ul>
-      <button type="button" className="gt-dice-area" aria-label="投骰" disabled={rolling} onClick={roll}>
+      <button
+        type="button"
+        className={`gt-dice-area${groups.length >= 3 ? ' gt-dice-multi' : ''}`}
+        aria-label="投骰"
+        disabled={rolling}
+        onClick={roll}
+      >
         {groups.filter((g) => countOf(g) > 0).map((g) => {
           const list = res[g.id] ?? []
           return (

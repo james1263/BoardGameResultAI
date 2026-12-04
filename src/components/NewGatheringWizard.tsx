@@ -515,14 +515,14 @@ export default function NewGatheringWizard({
             : dice.group
               ? [{ ...dice.group, id: uid(), results: [] }]
               : [
-                  {
-                    id: uid(),
-                    name: `d${dice.sides}`,
-                    count: dice.count,
-                    faces: diceTemplate(dice.sides),
-                    results: [],
-                  },
-                ]
+                {
+                  id: uid(),
+                  name: `d${dice.sides}`,
+                  count: dice.count,
+                  faces: diceTemplate(dice.sides),
+                  results: [],
+                },
+              ]
           : []
         saveStore(id, {
           ...store,
@@ -647,260 +647,260 @@ export default function NewGatheringWizard({
           <>
             <div className="ngw-body">
               {step === 1 && (
-<section className="ngw-sec">
-                <SectionHelp
-                  tag="h3"
-                  noteClass="ngw-hint"
-                  title="1. 基本資料"
-                  help={
-                    isTest
-                      ? '同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。測試場：不增加任何人的已玩次數，也不會出現在遊戲詳細資料的「紀錄」。名稱需以「測試」開頭。測完請記得刪除這一場。'
-                      : '同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。'
-                  }
-                />
-                {attempted && stepErrors[1] && <p className="ngw-error">{stepErrors[1]}</p>}
-                <label className="ngw-field">
-                  <span>日期</span>
-                  <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-                </label>
-                <label className="ngw-field">
-                  <span>場次名稱（必填，例如：早場、晚場）</span>
-                  <input
-                    type="text"
-                    maxLength={20}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
+                <section className="ngw-sec">
+                  <SectionHelp
+                    tag="h3"
+                    noteClass="ngw-hint"
+                    title="1. 基本資料"
+                    help={
+                      isTest
+                        ? '同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。測試場：不增加任何人的已玩次數，也不會出現在遊戲詳細資料的「紀錄」。名稱需以「測試」開頭。測完請記得刪除這一場。'
+                        : '同一天可以新增多場（場次名稱不能重複）。集點是一天最多 1 點：出席並把任一款指定遊戲的七項評分填完整（或免評分）就得 1 點。'
+                    }
                   />
-                </label>
-                <label className="ngw-field">
-                  <span>備註（選填，200 字內）</span>
-                  <input
-                    type="text"
-                    maxLength={200}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                  />
-                </label>
-              </section>
-)}
+                  {attempted && stepErrors[1] && <p className="ngw-error">{stepErrors[1]}</p>}
+                  <label className="ngw-field">
+                    <span>日期</span>
+                    <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+                  </label>
+                  <label className="ngw-field">
+                    <span>場次名稱（必填，例如：早場、晚場）</span>
+                    <input
+                      type="text"
+                      maxLength={20}
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                    />
+                  </label>
+                  <label className="ngw-field">
+                    <span>備註（選填，200 字內）</span>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                    />
+                  </label>
+                </section>
+              )}
 
               {step === 2 && (
-<section className="ngw-sec">
-                <SectionHelp
-                  tag="h3"
-                  noteClass="ngw-hint"
-                  title="2. 指定遊戲"
-                  help="沒有指定遊戲就不能建立聚會連結，也沒有評分得點。"
-                />
-                {attempted && stepErrors[2] && <p className="ngw-error">{stepErrors[2]}</p>}
-                <input
-                  ref={gameInputRef}
-                  type="search"
-                  className="ngw-search"
-                  autoFocus
-                  enterKeyHint="search"
-                  placeholder="輸入遊戲名稱，找到就點選加入"
-                  aria-label="搜尋遊戲"
-                  value={gameSearch}
-                  onChange={(event) => setGameSearch(event.target.value)}
-                />
-                {gameMatches.length > 0 && (
-                  <ul className="ngw-results">
-                    {gameMatches.map((game) => (
-                      <li key={game.bggName}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setGames((current) => [...current, game.bggName])
-                            setGameSearch('')
-                          }}
-                        >
-                          ＋ {game.name}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {gameSearch.trim() !== '' && gameMatches.length === 0 && (
-                  <p className="ngw-hint">找不到符合的遊戲。</p>
-                )}
-                {gameSearch.trim() === '' && unplayed.length > 0 && (
-                  <>
-                    <p className="ngw-count">管理員還沒玩過的遊戲（點一下勾選）</p>
-                    <ul className="ngw-results ngw-unplayed">
-                      {unplayed.map(({ game, n }) => {
-                        const on = games.includes(game.bggName)
+                <section className="ngw-sec">
+                  <SectionHelp
+                    tag="h3"
+                    noteClass="ngw-hint"
+                    title="2. 指定遊戲"
+                    help="沒有指定遊戲就不能建立聚會連結，也沒有評分得點。"
+                  />
+                  {attempted && stepErrors[2] && <p className="ngw-error">{stepErrors[2]}</p>}
+                  <input
+                    ref={gameInputRef}
+                    type="search"
+                    className="ngw-search"
+                    autoFocus
+                    enterKeyHint="search"
+                    placeholder="輸入遊戲名稱，找到就點選加入"
+                    aria-label="搜尋遊戲"
+                    value={gameSearch}
+                    onChange={(event) => setGameSearch(event.target.value)}
+                  />
+                  {gameMatches.length > 0 && (
+                    <ul className="ngw-results">
+                      {gameMatches.map((game) => (
+                        <li key={game.bggName}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setGames((current) => [...current, game.bggName])
+                              setGameSearch('')
+                            }}
+                          >
+                            ＋ {game.name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {gameSearch.trim() !== '' && gameMatches.length === 0 && (
+                    <p className="ngw-hint">找不到符合的遊戲。</p>
+                  )}
+                  {gameSearch.trim() === '' && unplayed.length > 0 && (
+                    <>
+                      <p className="ngw-count">管理員還沒玩過的遊戲（點一下勾選）</p>
+                      <ul className="ngw-results ngw-unplayed">
+                        {unplayed.map(({ game, n }) => {
+                          const on = games.includes(game.bggName)
+                          return (
+                            <li key={game.bggName}>
+                              <button
+                                type="button"
+                                className={on ? 'on' : ''}
+                                aria-pressed={on}
+                                onClick={() =>
+                                  setGames((current) =>
+                                    current.includes(game.bggName)
+                                      ? current.filter((name) => name !== game.bggName)
+                                      : [...current, game.bggName],
+                                  )
+                                }
+                              >
+                                <span className="ngw-ck" aria-hidden="true">{on ? '✓' : ''}</span>
+                                <span className="ngw-un-name">{game.name}</span>
+                                {wantMap && n > 0 && <small>{n} 人想玩</small>}
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </>
+                  )}
+                  {games.length === 0 ? (
+                    <p className="ngw-hint">還沒指定遊戲。</p>
+                  ) : (
+                    <ul className="ngw-games">
+                      {games.map((bggName) => {
+                        const list = wanters(bggName)
                         return (
-                          <li key={game.bggName}>
-                            <button
-                              type="button"
-                              className={on ? 'on' : ''}
-                              aria-pressed={on}
-                              onClick={() =>
-                                setGames((current) =>
-                                  current.includes(game.bggName)
-                                    ? current.filter((name) => name !== game.bggName)
-                                    : [...current, game.bggName],
-                                )
-                              }
-                            >
-                              <span className="ngw-ck" aria-hidden="true">{on ? '✓' : ''}</span>
-                              <span className="ngw-un-name">{game.name}</span>
-                              {wantMap && n > 0 && <small>{n} 人想玩</small>}
-                            </button>
+                          <li key={bggName} className="ngw-game">
+                            <div className="ngw-game-row">
+                              <b>{gameName.get(bggName) ?? bggName}</b>
+                              <button
+                                type="button"
+                                className="ngw-x"
+                                onClick={() =>
+                                  setGames((current) => current.filter((name) => name !== bggName))
+                                }
+                              >
+                                移除
+                              </button>
+                            </div>
+                            {wantMap && (
+                              <p className="ngw-wanters">
+                                <WantTip label={`${list.length} 人想玩`}>
+                                  {list
+                                    .map(
+                                      (item) =>
+                                        `${item.picked ? '✓ ' : ''}${item.name}${item.contact ? `（${item.contact}）` : ''}`,
+                                    )
+                                    .join('、')}
+                                </WantTip>
+                              </p>
+                            )}
                           </li>
                         )
                       })}
                     </ul>
-                  </>
-                )}
-                {games.length === 0 ? (
-                  <p className="ngw-hint">還沒指定遊戲。</p>
-                ) : (
-                  <ul className="ngw-games">
-                    {games.map((bggName) => {
-                      const list = wanters(bggName)
-                      return (
-                        <li key={bggName} className="ngw-game">
-                          <div className="ngw-game-row">
-                            <b>{gameName.get(bggName) ?? bggName}</b>
-                            <button
-                              type="button"
-                              className="ngw-x"
-                              onClick={() =>
-                                setGames((current) => current.filter((name) => name !== bggName))
-                              }
-                            >
-                              移除
-                            </button>
-                          </div>
-                          {wantMap && (
-                            <p className="ngw-wanters">
-                              <WantTip label={`${list.length} 人想玩`}>
-                                {list
-                                  .map(
-                                    (item) =>
-                                      `${item.picked ? '✓ ' : ''}${item.name}${item.contact ? `（${item.contact}）` : ''}`,
-                                  )
-                                  .join('、')}
-                              </WantTip>
-                            </p>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-)}
+                  )}
+                </section>
+              )}
 
               {step === 3 && (
-<section className="ngw-sec">
-                <SectionHelp
-                  tag="h3"
-                  noteClass="ngw-hint"
-                  title="3. 參加者（可跳過）"
-                  help="管理者預設已在名單上並免評分（可自行取消）。勾選的玩家會直接加入出席名單，並自動成為 VIP、計入集點。也可以只用聚會連結讓大家自己報到（下一步會問）。"
-                />
-                <button
-                  type="button"
-                  className="ngw-wantbtn"
-                  aria-expanded={playersOpen}
-                  onClick={() => setPlayersOpen((current) => !current)}
-                  style={{ width: '100%', textAlign: 'left', padding: '8px 10px' }}
-                >
-                  已選 {picked.length} 人 {playersOpen ? '▴ 收合' : '▾ 展開選人'}
-                </button>
-                {picked.length > 0 && (
-                  <p className="ngw-hint" style={{ margin: '6px 0 0' }}>
-                    {picked
-                      .map((id) => {
-                        const found = allPlayers.find((player) => player.id === id)
-                        const label = found?.nickname || '（未設暱稱）'
-                        return id === adminId ? `${label}（管理者）` : label
-                      })
-                      .join('、')}
-                  </p>
-                )}
-                {playersOpen && (
-                  <div className="ui-toolrow ui-stog-host">
-                    <SearchToggle
-                      value={playerSearch}
-                      onChange={setPlayerSearch}
-                      placeholder="搜尋暱稱或 LINE／FB 名字"
-                    />
-                  </div>
-                )}
-                {playersOpen && (
-                <ul className="ngw-players">
-                  {shownPlayers.map((player) => {
-                    const isPicked = picked.includes(player.id)
-                    const wanted = wantedGamesOf(player.id)
-                    const open = openWant === player.id
-                    return (
-                      <li key={player.id} className={`ngw-player ${isPicked ? 'on' : ''}`}>
-                        <div className="ngw-player-row">
-                          <button
-                            type="button"
-                            className="ngw-check"
-                            aria-pressed={isPicked}
-                            onClick={() => togglePlayer(player.id)}
-                          >
-                            {isPicked ? '✓' : ''}
-                          </button>
-                          <span className="ngw-pname" onClick={() => togglePlayer(player.id)}>
-                            <b>
-                              {player.nickname || '（未設暱稱）'}
-                              {player.id === adminId ? '（管理者）' : ''}
-                            </b>
-                            {contacts[player.id] && <small>{contacts[player.id]}</small>}
-                          </span>
-                          {wantMap && wanted.length > 0 && (
-                            <button
-                              type="button"
-                              className="ngw-wantbtn"
-                              aria-expanded={open}
-                              onClick={() => setOpenWant(open ? null : player.id)}
-                            >
-                              想玩 {wanted.length} 款 {open ? '▴' : '▾'}
-                            </button>
-                          )}
-                        </div>
-                        {isPicked && (
-                          <label className="ngw-exempt">
-                            <input
-                              type="checkbox"
-                              checked={exempt.includes(player.id)}
-                              onChange={(event) =>
-                                setExempt((current) =>
-                                  event.target.checked
-                                    ? [...current, player.id]
-                                    : current.filter((id) => id !== player.id),
-                                )
-                              }
-                            />
-                            免評分（直接算 1 點）
-                          </label>
-                        )}
-                        {open && (
-                          <p className="ngw-wantlist">
-                            {wanted.map((name, index) => (
-                              <span key={name} className={games.includes(name) ? 'on' : ''}>
-                                {index > 0 ? '、' : ''}
-                                {gameName.get(name) ?? name}
-                                {games.includes(name) ? '（本場指定）' : ''}
+                <section className="ngw-sec">
+                  <SectionHelp
+                    tag="h3"
+                    noteClass="ngw-hint"
+                    title="3. 參加者（可跳過）"
+                    help="管理者預設已在名單上並免評分（可自行取消）。勾選的玩家會直接加入出席名單，並自動成為 VIP、計入集點。也可以只用聚會連結讓大家自己報到（下一步會問）。"
+                  />
+                  <button
+                    type="button"
+                    className="ngw-wantbtn"
+                    aria-expanded={playersOpen}
+                    onClick={() => setPlayersOpen((current) => !current)}
+                    style={{ width: '100%', textAlign: 'left', padding: '8px 10px' }}
+                  >
+                    已選 {picked.length} 人 {playersOpen ? '▴ 收合' : '▾ 展開選人'}
+                  </button>
+                  {picked.length > 0 && (
+                    <p className="ngw-hint" style={{ margin: '6px 0 0' }}>
+                      {picked
+                        .map((id) => {
+                          const found = allPlayers.find((player) => player.id === id)
+                          const label = found?.nickname || '（未設暱稱）'
+                          return id === adminId ? `${label}（管理者）` : label
+                        })
+                        .join('、')}
+                    </p>
+                  )}
+                  {playersOpen && (
+                    <div className="ui-toolrow ui-stog-host">
+                      <SearchToggle
+                        value={playerSearch}
+                        onChange={setPlayerSearch}
+                        placeholder="搜尋暱稱或 LINE／FB 名字"
+                      />
+                    </div>
+                  )}
+                  {playersOpen && (
+                    <ul className="ngw-players">
+                      {shownPlayers.map((player) => {
+                        const isPicked = picked.includes(player.id)
+                        const wanted = wantedGamesOf(player.id)
+                        const open = openWant === player.id
+                        return (
+                          <li key={player.id} className={`ngw-player ${isPicked ? 'on' : ''}`}>
+                            <div className="ngw-player-row">
+                              <button
+                                type="button"
+                                className="ngw-check"
+                                aria-pressed={isPicked}
+                                onClick={() => togglePlayer(player.id)}
+                              >
+                                {isPicked ? '✓' : ''}
+                              </button>
+                              <span className="ngw-pname" onClick={() => togglePlayer(player.id)}>
+                                <b>
+                                  {player.nickname || '（未設暱稱）'}
+                                  {player.id === adminId ? '（管理者）' : ''}
+                                </b>
+                                {contacts[player.id] && <small>{contacts[player.id]}</small>}
                               </span>
-                            ))}
-                          </p>
-                        )}
-                      </li>
-                    )
-                  })}
-                  {shownPlayers.length === 0 && <li className="ngw-hint">找不到符合的玩家。</li>}
-                </ul>
-                )}
-              </section>
-)}
+                              {wantMap && wanted.length > 0 && (
+                                <button
+                                  type="button"
+                                  className="ngw-wantbtn"
+                                  aria-expanded={open}
+                                  onClick={() => setOpenWant(open ? null : player.id)}
+                                >
+                                  想玩 {wanted.length} 款 {open ? '▴' : '▾'}
+                                </button>
+                              )}
+                            </div>
+                            {isPicked && (
+                              <label className="ngw-exempt">
+                                <input
+                                  type="checkbox"
+                                  checked={exempt.includes(player.id)}
+                                  onChange={(event) =>
+                                    setExempt((current) =>
+                                      event.target.checked
+                                        ? [...current, player.id]
+                                        : current.filter((id) => id !== player.id),
+                                    )
+                                  }
+                                />
+                                免評分（直接算 1 點）
+                              </label>
+                            )}
+                            {open && (
+                              <p className="ngw-wantlist">
+                                {wanted.map((name, index) => (
+                                  <span key={name} className={games.includes(name) ? 'on' : ''}>
+                                    {index > 0 ? '、' : ''}
+                                    {gameName.get(name) ?? name}
+                                    {games.includes(name) ? '（本場指定）' : ''}
+                                  </span>
+                                ))}
+                              </p>
+                            )}
+                          </li>
+                        )
+                      })}
+                      {shownPlayers.length === 0 && <li className="ngw-hint">找不到符合的玩家。</li>}
+                    </ul>
+                  )}
+                </section>
+              )}
 
               {step === TOOL_STEP && (
                 <section className="ngw-sec">
@@ -1023,12 +1023,12 @@ export default function NewGatheringWizard({
                       <span>
                         {wantTools && tools.length > 0
                           ? tools
-                              .map((tool) =>
-                                tool === 'timer'
-                                  ? TOOL_INFO[tool].label
-                                  : `${TOOL_INFO[tool].label}：${setupText(tool)}`,
-                              )
-                              .join('；')
+                            .map((tool) =>
+                              tool === 'timer' || tool === 'round'
+                                ? TOOL_INFO[tool].label
+                                : `${TOOL_INFO[tool].label}：${setupText(tool)}`,
+                            )
+                            .join('；')
                           : '不加入'}
                       </span>
                     </li>

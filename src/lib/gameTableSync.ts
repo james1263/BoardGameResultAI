@@ -31,6 +31,10 @@ type TableRow = {
   hold_sets: string[]
   rounds_left?: number | null
   final_at?: string | null
+  turn_order?: string[] | null
+  turn_idx?: number | null
+  round_no?: number | null
+  turn_seq?: number | null
   created_at: string
 }
 type PlayerRow = { id: string; table_id: string; name: string; user_id: string | null; sort_order: number }
@@ -59,9 +63,11 @@ export type RoomTablesApi = {
   updatePlayer: (p: TablePlayer, patch: { name?: string; userId?: string | null }) => Promise<boolean>
   removePlayer: (playerId: string) => Promise<boolean>
   deleteTable: (tableId: string) => Promise<boolean>
-  // 倒數回合：null＝取消、0＝馬上終局；nextRound＝按一次箭頭 -1
-  setRounds: (tableId: string, rounds: number | null) => Promise<boolean>
-  nextRound: (tableId: string) => Promise<boolean>
+  // 回合計數器：order＝玩家格 id 依輪流順序、current＝現在輪到第幾位（0 起算）、rounds＝倒數回合（null＝不倒數、0＝馬上終局）
+  roundSetup: (tableId: string, order: string[], current: number, rounds: number | null) => Promise<boolean>
+  endTurn: (tableId: string) => Promise<boolean>
+  roundAgain: (tableId: string, rounds: number) => Promise<boolean>
+  roundClear: (tableId: string) => Promise<boolean>
 }
 
 function keyOf(player: string, kind: string, item: string): string {
@@ -72,6 +78,11 @@ function explain(message: string): string {
   if (message.includes('table closed')) return '這桌已經結束，不能再改了。'
   if (message.includes('not your slot')) return '這一格不是你的，只有管理者或本人能改。'
   if (message.includes('no countdown')) return '還沒設定倒數回合。'
+  if (message.includes('bad order')) return '玩家順序不正確：要 1～12 位、不能重複，而且都要是這桌的玩家。'
+  if (message.includes('bad current')) return '「現在輪到誰」不在玩家順序裡。'
+  if (message.includes('no order')) return '還沒設定玩家順序。'
+  if (message.includes('not your turn')) return '現在不是你的回合。'
+  if (message.includes('already final')) return '已經終局了。'
   if (message.includes('bad rounds')) return '回合數要 0～99。'
   if (message.includes('admin only')) return '只有管理者能做這個操作。'
   if (message.includes('not signed in')) return '請先登入。'
@@ -141,6 +152,10 @@ function buildTables(
         holdSets: Array.isArray(t.hold_sets) ? t.hold_sets.filter((x) => typeof x === 'string') : [],
         roundsLeft: typeof t.rounds_left === 'number' ? t.rounds_left : null,
         finalAt: t.final_at ? new Date(t.final_at).getTime() : null,
+        turnOrder: Array.isArray(t.turn_order) ? t.turn_order.filter((x) => typeof x === 'string') : [],
+        turnIdx: typeof t.turn_idx === 'number' ? t.turn_idx : 0,
+        roundNo: typeof t.round_no === 'number' ? t.round_no : 1,
+        turnSeq: typeof t.turn_seq === 'number' ? t.turn_seq : 0,
       }
     })
 }
@@ -492,9 +507,9 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     [load],
   )
 
-  const setRounds = useCallback(
-    async (tableId: string, rounds: number | null): Promise<boolean> => {
-      const r = await supabase.rpc('game_table_set_rounds', { p_table: tableId, p_rounds: rounds })
+  const callRound = useCallback(
+    async (fn: string, args: Record<string, unknown>): Promise<boolean> => {
+      const r = await supabase.rpc(fn, args)
       if (r.error) {
         setError(explain(r.error.message))
         return false
@@ -505,18 +520,17 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     [load],
   )
 
-  const nextRound = useCallback(
-    async (tableId: string): Promise<boolean> => {
-      const r = await supabase.rpc('game_table_next_round', { p_table: tableId })
-      if (r.error) {
-        setError(explain(r.error.message))
-        return false
-      }
-      await load()
-      return true
-    },
-    [load],
+  const roundSetup = useCallback(
+    (tableId: string, order: string[], current: number, rounds: number | null) =>
+      callRound('game_table_round_setup', { p_table: tableId, p_order: order, p_current: current, p_rounds: rounds }),
+    [callRound],
   )
+  const endTurn = useCallback((tableId: string) => callRound('game_table_end_turn', { p_table: tableId }), [callRound])
+  const roundAgain = useCallback(
+    (tableId: string, rounds: number) => callRound('game_table_round_again', { p_table: tableId, p_rounds: rounds }),
+    [callRound],
+  )
+  const roundClear = useCallback((tableId: string) => callRound('game_table_round_clear', { p_table: tableId }), [callRound])
 
   const tables = useMemo(() => buildTables(tableRows, playerRows, valueRows), [tableRows, playerRows, valueRows])
   const clearError = useCallback(() => setError(''), [])
@@ -533,7 +547,9 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     updatePlayer,
     removePlayer,
     deleteTable,
-    setRounds,
-    nextRound,
+    roundSetup,
+    endTurn,
+    roundAgain,
+    roundClear,
   }
 }
