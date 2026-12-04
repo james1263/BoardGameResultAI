@@ -111,10 +111,10 @@
 .de-text { min-height: 44px; border-radius: 10px; }
 
 /* ── 骰子設定頁：每組兩行（上＝名稱與骰面，下＝顆數與操作），多組也不擠 ── */
-.ds-row { display: flex; flex-direction: column; gap: 6px; }
-.ds-main { min-width: 0; }
+.ds-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ds-main { min-width: 0; overflow: hidden; }
 .ds-main b { font-size: 15px; }
 .ds-sum { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.ds-ctl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.ds-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .ds-ctl .ds-n { min-width: 48px; text-align: center; font-weight: 700; }
 .ds-ctl .gt-secondary { padding: 6px 12px; }
