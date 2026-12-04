@@ -50,10 +50,12 @@
 }
 :root[data-theme="dark"] .rb .rbv-searchrow { background: #1b241f; }
 
-/* 連結清單列：遊戲名稱下方顯示影片／連結名稱 */
-.rb .rbv-row-name { min-width: 0; }
+/* 連結清單列：遊戲名稱下方顯示影片／連結名稱（width: 0 ＋ min-width: 100%：長標題只在列內省略，不撐寬整個視窗） */
+.rb .rbv-row-name { flex: 1 1 0; min-width: 0; }
 .rb .rbv-row-links {
   display: block;
+  width: 0;
+  min-width: 100%;
   margin-top: 2px;
   font-size: 12px;
   font-weight: 400;
