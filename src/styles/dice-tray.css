@@ -63,7 +63,7 @@
   background: #111; color: #fff; border-radius: 8px; padding: 4px 10px; font-size: 12px;
   white-space: nowrap; z-index: 5; pointer-events: none;
 }
-.dt-picked, .dt-manage ul, .dt-log { list-style: none; margin: 0; padding: 0; }
+.dt-picked, .dt-manage ul { list-style: none; margin: 0; padding: 0; }
 .dt-picked li, .dt-mrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
 .dt-pname, .dt-mname { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dt-mname small { opacity: 0.65; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -73,9 +73,9 @@
 }
 .dt-n { min-width: 22px; text-align: center; }
 .dt-results { display: flex; flex-direction: column; gap: 8px; }
-.dt-res { border: 1px solid rgba(128,128,128,0.35); border-radius: 12px; padding: 8px 10px; }
-.dt-rname { margin: 0 0 6px; font-weight: 700; }
-.dt-faces { display: flex; flex-wrap: wrap; gap: 6px; }
+.dt-res { border: 1px solid rgba(128,128,128,0.35); border-radius: 12px; padding: 6px 10px; }
+.dt-rname { margin: 0 0 4px; font-weight: 700; }
+.dt-faces { display: flex; flex-wrap: wrap; gap: 4px; }
 .dt-faces button {
   min-width: 40px; height: 40px; border-radius: 10px; font-size: 18px; cursor: pointer; color: inherit;
   border: 1px solid rgba(128,128,128,0.5); background: rgba(128,128,128,0.12); padding: 0 8px;
@@ -83,7 +83,6 @@
 .dt-result { margin: 6px 0 0; font-weight: 700; }
 .dt-manage summary { cursor: pointer; font-size: 13px; opacity: 0.85; }
 .dt-link { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
-.dt-log li { font-size: 12px; opacity: 0.8; padding: 2px 0; }
 
 /* ── 骰子簡化（2026-11-29）：圖示為主、結果分組由小到大 ── */
 .dt-top { display: flex; align-items: center; gap: 6px; }
@@ -95,11 +94,11 @@
 .dt-step.armed { border-color: #e0662a; color: #e0662a; }
 .dt-sum { margin-left: 8px; font-weight: 700; opacity: 0.85; }
 .dt-face {
-  display: inline-flex; align-items: baseline; gap: 4px; min-width: 40px; height: 40px; box-sizing: border-box;
-  padding: 0 10px; justify-content: center; align-items: center; border-radius: 10px; font-size: 18px;
+  display: inline-flex; gap: 3px; min-width: 32px; height: 30px; box-sizing: border-box;
+  padding: 0 7px; justify-content: center; align-items: center; border-radius: 8px; font-size: 15px;
   border: 1px solid rgba(128,128,128,0.5); background: rgba(128,128,128,0.12);
 }
-.dt-face i { font-style: normal; font-size: 12px; opacity: 0.75; }
+.dt-face i { font-style: normal; font-size: 11px; opacity: 0.75; }
 .de-row { display: flex; align-items: center; gap: 10px; }
 .de-count { font-size: 12px; opacity: 0.75; }
 .de-addface { width: 44px; padding: 8px 0; }

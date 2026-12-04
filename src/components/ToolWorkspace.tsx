@@ -814,7 +814,8 @@ export default function ToolWorkspace({
                   })}
                 </div>
 
-                {activeTool && (
+                {/* 只有骰子一個工具時不放「移除」：按上面的 × 就回骰子設定頁 */}
+                {activeTool && !(activeTool.kind === 'dice' && tools.length === 1) && (
                   <div className="tw-foot">
                     <button
                       type="button"
