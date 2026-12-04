@@ -2331,8 +2331,6 @@
 :root[data-theme="dark"] .mg-tabs button { color: var(--d9-text); }
 :root[data-theme="dark"] .mg-tabs button.on { background: var(--d9-accent); color: #fff; }
 
-:root[data-theme="dark"] .mr-search input::placeholder { color: var(--d9-dim); }
-
 :root[data-theme="dark"] .mg-chip {
   background: var(--d9-raise);
   border-color: var(--d9-line);
@@ -2368,13 +2366,7 @@
 :root[data-theme="dark"] .mg-go,
 :root[data-theme="dark"] .mg-hint { color: var(--d9-dim); }
 
-/* 發表紀錄：搜尋／篩選／排序 */
-:root[data-theme="dark"] .mr-search {
-  background: var(--d9-raise);
-  border-color: var(--d9-line);
-}
-:root[data-theme="dark"] .mr-search input { color: var(--d9-text); }
-
+/* 發表紀錄：篩選面板 */
 :root[data-theme="dark"] .mr-panel {
   background: var(--d9-raise);
   border-color: var(--d9-line);

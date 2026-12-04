@@ -23,17 +23,6 @@
   color: #fbf7ec;
 }
 
-.mg-search {
-  width: 100%;
-  box-sizing: border-box;
-  font-size: 16px;
-  padding: 10px 14px;
-  margin: 0 0 8px;
-  border: 1px solid #d8cdb5;
-  border-radius: 12px;
-  background: #fffdf7;
-  color: #34463c;
-}
 .mg-chips {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -172,75 +161,12 @@
   color: #8a8270;
 }
 
-/* 標題列：「＋ 寫心得／留言」與標題、關閉鈕同一排 */
+/* 標題列：標題與右側圖示同一排 */
 .mn-header { display: flex; align-items: center; gap: 8px; }
 .mn-header h2 { flex: none; margin: 0; }
-.mn-header .mh-add-head {
-  margin: 0 0 0 auto;
-  padding: 6px 12px;
-  white-space: nowrap;
-  font-size: 0.85rem;
-}
 .mn-header .mylist-close { margin-left: 0; flex: none; }
 
-/* 發表紀錄：搜尋＋篩選＋排序 */
-.mr-bar { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
-.mr-search {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  border: 1px solid #d8cdb5;
-  border-radius: 12px;
-  background: #fffdf7;
-  overflow: hidden;
-}
-.mr-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: 16px;
-  padding: 9px 10px;
-  color: #34463c;
-}
-.mr-filterbtn {
-  flex: none;
-  border: 0;
-  border-left: 1px solid #e3d9c4;
-  background: transparent;
-  color: #34463c;
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 0 10px;
-  align-self: stretch;
-  cursor: pointer;
-}
-.mr-filterbtn.on { background: #efe6d2; }
-.mr-filterbtn b {
-  display: inline-block;
-  margin-left: 4px;
-  min-width: 16px;
-  border-radius: 999px;
-  background: #456b50;
-  color: #fbf7ec;
-  font-size: 0.72rem;
-  line-height: 16px;
-  text-align: center;
-}
-.mr-sort {
-  flex: none;
-  border: 1px solid #d8cdb5;
-  border-radius: 12px;
-  background: #fbf7ec;
-  color: #34463c;
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 9px 10px;
-  white-space: nowrap;
-  cursor: pointer;
-}
+/* 發表紀錄：篩選面板（搜尋、篩選、排序、刪除圖示在標題列） */
 .mr-panel {
   margin: 0 0 8px;
   padding: 8px 10px 10px;

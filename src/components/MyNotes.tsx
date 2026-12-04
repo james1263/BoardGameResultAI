@@ -521,7 +521,7 @@ export default function MyNotes({
     <>
       <div className="mylist-backdrop" onClick={onClose} />
       <aside className="mylist-drawer" role="dialog" aria-label="我的心得">
-        <div className="mylist-header mn-header">
+        <div className="mylist-header mn-header ui-stog-host">
           <h2>我的心得</h2>
           <div className="ui-head-right">
           {composer && (
@@ -543,6 +543,49 @@ export default function MyNotes({
             >
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
+          )}
+          {composer && tab === 'games' && (
+            <SearchToggle
+              value={gSearch}
+              onChange={setGSearch}
+              placeholder="搜尋遊戲名稱（中文或英文）"
+            />
+          )}
+          {(!composer || tab === 'records') && (
+            <>
+              {composer && items.length > 0 && (
+                <button
+                  type="button"
+                  className={`ui-iconbtn${selectMode ? ' is-on' : ''}`}
+                  aria-label="勾選刪除"
+                  aria-pressed={selectMode}
+                  onClick={() => (selectMode ? leaveSelectMode() : setSelectMode(true))}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>
+                </button>
+              )}
+              <SortButton
+                fields={[{ key: 'time', label: '時間' }]}
+                field="time"
+                reversed={!newestFirst}
+                directions={() => ['新→舊', '舊→新']}
+                onChange={(_, r) => setNewestFirst(!r)}
+              />
+              <button
+                type="button"
+                className={`ui-iconbtn${filterOpen || activeFilterCount > 0 ? ' is-on' : ''}${activeFilterCount > 0 ? ' has-dot' : ''}`}
+                aria-label="篩選"
+                aria-expanded={filterOpen}
+                onClick={() => setFilterOpen((value) => !value)}
+              >
+                <FilterIcon />
+              </button>
+              <SearchToggle
+                value={rSearch}
+                onChange={setRSearch}
+                placeholder="搜尋遊戲名稱"
+              />
+            </>
           )}
             <DesktopClose onClick={onBack ?? onClose} />
           </div>
@@ -602,13 +645,6 @@ export default function MyNotes({
                 <p className="mylist-empty">讀取中…</p>
               ) : (
                 <>
-                  <div className="ui-stog-host">
-                    <SearchToggle
-                      value={gSearch}
-                      onChange={setGSearch}
-                      placeholder="搜尋遊戲名稱（中文或英文）"
-                    />
-                  </div>
                   <div className="mg-chips" role="tablist" aria-label="遊戲篩選">
                     {G_FILTERS.map((item) => (
                       <button
@@ -698,32 +734,6 @@ export default function MyNotes({
 
           {(!composer || tab === 'records') && (
             <>
-              <div className="mr-bar">
-                <div className="mr-search ui-stog-host">
-                  <SearchToggle
-                    value={rSearch}
-                    onChange={setRSearch}
-                    placeholder="搜尋遊戲名稱"
-                  />
-                  <button
-                    type="button"
-                    className={`ui-iconbtn${filterOpen || activeFilterCount > 0 ? ' is-on' : ''}${activeFilterCount > 0 ? ' has-dot' : ''}`}
-                    aria-label="篩選"
-                    aria-expanded={filterOpen}
-                    onClick={() => setFilterOpen((value) => !value)}
-                  >
-                    <FilterIcon />
-                  </button>
-                </div>
-                <SortButton
-  fields={[{ key: 'time', label: '時間' }]}
-  field="time"
-  reversed={!newestFirst}
-  directions={() => ['新→舊', '舊→新']}
-  onChange={(_, r) => setNewestFirst(!r)}
-/>
-              </div>
-
               {filterOpen && (
                 <div className="mr-panel">
                   <p className="mr-panel-title">類型</p>
@@ -782,35 +792,27 @@ export default function MyNotes({
                       </button>
                     </div>
                   )}
-                  {composer && items.length > 0 && (
+                  {composer && items.length > 0 && selectMode && (
                     <div className="bs-bar">
-                      {selectMode ? (
-                        <>
-                          <span className="bs-count">已選 {selectedItems.length} 則</span>
-                          <button
-                            type="button"
-                            className="bs-btn"
-                            onClick={() => setSelected(new Set(shown.map((item) => item.key)))}
-                          >
-                            全選目前顯示
-                          </button>
-                          <button
-                            type="button"
-                            className="bs-btn danger"
-                            disabled={selectedItems.length === 0 || deletingKey !== null}
-                            onClick={() => void deleteSelected()}
-                          >
-                            刪除
-                          </button>
-                          <button type="button" className="bs-btn" onClick={leaveSelectMode}>
-                            取消
-                          </button>
-                        </>
-                      ) : (
-                        <button type="button" className="bs-btn" onClick={() => setSelectMode(true)}>
-                          ☑ 勾選刪除
-                        </button>
-                      )}
+                      <span className="bs-count">已選 {selectedItems.length} 則</span>
+                      <button
+                        type="button"
+                        className="bs-btn"
+                        onClick={() => setSelected(new Set(shown.map((item) => item.key)))}
+                      >
+                        全選目前顯示
+                      </button>
+                      <button
+                        type="button"
+                        className="bs-btn danger"
+                        disabled={selectedItems.length === 0 || deletingKey !== null}
+                        onClick={() => void deleteSelected()}
+                      >
+                        刪除
+                      </button>
+                      <button type="button" className="bs-btn" onClick={leaveSelectMode}>
+                        取消
+                      </button>
                     </div>
                   )}
                   {deleteError && <p className="mh-fail">{deleteError}</p>}
