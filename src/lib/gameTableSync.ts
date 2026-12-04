@@ -29,6 +29,8 @@ type TableRow = {
   res_rows: unknown
   score_rows: unknown
   hold_sets: string[]
+  rounds_left?: number | null
+  final_at?: string | null
   created_at: string
 }
 type PlayerRow = { id: string; table_id: string; name: string; user_id: string | null; sort_order: number }
@@ -57,6 +59,9 @@ export type RoomTablesApi = {
   updatePlayer: (p: TablePlayer, patch: { name?: string; userId?: string | null }) => Promise<boolean>
   removePlayer: (playerId: string) => Promise<boolean>
   deleteTable: (tableId: string) => Promise<boolean>
+  // 倒數回合：null＝取消、0＝馬上終局；nextRound＝按一次箭頭 -1
+  setRounds: (tableId: string, rounds: number | null) => Promise<boolean>
+  nextRound: (tableId: string) => Promise<boolean>
 }
 
 function keyOf(player: string, kind: string, item: string): string {
@@ -66,6 +71,8 @@ function keyOf(player: string, kind: string, item: string): string {
 function explain(message: string): string {
   if (message.includes('table closed')) return '這桌已經結束，不能再改了。'
   if (message.includes('not your slot')) return '這一格不是你的，只有管理者或本人能改。'
+  if (message.includes('no countdown')) return '還沒設定倒數回合。'
+  if (message.includes('bad rounds')) return '回合數要 0～99。'
   if (message.includes('admin only')) return '只有管理者能做這個操作。'
   if (message.includes('not signed in')) return '請先登入。'
   if (message.includes('too many tables')) return '這場聚會的遊戲桌已達 10 桌上限。'
@@ -132,6 +139,8 @@ function buildTables(
         scores,
         holdings,
         holdSets: Array.isArray(t.hold_sets) ? t.hold_sets.filter((x) => typeof x === 'string') : [],
+        roundsLeft: typeof t.rounds_left === 'number' ? t.rounds_left : null,
+        finalAt: t.final_at ? new Date(t.final_at).getTime() : null,
       }
     })
 }
@@ -483,6 +492,32 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     [load],
   )
 
+  const setRounds = useCallback(
+    async (tableId: string, rounds: number | null): Promise<boolean> => {
+      const r = await supabase.rpc('game_table_set_rounds', { p_table: tableId, p_rounds: rounds })
+      if (r.error) {
+        setError(explain(r.error.message))
+        return false
+      }
+      await load()
+      return true
+    },
+    [load],
+  )
+
+  const nextRound = useCallback(
+    async (tableId: string): Promise<boolean> => {
+      const r = await supabase.rpc('game_table_next_round', { p_table: tableId })
+      if (r.error) {
+        setError(explain(r.error.message))
+        return false
+      }
+      await load()
+      return true
+    },
+    [load],
+  )
+
   const tables = useMemo(() => buildTables(tableRows, playerRows, valueRows), [tableRows, playerRows, valueRows])
   const clearError = useCallback(() => setError(''), [])
 
@@ -498,5 +533,7 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     updatePlayer,
     removePlayer,
     deleteTable,
+    setRounds,
+    nextRound,
   }
 }

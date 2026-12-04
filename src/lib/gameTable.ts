@@ -52,6 +52,9 @@ export type GameTableData = {
   scores: ValueMap
   holdings: ValueMap
   holdSets: string[]
+  // 倒數回合：roundsLeft＝還剩幾回合（null＝沒設定）；finalAt＝終局時間（毫秒，null＝還沒到）
+  roundsLeft?: number | null
+  finalAt?: number | null
 }
 
 // ───────────── 這支手機自己留的資料 ─────────────

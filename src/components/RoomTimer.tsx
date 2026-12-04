@@ -79,9 +79,12 @@ function calc(t: TimerRow, uid: string, current: boolean, nowMs: number): View {
 export default function RoomTimer({
   gatheringId,
   isAdmin,
+  onTurnEnd,
 }: {
   gatheringId: string
   isAdmin: boolean
+  // 「結束回合」成功後呼叫（回合計數器連動：同一下也算「我的回合結束」）
+  onTurnEnd?: () => void
 }) {
   const [timer, setTimer] = useState<TimerRow | null>(null)
   const [players, setPlayers] = useState<Player[]>([])
@@ -192,6 +195,7 @@ export default function RoomTimer({
       return
     }
     if (res.data) setTimer(res.data as TimerRow)
+    if (action === 'next') onTurnEnd?.()
   }
 
   function openEditor() {

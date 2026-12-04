@@ -48,6 +48,8 @@ export default function QuickReview({
   panelOpen = false,
   onPanelChange,
   onFilteredChange,
+  initialPick,
+  searchQuery,
 }: {
   bggName: string
   // 說明（點標題列的標題）與篩選面板（標題列的篩選鈕）由外面控制
@@ -56,6 +58,10 @@ export default function QuickReview({
   onPanelChange?: (open: boolean) => void
   // 有沒有套用篩選（標題列篩選鈕的小圓點用）
   onFilteredChange?: (on: boolean) => void
+  // 一開始就只顯示這些標題（全螢幕「終局計分」鈕用；使用者可按「取消篩選」看全部）
+  initialPick?: string[]
+  // 外面（全螢幕抽屜標題列的搜尋鈕）傳進來的搜尋字，和面板裡的關鍵字一起生效
+  searchQuery?: string
 }) {
   // 這一款的內容第一次要看才下載（載入過就直接用）
   const [data, setData] = useState<QuickReviewData | undefined>(() => getCachedQuickReview(bggName))
@@ -75,7 +81,7 @@ export default function QuickReview({
   const vip = useVip()
   const rootRef = useRef<HTMLDivElement | null>(null)
   // 已套用的篩選（按 OK 後才生效）
-  const [applied, setApplied] = useState<string[]>([])
+  const [applied, setApplied] = useState<string[]>(initialPick ?? [])
   const [appliedQuery, setAppliedQuery] = useState('')
   // 面板裡還沒按 OK 的草稿
   const [draftPick, setDraftPick] = useState<string[]>([])
@@ -85,7 +91,7 @@ export default function QuickReview({
   const [anchorTick, setAnchorTick] = useState(0)
 
   const sections = data?.sections ?? []
-  const query = appliedQuery.trim().toLowerCase()
+  const query = `${appliedQuery} ${searchQuery ?? ''}`.trim().toLowerCase()
   const filtering = applied.length > 0 || query !== ''
 
   const visible = useMemo(

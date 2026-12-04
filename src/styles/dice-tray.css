@@ -7,7 +7,7 @@
   background: rgba(128,128,128,0.1); color: inherit; padding: 8px 10px; font: inherit; min-width: 0;
 }
 .de-num { width: 64px; text-align: center; }
-.de-face { width: 110px; }
+.de-face { flex: 1 1 0; width: auto; }
 .de-icons { display: flex; flex-wrap: wrap; gap: 6px; }
 .de-quick { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
 .de-quick .de-chip { flex: none; padding: 8px 11px; }
@@ -26,10 +26,12 @@
 }
 .de-chip:disabled, .de-btn:disabled, .dt-btn:disabled { opacity: 0.4; cursor: default; }
 .de-btn.main, .dt-btn.main { background: #2f6b4f; border-color: #2f6b4f; color: #fff; font-weight: 700; }
-.de-faces { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.de-faces li { display: flex; align-items: center; gap: 6px; }
+.de-faces { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+.de-faces li { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.de-faces .de-text, .de-faces .de-num { min-height: 40px; padding: 6px 8px; }
+.de-faces .de-num { width: 42px; flex: none; padding: 6px 2px; }
 .de-x { opacity: 0.7; }
-.de-del { border: 0; background: transparent; color: inherit; font-size: 16px; cursor: pointer; opacity: 0.7; padding: 6px; }
+.de-del { flex: none; border: 0; background: transparent; color: inherit; font-size: 16px; cursor: pointer; opacity: 0.7; padding: 4px; }
 .de-warn { margin: 0; color: #e0662a; font-size: 12px; }
 .de-btns, .dt-btns { display: flex; gap: 8px; }
 .de-btns .de-btn, .dt-btns .dt-btn { flex: 1; }

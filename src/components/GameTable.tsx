@@ -62,6 +62,7 @@ import { INVITES_CHANGED } from '../lib/useGameInvites'
 import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, type SetupLock } from '../lib/setupDraftSync'
 import SetupHelp, { LockBanner } from './SetupHelp'
 import { FullShell, GameFullNav } from './GameFullScreen'
+import { FinalBoard, RoundControl } from './GameFinal'
 import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
@@ -973,6 +974,7 @@ function Play({
   members,
   onBack,
   intent,
+  manageN,
 }: {
   table: GameTableData
   api: RoomTablesApi
@@ -986,6 +988,7 @@ function Play({
   onBack: () => void
   // 標題旁「＋」新加入的工具：加入後接著做該工具的設定
   intent: { tool: TableTool; n: number } | null
+  manageN: number
 }) {
   const { armed, press } = useArm()
   const [tab, setTab] = useState<Tab>('players')
@@ -994,6 +997,12 @@ function Play({
   const [draftRows, setDraftRows] = useState<SheetRow[]>([])
   const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
   const [showTools, setShowTools] = useState(false)
+  useEffect(() => {
+    if (manageN === 0) return
+    setShowTools(true)
+    const t = window.setTimeout(() => document.getElementById('gtb-manage')?.scrollIntoView({ block: 'start' }), 60)
+    return () => window.clearTimeout(t)
+  }, [manageN])
   const [saving, setSaving] = useState(false)
   const [guest, setGuest] = useState('')
   const [manageMsg, setManageMsg] = useState('')
@@ -1053,6 +1062,14 @@ function Play({
     if (intent) afterAdd(intent.tool)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intent?.n])
+
+  // 移除工具：只從這桌拿掉，已填的資源／計分資料先保留，再加入就還在
+  function removeTool(tool: TableTool) {
+    void api.saveSetup(table, {
+      tools: table.tools.filter((x) => x !== tool),
+      disabled: table.disabled.filter((x) => x !== tool),
+    })
+  }
 
   function toggleDisabled(tool: TableTool) {
     void api.saveSetup(table, {
@@ -1402,13 +1419,13 @@ function Play({
       )}
 
       {isAdmin && (
-        <div className="gtb-manage">
-          <button type="button" className="gtb-link" onClick={() => setShowTools((v) => !v)}>
-            {showTools ? '收起工具與設定' : '工具與設定'}
-          </button>
+        <div className="gtb-manage" id="gtb-manage">
           {showTools && (
             <div className="gtb-card">
-              <p className="gtb-sub">工具（只能加入或停用，不能刪除）</p>
+              <button type="button" className="gtb-link" onClick={() => setShowTools(false)}>
+                收起工具與設定
+              </button>
+              <p className="gtb-sub">工具（可停用或移除；移除後資料先保留，再加入就還在）</p>
               <ul className="gtb-toollist">
                 {ALL_TOOLS.map((tool) => {
                   const has = table.tools.includes(tool)
@@ -1423,14 +1440,21 @@ function Play({
                         <button type="button" className="gtb-btn" onClick={() => addTool(tool)}>
                           加入
                         </button>
-                      ) : off ? (
-                        <button type="button" className="gtb-btn" onClick={() => toggleDisabled(tool)}>
-                          重新啟用
-                        </button>
                       ) : (
-                        <button type="button" className="gtb-btn" onClick={() => press(`off-${tool}`, () => toggleDisabled(tool))}>
-                          {armed === `off-${tool}` ? '再按一次停用' : '停用'}
-                        </button>
+                        <span className="gtb-toolbtns">
+                          {off ? (
+                            <button type="button" className="gtb-btn" onClick={() => toggleDisabled(tool)}>
+                              重新啟用
+                            </button>
+                          ) : (
+                            <button type="button" className="gtb-btn" onClick={() => press(`off-${tool}`, () => toggleDisabled(tool))}>
+                              {armed === `off-${tool}` ? '再按一次停用' : '停用'}
+                            </button>
+                          )}
+                          <button type="button" className="gtb-btn" onClick={() => press(`rm-${tool}`, () => removeTool(tool))}>
+                            {armed === `rm-${tool}` ? '再按一次移除' : '移除'}
+                          </button>
+                        </span>
                       )}
                     </li>
                   )
@@ -1643,6 +1667,11 @@ export default function GameTable({
   const [startMsg, setStartMsg] = useState('')
   const [plusOpen, setPlusOpen] = useState(false)
   const [intent, setIntent] = useState<{ tool: TableTool; n: number } | null>(null)
+  // 全螢幕標題列「⋯」：每按一次 +1，Play 看到變動就展開「工具與設定」並捲過去
+  const [manageN, setManageN] = useState(0)
+  // 終局記分板：boardOpen＝手動開著；boardSeen＝每桌已經看過（關掉）的終局時間，同一次終局只自動跳出一次
+  const [boardOpen, setBoardOpen] = useState(false)
+  const [boardSeen, setBoardSeen] = useState<Record<string, number>>({})
   const [hint, setHint] = useState('')
   const [choose, setChoose] = useState<CoverGame | null>(null)
   // 管理者還沒完成遊戲設定前，成員點封面只看得到：聚會成員、各人玩過這款幾次、歷史最高分
@@ -1993,6 +2022,15 @@ export default function GameTable({
               )}
             </span>
           )}
+          {full && isAdmin && (
+            <button type="button" className="ui-iconbtn gtb-more" aria-label="工具與設定" onClick={() => setManageN((n) => n + 1)}>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="19" cy="12" r="1.8" />
+              </svg>
+            </button>
+          )}
           {full && (
             <button type="button" className="ui-iconbtn ui-desktop-close gtb-exit" aria-label="離開全螢幕，回房間" onClick={() => setView({ kind: 'list' })}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -2042,10 +2080,30 @@ export default function GameTable({
             onLeft={setLeft}
             onBack={() => setView({ kind: 'list' })}
             intent={intent}
+            manageN={manageN}
           />
         )}
         </div>
-        {full && <GameFullNav bggName={table.bggName} />}
+        {full && (
+          <GameFullNav
+            bggName={table.bggName}
+            gameName={table.title.trim()}
+            extra={<RoundControl table={table} api={api} isAdmin={isAdmin} onOpenBoard={() => setBoardOpen(true)} />}
+          />
+        )}
+        {full && (
+          <FinalBoard
+            table={table}
+            myId={myId}
+            isAdmin={isAdmin}
+            open={boardOpen || (table.finalAt != null && boardSeen[table.id] !== table.finalAt)}
+            onClose={() => {
+              setBoardOpen(false)
+              setBoardSeen((cur) => ({ ...cur, [table.id]: table.finalAt ?? 0 }))
+            }}
+            onAgain={(n) => void api.setRounds(table.id, n)}
+          />
+        )}
       </div>
     )
     return full ? <FullShell onExit={() => setView({ kind: 'list' })}>{shell}</FullShell> : shell

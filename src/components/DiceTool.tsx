@@ -33,6 +33,24 @@ function randInt(sides: number) {
   return Math.floor(Math.random() * sides) + 1
 }
 
+// 最近 5 次：直接顯示在畫面下方（不再用右下角的按鈕展開）
+function RecentRolls({ history }: { history: string[] }) {
+  return (
+    <div className="gt-recent">
+      <p className="gt-hint">最近 5 次</p>
+      {history.length === 0 ? (
+        <p className="gt-hint">還沒有紀錄</p>
+      ) : (
+        <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.7 }}>
+          {history.slice(0, 5).map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ol>
+      )}
+    </div>
+  )
+}
+
 function SingleDice({
   config,
   history,
@@ -52,7 +70,6 @@ function SingleDice({
   // 搖晃投完先鎖定、按 OK 才能再搖（防誤搖），不再提供開關
   const needOk = true
   const [shakeMsg, setShakeMsg] = useState('')
-  const [showHistory, setShowHistory] = useState(false)
   const [canShake] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -295,29 +312,7 @@ function SingleDice({
         </div>
       )}
 
-      <div className="gt-history">
-        {showHistory && (
-          <div className="gt-history-panel">
-            {history.length === 0 ? (
-              <p>還沒有紀錄</p>
-            ) : (
-              <ol>
-                {history.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ol>
-            )}
-          </div>
-        )}
-        <button
-          type="button"
-          className="gt-history-btn"
-          aria-expanded={showHistory}
-          onClick={() => setShowHistory((v) => !v)}
-        >
-          🕘 最近 5 次
-        </button>
-      </div>
+      <RecentRolls history={history} />
     </div>
   )
 }
@@ -350,7 +345,6 @@ function MultiDice({
   const [res, setRes] = useState<Record<string, string[]>>({})
   const [rolling, setRolling] = useState(false)
   const [done, setDone] = useState(false)
-  const [showHistory, setShowHistory] = useState(false)
   // 每組這次要擲幾顆（A 骰幾顆、B 骰幾顆）：預設是設定時的顆數，擲之前可以用 − ＋ 調整
   const [counts, setCounts] = useState<Record<string, number>>({})
   const countOf = (g: DiceGroup) => counts[g.id] ?? g.count
@@ -471,24 +465,7 @@ function MultiDice({
         </div>
       )}
 
-      <div className="gt-history">
-        {showHistory && (
-          <div className="gt-history-panel">
-            {history.length === 0 ? (
-              <p>還沒有紀錄</p>
-            ) : (
-              <ol>
-                {history.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ol>
-            )}
-          </div>
-        )}
-        <button type="button" className="gt-history-btn" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
-          🕘 最近 5 次
-        </button>
-      </div>
+      <RecentRolls history={history} />
     </div>
   )
 }

@@ -95,11 +95,14 @@ export default function HintButton({ hint, children, className, onClick, ...rest
           swallowClick.current = false
           setPos(null)
         }}
-        onMouseEnter={() => {
+        onPointerEnter={(event) => {
+          // 手機輕點後瀏覽器會補送「滑鼠移入」，只認真正的滑鼠，輕點才不會誤跳說明
+          if (event.pointerType !== 'mouse') return
           clearTimers()
           holdTimer.current = window.setTimeout(show, HOVER_MS)
         }}
-        onMouseLeave={() => {
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'mouse') return
           clearTimers()
           setPos(null)
         }}

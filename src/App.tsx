@@ -1,4 +1,4 @@
-import HomeToolbar from './components/HomeToolbar'
+﻿import HomeToolbar from './components/HomeToolbar'
 import NewArrivals from './components/NewArrivals'
 import './styles/board-entry.css'
 import {
@@ -1750,6 +1750,14 @@ function writeToolbarHint(value: ToolbarHint | null) {
 function App() {
   const [games, setGames] = useState<LibraryGame[] | null>(null)
 
+  // 返回鍵關視窗時，不讓瀏覽器自己還原捲動位置（會讓畫面停頓後往上飄）
+  useEffect(() => {
+    try {
+      window.history.scrollRestoration = 'manual'
+    } catch {
+      // 不支援就算了
+    }
+  }, [])
   const updateGames = useCallback(
     (updater: (current: LibraryGame[]) => LibraryGame[]) => {
       setGames((current) => (current ? updater(current) : current))
