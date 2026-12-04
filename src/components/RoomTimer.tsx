@@ -80,9 +80,12 @@ export default function RoomTimer({
   gatheringId,
   isAdmin,
   onTurnEnd,
+  seatOrder,
 }: {
   gatheringId: string
   isAdmin: boolean
+  // 6-2：選好的順位（帳號 id 由 1 號排起）；還沒建立計時器時，編輯畫面預設用這份順序
+  seatOrder?: string[]
   // 「結束回合」成功後呼叫（回合計數器連動：同一下也算「我的回合結束」）
   onTurnEnd?: () => void
 }) {
@@ -200,7 +203,7 @@ export default function RoomTimer({
 
   function openEditor() {
     const base: Player[] = players
-    const ids = timer?.order_user_ids ?? []
+    const ids = timer?.order_user_ids ?? seatOrder ?? []
     const items: OrderItem[] = []
     for (const id of ids) {
       const p = nameOf.get(id)
@@ -208,7 +211,7 @@ export default function RoomTimer({
     }
     for (const p of base) {
       if (!ids.includes(p.out_user_id)) {
-        items.push({ id: p.out_user_id, name: p.out_name, on: !timer })
+        items.push({ id: p.out_user_id, name: p.out_name, on: !timer && ids.length === 0 })
       }
     }
     setOrder(items)

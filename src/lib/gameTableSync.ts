@@ -6,6 +6,7 @@ import {
   clampValue,
   type Draft,
   type GameTableData,
+  type SeatInfo,
   type TablePlayer,
   totalOf,
   type TableTool,
@@ -36,6 +37,7 @@ type TableRow = {
   turn_idx?: number | null
   round_no?: number | null
   turn_seq?: number | null
+  seat_info?: unknown
   created_at: string
 }
 type PlayerRow = { id: string; table_id: string; name: string; user_id: string | null; sort_order: number }
@@ -69,6 +71,11 @@ export type RoomTablesApi = {
   endTurn: (tableId: string) => Promise<boolean>
   roundAgain: (tableId: string, rounds: number) => Promise<boolean>
   roundClear: (tableId: string) => Promise<boolean>
+  // 6-2 起始玩家與順位：seatOpen＝管理者開始（start＝爬梯子抽出的玩家格 id，null＝不抽；重抽重選也呼叫它）、
+  // pickSeat＝選自己的順位（n 為 null＝取消）、seatDone＝管理者確定
+  seatOpen: (tableId: string, start: string | null) => Promise<boolean>
+  pickSeat: (tableId: string, playerId: string, n: number | null) => Promise<boolean>
+  seatDone: (tableId: string) => Promise<boolean>
   // 終局分數自動存（只有管理者；同一桌重存＝整桌覆蓋，名次由資料庫算）
   saveFinal: (t: GameTableData) => Promise<boolean>
 }
@@ -159,8 +166,19 @@ function buildTables(
         turnIdx: typeof t.turn_idx === 'number' ? t.turn_idx : 0,
         roundNo: typeof t.round_no === 'number' ? t.round_no : 1,
         turnSeq: typeof t.turn_seq === 'number' ? t.turn_seq : 0,
+        seatInfo: cleanSeat(t.seat_info),
       }
     })
+}
+
+function cleanSeat(raw: unknown): SeatInfo | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const r = raw as Record<string, unknown>
+  const picks: Record<string, number> = {}
+  if (typeof r.picks === 'object' && r.picks !== null) {
+    for (const [k, v] of Object.entries(r.picks as Record<string, unknown>)) if (typeof v === 'number') picks[k] = v
+  }
+  return { open: r.open === true, done: r.done === true, start: typeof r.start === 'string' ? r.start : null, picks }
 }
 
 export function useRoomTables(gatheringId: string): RoomTablesApi {
@@ -534,6 +552,16 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     [callRound],
   )
   const roundClear = useCallback((tableId: string) => callRound('game_table_round_clear', { p_table: tableId }), [callRound])
+  const seatOpen = useCallback(
+    (tableId: string, start: string | null) => callRound('game_table_set_start', { p_table: tableId, p_start: start }),
+    [callRound],
+  )
+  const pickSeat = useCallback(
+    (tableId: string, playerId: string, n: number | null) =>
+      callRound('game_table_pick_seat', { p_table: tableId, p_player: playerId, p_n: n }),
+    [callRound],
+  )
+  const seatDone = useCallback((tableId: string) => callRound('game_table_seat_done', { p_table: tableId }), [callRound])
   const saveFinal = useCallback(async (t: GameTableData): Promise<boolean> => {
     if (t.players.length === 0) return false
     const scores = t.players.map((p) => ({ k: p.id, uid: p.userId, name: p.name, s: totalOf(t, p.id) }))
@@ -564,6 +592,9 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     endTurn,
     roundAgain,
     roundClear,
+    seatOpen,
+    pickSeat,
+    seatDone,
     saveFinal,
   }
 }

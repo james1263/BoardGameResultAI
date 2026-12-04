@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackClose } from '../lib/useBackClose'
-import { cellValue, currentTurnPlayer, roundOn, toolActive, totalOf, type GameTableData } from '../lib/gameTable'
+import { cellValue, currentTurnPlayer, roundOn, seatOrderIds, toolActive, totalOf, type GameTableData } from '../lib/gameTable'
 import { supabase } from '../lib/supabase'
 import '../styles/round-counter.css'
 import { rowPoints } from '../lib/scoreSheet'
@@ -191,8 +191,13 @@ function RoundSetup({
     void (async () => {
       let ids: string[] = []
       let fromTimer = false
+      let fromSeat = false
+      const seatIds = seatOrderIds(table).filter((id) => bound.some((p) => p.id === id))
       if (already) {
         ids = (table.turnOrder ?? []).filter((id) => bound.some((p) => p.id === id))
+      } else if (seatIds.length > 0) {
+        ids = seatIds
+        fromSeat = true
       } else if (timerOn) {
         const r = await supabase.from('room_timers').select('order_user_ids').eq('gathering_id', gatheringId).maybeSingle()
         const uids = ((r.data as { order_user_ids?: string[] | null } | null)?.order_user_ids ?? []) as string[]
@@ -207,7 +212,8 @@ function RoundSetup({
       if (dead) return
       setItems(list)
       setCurId(already ? (currentTurnPlayer(table)?.id ?? ids[0] ?? '') : (ids[0] ?? ''))
-      if (fromTimer) setNote('已照計時器的順序排好。')
+      if (fromSeat) setNote('已照選好的順位排好，第 1 位現在輪到。')
+      else if (fromTimer) setNote('已照計時器的順序排好。')
       setReady(true)
     })()
     return () => {
@@ -377,11 +383,12 @@ export function RoundHost({
 
   // 勾了回合計數器卻還沒設定：管理者進全螢幕時自動跳出設定，每桌只跳一次
   useEffect(() => {
-    if (!isAdmin || !tool || set || final || table.closed) return
+    // 6-2：要先把「起始玩家與順位」確定（seatInfo.done），才跳出回合設定
+    if (!isAdmin || !tool || set || final || table.closed || !table.seatInfo?.done) return
     if (prompted.current.has(table.id)) return
     prompted.current.add(table.id)
     setOpen(true)
-  }, [isAdmin, tool, set, final, table.closed, table.id])
+  }, [isAdmin, tool, set, final, table.closed, table.id, table.seatInfo?.done])
 
   // 終局分數自動存：只有管理者的手機送出；終局記分板出現（finalAt）或「結束這桌」（closed）之後，
   // 分數有變就重存（debounce 1.5 秒），所以事後有人補填、結束這桌時都會再存一次。只有勾了計分表的桌才存。

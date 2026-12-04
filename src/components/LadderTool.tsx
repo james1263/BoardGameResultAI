@@ -82,7 +82,8 @@ function shortName(name: string) {
   return Array.from(name).slice(0, 4).join('')
 }
 
-export default function LadderTool({ names }: { names: string[] }) {
+// onResult：梯子跑完時回報第 1 名的玩家位置（names 的第幾個）；重新抽時回報 null
+export default function LadderTool({ names, onResult }: { names: string[]; onResult?: (first: number | null) => void }) {
   // 玩家由工作區共用（在「玩家」那裡改）；人數變了，工作區會用 key 讓這個元件重新建立（重新排梯子）
   const count = names.length
   const [ladder, setLadder] = useState<Ladder>(() => makeLadder(count))
@@ -155,6 +156,12 @@ export default function LadderTool({ names }: { names: string[] }) {
   }
 
   const finished = t >= 1
+  const onResultRef = useRef(onResult)
+  onResultRef.current = onResult
+  const firstPlayer = finished ? (results[0]?.player ?? null) : null
+  useEffect(() => {
+    onResultRef.current?.(firstPlayer)
+  }, [firstPlayer])
 
   return (
     <div className="gt-ladder">

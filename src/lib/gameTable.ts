@@ -37,6 +37,10 @@ export type DiceGroup = {
 }
 export type ValueMap = Record<string, Record<string, number>>
 
+// 6-2 起始玩家與順位：open＝管理者已開始選順位、done＝管理者已確定；start＝爬梯子抽出的起始玩家格 id（沒抽＝null）；
+// picks＝玩家格 id → 順位數字（起始玩家固定 1）
+export type SeatInfo = { open: boolean; done: boolean; start: string | null; picks: Record<string, number> }
+
 export type GameTableData = {
   id: string
   title: string
@@ -62,6 +66,7 @@ export type GameTableData = {
   turnIdx?: number
   roundNo?: number
   turnSeq?: number
+  seatInfo?: SeatInfo | null
 }
 
 // ───────────── 這支手機自己留的資料 ─────────────
@@ -198,6 +203,32 @@ export function currentTurnPlayer(t: GameTableData): TablePlayer | null {
   if (order.length === 0) return null
   const id = order[t.turnIdx ?? 0]
   return t.players.find((p) => p.id === id) ?? null
+}
+
+// 要不要走「起始玩家與順位」流程：桌子進行中、沒終局，而且有勾回合計數器或計時器（沒停用）
+export function seatNeeded(t: GameTableData): boolean {
+  return t.phase === 'play' && !t.closed && t.finalAt == null && (toolActive(t, 'round') || toolActive(t, 'timer'))
+}
+
+// 順位確定後，這個玩家格的順位數字（沒確定回 null）
+export function seatNo(t: GameTableData, pid: string): number | null {
+  return t.seatInfo?.done ? (t.seatInfo.picks[pid] ?? null) : null
+}
+
+// 順位確定後的玩家格 id（由 1 號排起）；沒確定回空陣列
+export function seatOrderIds(t: GameTableData): string[] {
+  if (!t.seatInfo?.done) return []
+  const picks = t.seatInfo.picks
+  return t.players
+    .filter((p) => p.userId && picks[p.id] != null)
+    .sort((a, b) => (picks[a.id] ?? 0) - (picks[b.id] ?? 0))
+    .map((p) => p.id)
+}
+
+// 同上，但換成帳號 id（計時器的順序用帳號）
+export function seatOrderUserIds(t: GameTableData): string[] {
+  const ids = seatOrderIds(t)
+  return ids.map((id) => t.players.find((p) => p.id === id)?.userId).filter((x): x is string => !!x)
 }
 
 export function presetOf(d: Draft): Preset {

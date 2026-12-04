@@ -38,7 +38,10 @@ import {
   newDiceGroup,
   presetOf,
   resValue,
+  currentTurnPlayer,
   roundOn,
+  seatNo,
+  seatOrderUserIds,
   rollDie,
   rollGroup,
   saveStore,
@@ -64,6 +67,7 @@ import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, ty
 import SetupHelp, { LockBanner } from './SetupHelp'
 import { FullShell, GameFullNav } from './GameFullScreen'
 import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost } from './GameFinal'
+import { SeatButton, SeatHost } from './GameSeats'
 import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
@@ -1194,6 +1198,7 @@ function Play({
           gatheringId={gatheringId}
           isAdmin={isAdmin}
           onTurnEnd={roundOn(table) ? () => void api.endTurn(table.id) : undefined}
+          seatOrder={seatOrderUserIds(table)}
         />
       )}
 
@@ -1207,7 +1212,7 @@ function Play({
                 <button
                   key={p.id}
                   type="button"
-                  className={`gtb-pcard${mine ? ' me' : ''}${p.left ? ' left' : ''}`}
+                  className={`gtb-pcard${mine ? ' me' : ''}${p.left ? ' left' : ''}${roundOn(table) && currentTurnPlayer(table)?.id === p.id ? ' cur' : ''}`}
                   onClick={() => {
                     if (!resOn) return
                     setTab('players')
@@ -1216,6 +1221,7 @@ function Play({
                 >
                   <span className="gtb-pcname">
                     <b>{p.name}</b>
+                    {seatNo(table, p.id) !== null && <span className="gs-seat">{seatNo(table, p.id)}</span>}
                     {mine && <span className="gtb-me">你</span>}
                     {p.left && <small>已離場</small>}
                   </span>
@@ -2093,11 +2099,17 @@ export default function GameTable({
         )}
         </div>
         {full && <RoundHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
+        {full && <SeatHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
         {full && (
           <GameFullNav
             bggName={table.bggName}
             gameName={table.title.trim()}
-            extra={<RoundButtons table={table} api={api} isAdmin={isAdmin} myId={myId} onOpenBoard={() => setBoardOpen(true)} />}
+            extra={
+              <>
+                <SeatButton table={table} isAdmin={isAdmin} myId={myId} />
+                <RoundButtons table={table} api={api} isAdmin={isAdmin} myId={myId} onOpenBoard={() => setBoardOpen(true)} />
+              </>
+            }
           />
         )}
         {full && (
