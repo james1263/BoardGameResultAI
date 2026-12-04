@@ -1036,31 +1036,31 @@ export default function MyList({
                     </div>
 
                     <div className="cs-tabs">
-                        <div className="cs-tabset">
+                        <div 	className="ui-pilltabs" role="tablist">
                             <button
                                 type="button"
-                                className={`cs-tab ${statsTab === 'overview' ? 'active' : ''}`}
+                                className={`ui-pilltab ${statsTab === 'overview' ? 'active' : ''}`}
                                 onClick={() => switchStatsTab('overview')}
                             >
                                 概況
                             </button>
                             <button
                                 type="button"
-                                className={`cs-tab ${statsTab === 'want' ? 'active' : ''}`}
+                                className={`ui-pilltab ${statsTab === 'want' ? 'active' : ''}`}
                                 onClick={() => switchStatsTab('want')}
                             >
                                 想玩 {wantGames.length}
                             </button>
                             <button
                                 type="button"
-                                className={`cs-tab ${statsTab === 'played' ? 'active' : ''}`}
+                                className={`ui-pilltab ${statsTab === 'played' ? 'active' : ''}`}
                                 onClick={() => switchStatsTab('played')}
                             >
                                 已玩 {playedGames.length}
                             </button>
                             <button
                                 type="button"
-                                className={`cs-tab ${statsTab === 'score' ? 'active' : ''}`}
+                                className={`ui-pilltab ${statsTab === 'score' ? 'active' : ''}`}
                                 onClick={() => switchStatsTab('score')}
                             >
                                 評分

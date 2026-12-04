@@ -256,16 +256,6 @@
   paint-order: stroke;
   pointer-events: none;
 }
-.fsp .st-modal .ac-tabs {
-  margin: 0 0 6px;
-  padding: 4px 6px;
-  gap: 6px;
-}
-.fsp .st-modal .ac-tabs .ac-tab {
-  height: auto;
-  min-height: 0;
-  padding: 7px 8px;
-}
 .fsp .sc-controls {
   margin-top: 4px;
   margin-bottom: 6px;
@@ -324,24 +314,6 @@
   display: none;
 }
 
-/* 成員矩陣工具列：窄螢幕自動換行，搜尋框不被擠成一小格 */
-.st-matrix-tools {
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.st-matrix-tools input[type='search'] {
-  flex: 1 1 140px;
-  min-width: 0;
-}
-.st-matrix-tools select {
-  flex: 1 1 120px;
-  min-width: 0;
-}
-.st-matrix-tools .st-check {
-  flex: 1 1 100%;
-  white-space: normal;
-}
-
 /* 分布圖：點到的遊戲卡片浮在圖上方，不再推擠版面；沒點時不佔空間 */
 .sc-plot {
   position: relative;
@@ -356,19 +328,13 @@
   background: rgba(251, 247, 236, 0.97);
   box-shadow: 0 2px 8px rgba(52, 70, 60, 0.18);
 }
-
-/* 統計表：勾選框緊貼文字 */
-.st-check {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
+/* 統計表成員矩陣：玩家下拉 */
+.st-subtools {
+  margin: 0 0 8px;
 }
-.st-check input[type='checkbox'] {
-  flex: none;
-  width: auto;
-  min-width: 0;
-  margin: 0;
+.st-subtools select {
+  width: 100%;
+  max-width: 100%;
 }
 
 /* 我的統計：綜合／整體切換列與 ⓘ 說明鈕 */

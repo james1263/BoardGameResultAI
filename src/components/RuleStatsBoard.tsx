@@ -50,12 +50,12 @@ export default function RuleStatsBoard({
 
   return (
     <div className="rsb">
-      <div className="lbc-pageset rsb-periods">
+      <div className="ui-pilltabs rsb-periods" role="tablist">
         {PERIODS.map((item) => (
           <button
             key={item.key}
             type="button"
-            className={`lbc-page ${period === item.key ? 'active' : ''}`}
+            className={`ui-pilltab ${period === item.key ? 'active' : ''}`}
             onClick={() => setPeriod(item.key)}
           >
             {item.label}

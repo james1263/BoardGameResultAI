@@ -28,6 +28,15 @@
   font-size: 18px;
   color: #34463c !important;
 }
+.fsp-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.fsp-actions + .fsp-close {
+  margin-left: 0;
+}
 .fsp-close {
   margin-left: auto;
   border: 0;

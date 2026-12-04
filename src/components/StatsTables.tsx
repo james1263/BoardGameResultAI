@@ -7,6 +7,9 @@ import type { RatingsApi } from '../lib/useGameRatings'
 import '../styles/stats-chart.css'
 import { isUnplayedGame } from '../lib/playedStatus'
 import SearchToggle from './SearchToggle'
+const ICON_NAMES = 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'
+const ICON_DOWNLOAD = 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3'
+const ICON_ALL = 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'
 import { RATING_FIELDS } from '../lib/useGameRatings'
 import {
     personLabel,
@@ -14,7 +17,13 @@ import {
     type PeopleApi,
     type Person,
 } from '../lib/useGamePeople'
-
+function ToolIcon({ d }: { d: string }) {
+    return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={d} />
+        </svg>
+    )
+}
 type Tab = 'games' | 'chart' | 'matrix'
 type SortKey = 'name' | 'want' | 'played' | 'overall' | 'keep' | 'count'
 type Cell = { want: boolean; played: boolean; rating: number | null }
@@ -365,231 +374,244 @@ export default function StatsTables({
 
     const loading =
         people.status === 'loading' || (isAdmin && adminRatings.status === 'loading')
-
-    const inner = (
+    const tools = (
         <>
-                <div className="ac-tabs" role="tablist">
+            {tab === 'games' && (
+                <>
                     <button
                         type="button"
-                        className={`ac-tab ${tab === 'games' ? 'active' : ''}`}
-                        onClick={() => setTab('games')}
+                        className={`ui-iconbtn ${showNames ? 'is-on' : ''}`}
+                        aria-label="顯示名單"
+                        aria-pressed={showNames}
+                        onClick={() => setShowNames((value) => !value)}
                     >
-                        遊戲總表
-                    </button>
-                    <button
-                        type="button"
-                        className={`ac-tab ${tab === 'chart' ? 'active' : ''}`}
-                        onClick={() => setTab('chart')}
-                    >
-                        分布圖
+                        <ToolIcon d={ICON_NAMES} />
                     </button>
                     {isAdmin && (
-                        <button
-                            type="button"
-                            className={`ac-tab ${tab === 'matrix' ? 'active' : ''}`}
-                            onClick={() => setTab('matrix')}
-                        >
-                            成員 × 遊戲矩陣
+                        <button type="button" className="ui-iconbtn" aria-label="匯出 CSV" onClick={exportGames}>
+                            <ToolIcon d={ICON_DOWNLOAD} />
                         </button>
                     )}
-                </div>
+                    <SearchToggle value={search} onChange={setSearch} placeholder="搜尋遊戲名稱" />
+                </>
+            )}
+            {tab === 'matrix' && isAdmin && (
+                <>
+                    <button
+                        type="button"
+                        className={`ui-iconbtn ${showAllGames ? 'is-on' : ''}`}
+                        aria-label="顯示全部遊戲"
+                        aria-pressed={showAllGames}
+                        onClick={() => setShowAllGames((value) => !value)}
+                    >
+                        <ToolIcon d={ICON_ALL} />
+                    </button>
+                    <button type="button" className="ui-iconbtn" aria-label="匯出 CSV" onClick={exportMatrix}>
+                        <ToolIcon d={ICON_DOWNLOAD} />
+                    </button>
+                    <SearchToggle value={matrixGameSearch} onChange={setMatrixGameSearch} placeholder="搜尋遊戲名稱" />
+                </>
+            )}
+        </>
+    )
+    const inner = (
+        <>
+            <div className="ui-pilltabs" role="tablist">
+                <button
+                    type="button"
+                    className={`ui-pilltab ${tab === 'games' ? 'active' : ''}`}
+                    onClick={() => setTab('games')}
+                >
+                    遊戲總表
+                </button>
+                <button
+                    type="button"
+                    className={`ui-pilltab ${tab === 'chart' ? 'active' : ''}`}
+                    onClick={() => setTab('chart')}
+                >
+                    分布圖
+                </button>
+                {isAdmin && (
+                    <button
+                        type="button"
+                        className={`ui-pilltab ${tab === 'matrix' ? 'active' : ''}`}
+                        onClick={() => setTab('matrix')}
+                    >
+                        成員 × 遊戲矩陣
+                    </button>
+                )}
+            </div>
 
-                {loading && <p className="ma-note">讀取中…</p>}
+            {loading && <p className="ma-note">讀取中…</p>}
 
-                {tab === 'games' && (
-                    <>
-                        <div className="ma-tools ui-stog-host">
-                            <SearchToggle
-                                value={search}
-                                onChange={setSearch}
-                                placeholder="搜尋遊戲名稱"
-                            />
-                            <label className="st-check">
-                                <input
-                                    type="checkbox"
-                                    checked={showNames}
-                                    onChange={(event) => setShowNames(event.target.checked)}
-                                />
-                                顯示名單
-                            </label>
-                            {isAdmin && (
-                                <button type="button" className="ma-btn" onClick={exportGames}>
-                                    匯出 CSV
-                                </button>
-                            )}
-                        </div>
-                        {!isAdmin && <p className="st-tip">選擇不公開暱稱的玩家只算人數，不會列名。</p>}
+            {tab === 'games' && (
+                <>
+                    {!isAdmin && <p className="st-tip">選擇不公開暱稱的玩家只算人數，不會列名。</p>}
+                    <div className="st-wrap">
+                        <table className="st-table">
+                            <thead>
+                                <tr>
+                                    <th className="st-sticky">
+                                        <button type="button" className="st-sort" onClick={() => toggleSort('name')}>
+                                            遊戲{arrow('name')}
+                                        </button>
+                                    </th>
+                                    <th>
+                                        <button type="button" className="st-sort" onClick={() => toggleSort('want')}>
+                                            想玩{arrow('want')}
+                                        </button>
+                                    </th>
+                                    <th>
+                                        <button type="button" className="st-sort" onClick={() => toggleSort('played')}>
+                                            已玩{arrow('played')}
+                                        </button>
+                                    </th>
+                                    <th>
+                                        <button type="button" className="st-sort" onClick={() => toggleSort('overall')}>
+                                            整體評分{arrow('overall')}
+                                        </button>
+                                    </th>
+                                    <th>
+                                        <button type="button" className="st-sort" onClick={() => toggleSort('keep')}>
+                                            留下來{arrow('keep')}
+                                        </button>
+                                    </th>
+                                    <th>
+                                        <button type="button" className="st-sort" onClick={() => toggleSort('count')}>
+                                            評分人數{arrow('count')}
+                                        </button>
+                                    </th>
+                                    {showNames && <th style={NAME_COL_STYLE}>想玩的人</th>}
+                                    {showNames && <th style={NAME_COL_STYLE}>已玩的人</th>}
+                                    {showNames && isAdmin && (
+                                        <th style={NAME_COL_STYLE}>評分者（整體／留下來）</th>
+                                    )}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {shownRows.map((row) => (
+                                    <tr key={row.game.bggName}>
+                                        <td className="st-sticky">
+                                            <div className="st-name">{row.game.name}</div>
+                                        </td>
+                                        <td>{row.want}</td>
+                                        <td>{row.played}</td>
+                                        <td>{row.overall == null ? '—' : row.overall.toFixed(1)}</td>
+                                        <td>{row.keep == null ? '—' : row.keep.toFixed(1)}</td>
+                                        <td>{row.count}</td>
+                                        {showNames && (
+                                            <td className="st-names" style={NAME_COL_STYLE}>
+                                                {row.wantNames}
+                                            </td>
+                                        )}
+                                        {showNames && (
+                                            <td className="st-names" style={NAME_COL_STYLE}>
+                                                {row.playedNames}
+                                            </td>
+                                        )}
+                                        {showNames && isAdmin && (
+                                            <td className="st-names" style={NAME_COL_STYLE}>
+                                                {row.raters}
+                                            </td>
+                                        )}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            )}
+
+            {tab === 'chart' && (
+                <ScatterPanel rows={chartRows} onOpenGame={onOpenGame} />
+            )}
+
+            {tab === 'matrix' && isAdmin && (
+                <>
+                    <div className="st-subtools">
+                        <select
+                            className="ui-control"
+                            value={matrixMember}
+                            onChange={(event) => setMatrixMember(event.target.value)}
+                        >
+                            <option value="">全部玩家</option>
+                            {matrix.members.map((m) => (
+                                <option key={m.n} value={m.n}>
+                                    {m.n}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <p className="st-tip">預設只列有人標記或評分的遊戲；按右上角清單圖示可顯示全部。</p>
+                    {matrix.members.length === 0 ? (
+                        <p className="ma-note">目前還沒有任何玩家的紀錄。</p>
+                    ) : (
                         <div className="st-wrap">
-                            <table className="st-table">
+                            <table className="st-table st-matrix">
                                 <thead>
                                     <tr>
-                                        <th className="st-sticky">
-                                            <button type="button" className="st-sort" onClick={() => toggleSort('name')}>
-                                                遊戲{arrow('name')}
-                                            </button>
-                                        </th>
-                                        <th>
-                                            <button type="button" className="st-sort" onClick={() => toggleSort('want')}>
-                                                想玩{arrow('want')}
-                                            </button>
-                                        </th>
-                                        <th>
-                                            <button type="button" className="st-sort" onClick={() => toggleSort('played')}>
-                                                已玩{arrow('played')}
-                                            </button>
-                                        </th>
-                                        <th>
-                                            <button type="button" className="st-sort" onClick={() => toggleSort('overall')}>
-                                                整體評分{arrow('overall')}
-                                            </button>
-                                        </th>
-                                        <th>
-                                            <button type="button" className="st-sort" onClick={() => toggleSort('keep')}>
-                                                留下來{arrow('keep')}
-                                            </button>
-                                        </th>
-                                        <th>
-                                            <button type="button" className="st-sort" onClick={() => toggleSort('count')}>
-                                                評分人數{arrow('count')}
-                                            </button>
-                                        </th>
-                                        {showNames && <th style={NAME_COL_STYLE}>想玩的人</th>}
-                                        {showNames && <th style={NAME_COL_STYLE}>已玩的人</th>}
-                                        {showNames && isAdmin && (
-                                            <th style={NAME_COL_STYLE}>評分者（整體／留下來）</th>
-                                        )}
+                                        <th className="st-sticky">遊戲</th>
+                                        {visibleMembers.map((m) => (
+                                            <th key={m.n}>
+                                                {m.n}
+                                                {m.c && <small>{m.c}</small>}
+                                            </th>
+                                        ))}
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {shownRows.map((row) => (
-                                        <tr key={row.game.bggName}>
+                                    {matrixGames.map((game) => (
+                                        <tr key={game.bggName}>
                                             <td className="st-sticky">
-                                                <div className="st-name">{row.game.name}</div>
+                                                <div className="st-name">{game.name}</div>
                                             </td>
-                                            <td>{row.want}</td>
-                                            <td>{row.played}</td>
-                                            <td>{row.overall == null ? '—' : row.overall.toFixed(1)}</td>
-                                            <td>{row.keep == null ? '—' : row.keep.toFixed(1)}</td>
-                                            <td>{row.count}</td>
-                                            {showNames && (
-                                                <td className="st-names" style={NAME_COL_STYLE}>
-                                                    {row.wantNames}
+                                            {visibleMembers.map((m) => (
+                                                <td key={m.n}>
+                                                    {cellText(matrix.cells.get(game.bggName)?.get(m.n))}
                                                 </td>
-                                            )}
-                                            {showNames && (
-                                                <td className="st-names" style={NAME_COL_STYLE}>
-                                                    {row.playedNames}
-                                                </td>
-                                            )}
-                                            {showNames && isAdmin && (
-                                                <td className="st-names" style={NAME_COL_STYLE}>
-                                                    {row.raters}
-                                                </td>
-                                            )}
+                                            ))}
                                         </tr>
                                     ))}
                                 </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td className="st-sticky">
+                                            <div className="st-name">合計</div>
+                                        </td>
+                                        {visibleMembers.map((m) => {
+                                            const t = memberTotals(m.n)
+                                            return (
+                                                <td key={m.n}>
+                                                    {t.played}／{t.want}／{t.rated}
+                                                </td>
+                                            )
+                                        })}
+                                    </tr>
+                                </tfoot>
                             </table>
                         </div>
-                    </>
-                )}
-
-                {tab === 'chart' && (
-                    <ScatterPanel rows={chartRows} onOpenGame={onOpenGame} />
-                )}
-
-                {tab === 'matrix' && isAdmin && (
-                    <>
-                        <div className="ma-tools st-matrix-tools ui-stog-host">
-                            <SearchToggle
-                                value={matrixGameSearch}
-                                onChange={setMatrixGameSearch}
-                                placeholder="搜尋遊戲名稱"
-                            />
-                            <select
-                                value={matrixMember}
-                                onChange={(event) => setMatrixMember(event.target.value)}
-                            >
-                                <option value="">全部玩家</option>
-                                {matrix.members.map((m) => (
-                                    <option key={m.n} value={m.n}>
-                                        {m.n}
-                                    </option>
-                                ))}
-                            </select>
-                            <label className="st-check">
-                                <input
-                                    type="checkbox"
-                                    checked={showAllGames}
-                                    onChange={(event) => setShowAllGames(event.target.checked)}
-                                />
-                                顯示全部遊戲（預設只列有人標記或評分的）
-                            </label>
-                            <button type="button" className="ma-btn" onClick={exportMatrix}>
-                                匯出 CSV
-                            </button>
-                        </div>
-                        {matrix.members.length === 0 ? (
-                            <p className="ma-note">目前還沒有任何玩家的紀錄。</p>
-                        ) : (
-                            <div className="st-wrap">
-                                <table className="st-table st-matrix">
-                                    <thead>
-                                        <tr>
-                                            <th className="st-sticky">遊戲</th>
-                                            {visibleMembers.map((m) => (
-                                                <th key={m.n}>
-                                                    {m.n}
-                                                    {m.c && <small>{m.c}</small>}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {matrixGames.map((game) => (
-                                            <tr key={game.bggName}>
-                                                <td className="st-sticky">
-                                                    <div className="st-name">{game.name}</div>
-                                                </td>
-                                                {visibleMembers.map((m) => (
-                                                    <td key={m.n}>
-                                                        {cellText(matrix.cells.get(game.bggName)?.get(m.n))}
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                    <tfoot>
-                                        <tr>
-                                            <td className="st-sticky">
-                                                <div className="st-name">合計</div>
-                                            </td>
-                                            {visibleMembers.map((m) => {
-                                                const t = memberTotals(m.n)
-                                                return (
-                                                    <td key={m.n}>
-                                                        {t.played}／{t.want}／{t.rated}
-                                                    </td>
-                                                )
-                                            })}
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        )}
-                    </>
-                )}
+                    )}
+                </>
+            )}
         </>
     )
 
-    if (embedded) return <div className="st-modal st-embedded">{inner}</div>
+    if (embedded) {
+        return (
+            <div className="st-modal st-embedded">
+                <div className="fsp-actions ui-stog-host">{tools}</div>
+                {inner}
+            </div>
+        )
+    }
 
     return (
         <FullScreenPage
             open={open}
             title="統計表"
             tag={isAdmin ? '管理者' : 'VIP'}
-            onClose={onClose ?? (() => {})}
+            onClose={onClose ?? (() => { })}
+            actions={tools}
         >
             <div className={`st-modal st-embedded${tab !== 'chart' ? ' st-fill' : ''}`}>
                 {inner}

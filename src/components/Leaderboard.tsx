@@ -521,30 +521,30 @@ export default function Leaderboard({
 
             {(canSeePeople || isAdmin) && (
               <div className="lbc-pages">
-                <div className="lbc-pageset">
+                <div className="ui-pilltabs" role="tablist">
                   <button
                     type="button"
-                    className={`lbc-page ${page === 'games' ? 'active' : ''}`}
+                    className={`ui-pilltab ${page === 'games' ? 'active' : ''}`}
                     onClick={() => setPage('games')}
                   >
                     遊戲榜
                   </button>
                   <button
                     type="button"
-                    className={`lbc-page ${page === 'players' ? 'active' : ''}`}
+                    className={`ui-pilltab ${page === 'players' ? 'active' : ''}`}
                     onClick={() => setPage('players')}
                   >
                     玩家榜
                   </button>
                   <button
                     type="button"
-                    className={`lbc-page ${page === 'scores' ? 'active' : ''}`}
+                    className={`ui-pilltab ${page === 'scores' ? 'active' : ''}`}
                     onClick={() => setPage('scores')}
                   >
                     歷史分數
                   </button>
                   <HintButton
-                    className={`lbc-page ${page === 'rules' ? 'active' : ''}`}
+                    className={`ui-pilltab ${page === 'rules' ? 'active' : ''}`}
                     hint="只統計 VIP 一般成員找到結果的搜尋（管理者不計）；只記關鍵字與次數，不記帳號與完整問題。搜尋次數代表大家感興趣，不代表答案正確。"
                     onClick={() => setPage('rules')}
                   >

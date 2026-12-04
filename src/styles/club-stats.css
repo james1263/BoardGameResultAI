@@ -37,33 +37,9 @@
   gap: 8px;
   padding: 12px 16px 0;
 }
-.mylist-drawer.club-stats .cs-tabset {
-  display: flex;
+.mylist-drawer.club-stats .cs-tabs > .ui-pilltabs {
   flex: 1;
-  gap: 2px;
-  min-width: 0;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--cs-tab-bg);
-}
-.mylist-drawer.club-stats .cs-tab {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--cs-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.mylist-drawer.club-stats .cs-tab.active {
-  background: var(--cs-tab-on);
-  color: var(--cs-tab-on-ink);
+  margin: 0;
 }
 .mylist-drawer.club-stats .cs-chart-btn {
   display: inline-flex;
@@ -80,12 +56,6 @@
 }
 .mylist-drawer.club-stats .cs-chart-btn.active {
   background: var(--cs-accent-bg);
-}
-@media (max-width: 380px) {
-  .mylist-drawer.club-stats .cs-tab {
-    padding: 0 2px;
-    font-size: 13px;
-  }
 }
 
 .mylist-drawer.club-stats .mylist-body {
