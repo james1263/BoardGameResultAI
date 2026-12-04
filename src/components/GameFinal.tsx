@@ -276,6 +276,7 @@ function RoundSetup({
   const [n, setN] = useState(String(table.roundsLeft ?? 3))
   const [busy, setBusy] = useState(false)
   const [armed, setArmed] = useState(false)
+  const [endArmed, setEndArmed] = useState(false)
   const [note, setNote] = useState('')
 
   useEffect(() => {
@@ -344,6 +345,19 @@ function RoundSetup({
     const idx = Math.max(0, order.indexOf(curId))
     setBusy(true)
     const ok = await api.roundSetup(table.id, order, idx, count ? rounds : null)
+    setBusy(false)
+    if (ok) onClose()
+  }
+
+  async function endGame() {
+    if (!endArmed) {
+      setEndArmed(true)
+      return
+    }
+    setBusy(true)
+    const order = table.turnOrder ?? []
+    const idx = Math.max(0, order.indexOf(currentTurnPlayer(table)?.id ?? ''))
+    const ok = await api.roundSetup(table.id, order, idx, 0)
     setBusy(false)
     if (ok) onClose()
   }
@@ -422,6 +436,11 @@ function RoundSetup({
               倒數的回合數包含正在進行的這一回合：中途才設定也行，「現在輪到」選到誰，就從他開始，輪完剩下的人就算過一回合。到 0 時每個人的手機會跳出終局記分板；填 0＝現在就終局。不勾＝只提醒換人、不倒數。
             </p>
             <div className="gfb-btns">
+              {already && (
+                <button type="button" className="gfb-btn" disabled={busy} onClick={() => void endGame()}>
+                  {endArmed ? '再按一次結束' : '結束遊戲'}
+                </button>
+              )}
               {already && (
                 <button type="button" className="gfb-btn" disabled={busy} onClick={() => void clear()}>
                   {armed ? '再按一次關閉' : '關閉計數器'}
