@@ -9,7 +9,7 @@ import '../styles/room-timer.css'
 
 type Mode = 'turn' | 'pool' | 'pool_byoyomi'
 type Remain = { pool: number; periods: number }
-type TimerRow = {
+export type TimerRow = {
   gathering_id: string
   mode: Mode
   turn_seconds: number
@@ -33,7 +33,7 @@ const MODE_LABEL: Record<Mode, string> = {
 }
 const MODES: Mode[] = ['turn', 'pool', 'pool_byoyomi']
 
-function fmt(sec: number): string {
+export function fmt(sec: number): string {
   const s = Math.max(0, Math.ceil(sec))
   const m = Math.floor(s / 60)
   return `${m}:${String(s % 60).padStart(2, '0')}`
@@ -50,7 +50,7 @@ function entryOf(t: TimerRow, uid: string): Remain {
 
 // 顯示規則與資料庫 room_timer_act 的結算一致：
 // 基本時間還有剩 → 只扣基本時間；基本時間 0 → 每手限時，超過才扣一次讀秒
-function calc(t: TimerRow, uid: string, current: boolean, nowMs: number): View {
+export function calc(t: TimerRow, uid: string, current: boolean, nowMs: number): View {
   const el = current ? elapsedSec(t, nowMs) : 0
   const e = entryOf(t, uid)
   if (t.mode === 'turn') {
@@ -284,8 +284,8 @@ export default function RoomTimer({
 
   const canAct = !!timer && !!curId && (isAdmin || curIsMe)
   const warn = !!cur && !cur.over && cur.left <= 10 && running
-  // 有設定每人總時間（總時間池）時像圍棋鐘：輪到的人或管理者點一下大區塊 = 結束回合
-  const goClock = canAct && running && !!timer && timer.mode !== 'turn'
+  // 計時器跑著時像圍棋鐘（三種模式都一樣）：輪到的人或管理者點一下大區塊 = 結束回合
+  const goClock = canAct && running && !!timer
 
   return (
     <div className="rt-root rt-root-x">

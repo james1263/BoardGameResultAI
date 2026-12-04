@@ -37,6 +37,40 @@
   color: #fff;
 }
 
+/* 6-3 倒數計時鈕：兩行（剩餘時間／提示），剩 10 秒轉橘、歸零轉紅；輪到自己且能按時用橘底 */
+.gtb-btn.rc-tbtn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 2px 10px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.rc-tbtn b {
+  font-size: 16px;
+}
+.rc-tbtn small {
+  font-size: 10px;
+  opacity: 0.8;
+}
+.gtb-btn.rc-tbtn.warn {
+  border-color: #d9a21b;
+  background: rgba(217, 162, 27, 0.2);
+}
+.gtb-btn.rc-tbtn.over {
+  border-color: #d64545;
+  background: rgba(214, 69, 69, 0.22);
+}
+.gtb-btn.rc-tbtn.go:not(:disabled) {
+  background: #ff6a00;
+  border-color: #ff6a00;
+  color: #fff;
+}
+
 .rc-list {
   display: flex;
   flex-direction: column;

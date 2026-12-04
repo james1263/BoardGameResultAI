@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import '../styles/round-counter.css'
 import { rowPoints } from '../lib/scoreSheet'
 import type { RoomTablesApi } from '../lib/gameTableSync'
+import { calc, fmt, type TimerRow } from './RoomTimer'
 
 // 回合計數器與終局記分板（Let's start 6-3＋6-4）。
 // 回合計數器是一個小工具（TableTool 'round'）：管理者設定玩家順序、現在輪到誰、要不要倒數 N 回合（N 含正在進行的這一回合）。
@@ -84,12 +85,103 @@ function ScoreChart({ table, meId }: { table: GameTableData; meId: string | unde
   )
 }
 
+// 6-3：全螢幕底部導覽列的倒數計時鈕。顯示現在輪到的人的剩餘時間，按下去＝結束回合並換下一位（room_timer_act next）。
+// 輪到的人或管理者才按得下去；暫停中顯示「暫停中」、不能按（暫停只凍結時間，不換人）。時間歸零不會自動換人。
+// 自己讀 room_timers 並訂閱 Realtime（頻道名與 RoomTimer 的不同，避免互相蓋掉）；回合計數器開著時由 onTurnEnd 一起換人。
+export function TimerEndButton({
+  gatheringId,
+  isAdmin,
+  myId,
+  disabled,
+  onTurnEnd,
+}: {
+  gatheringId: string
+  isAdmin: boolean
+  myId: string | null
+  disabled?: boolean
+  onTurnEnd?: () => void
+}) {
+  const [timer, setTimer] = useState<TimerRow | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    const load = () => {
+      void supabase
+        .from('room_timers')
+        .select('*')
+        .eq('gathering_id', gatheringId)
+        .maybeSingle()
+        .then((r) => {
+          if (alive && !r.error) setTimer((r.data as TimerRow | null) ?? null)
+        })
+    }
+    load()
+    const channel = supabase
+      .channel(`room-timer-btn-${gatheringId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_timers', filter: `gathering_id=eq.${gatheringId}` }, (payload) => {
+        if (payload.eventType === 'DELETE') setTimer(null)
+        else setTimer(payload.new as unknown as TimerRow)
+      })
+      .subscribe()
+    const visible = () => {
+      if (document.visibilityState === 'visible') load()
+    }
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      alive = false
+      document.removeEventListener('visibilitychange', visible)
+      void supabase.removeChannel(channel)
+    }
+  }, [gatheringId])
+
+  const running = timer?.running ?? false
+  const startedAt = timer?.turn_started_at ?? null
+  useEffect(() => {
+    if (!running) return
+    setNow(Date.now())
+    const id = window.setInterval(() => setNow(Date.now()), 250)
+    return () => window.clearInterval(id)
+  }, [running, startedAt])
+
+  const curId = timer ? (timer.order_user_ids[timer.current_index] ?? null) : null
+  if (!timer || !curId) return null
+  const mine = !!myId && curId === myId
+  const v = calc(timer, curId, true, now)
+  const can = !disabled && !busy && running && (isAdmin || mine)
+  const warn = running && !v.over && v.left <= 10
+
+  async function end() {
+    if (!can) return
+    setBusy(true)
+    const res = await supabase.rpc('room_timer_act', { p_gathering: gatheringId, p_action: 'next' })
+    setBusy(false)
+    if (res.error) return
+    if (res.data) setTimer(res.data as TimerRow)
+    onTurnEnd?.()
+  }
+
+  return (
+    <button
+      type="button"
+      className={`gtb-btn rc-tbtn${v.over && running ? ' over' : warn ? ' warn' : ''}${can && mine ? ' go' : ''}`}
+      aria-label="結束回合並換下一位"
+      disabled={!can}
+      onClick={() => void end()}
+    >
+      <b>{running ? (v.over ? '0:00' : fmt(v.left)) : '暫停中'}</b>
+      <small>{can ? '結束回合' : '倒數'}</small>
+    </button>
+  )
+}
+
 export const ROUND_SETUP_EVENT = 'boardgame-round-setup'
 
 const openRoundSetup = (tableId: string) => window.dispatchEvent(new CustomEvent(ROUND_SETUP_EVENT, { detail: { tableId } }))
 
 // 全螢幕底部導覽列最右邊：回合計數器的狀態與箭頭（每位玩家都有箭頭，輪到自己或管理者才按得下去）。
-// 有計時器時箭頭隱藏——結束回合改用計時器的「結束回合」，計時器會同時通知回合計數器。
+// 有計時器時箭頭隱藏——結束回合改按旁邊的倒數計時鈕（TimerEndButton）或計時器卡片的「結束回合」，兩者都會同時通知回合計數器。
 export function RoundButtons({
   table,
   api,

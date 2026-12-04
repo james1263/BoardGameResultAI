@@ -66,7 +66,7 @@ import { INVITES_CHANGED } from '../lib/useGameInvites'
 import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, type SetupLock } from '../lib/setupDraftSync'
 import SetupHelp, { LockBanner } from './SetupHelp'
 import { FullShell, GameFullNav } from './GameFullScreen'
-import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost } from './GameFinal'
+import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost, TimerEndButton } from './GameFinal'
 import { SeatButton, SeatHost } from './GameSeats'
 import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
@@ -2107,6 +2107,14 @@ export default function GameTable({
             extra={
               <>
                 <SeatButton table={table} isAdmin={isAdmin} myId={myId} />
+                {toolActive(table, 'timer') && !table.closed && table.finalAt == null && (
+                  <TimerEndButton
+                    gatheringId={gatheringId}
+                    isAdmin={isAdmin}
+                    myId={myId}
+                    onTurnEnd={roundOn(table) ? () => void api.endTurn(table.id) : undefined}
+                  />
+                )}
                 <RoundButtons table={table} api={api} isAdmin={isAdmin} myId={myId} onOpenBoard={() => setBoardOpen(true)} />
               </>
             }
