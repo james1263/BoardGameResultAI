@@ -1648,17 +1648,15 @@ export default function RulebookBatchUpload({
                     <span className="ui-row-name">
                       {group.trashed ? '🗑 ' : ''}
                       {group.name}
+                      {isPdf && groupTags(group.docs) && (
+                        <small className="rbv-row-sub">{groupTags(group.docs)}</small>
+                      )}
                     </span>
                     <span className="ui-row-meta">
                       {group.docs.length} 份
                       {group.bytes > 0 ? `・${formatMb(group.bytes)}` : ''}
                     </span>
                   </button>
-                  {isPdf && (
-                    <p style={{ margin: '0 0 6px', padding: '0 4px', fontSize: 12, color: '#6b6a5c' }}>
-                      {groupTags(group.docs)}
-                    </p>
-                  )}
                   {open && group.trashed && (
                     <p className="rb-warn">
                       這款遊戲已在垃圾桶。{' '}

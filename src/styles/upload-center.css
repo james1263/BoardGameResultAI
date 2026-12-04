@@ -64,6 +64,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* PDF 清單列：遊戲名稱下方的分類小字放在列標題裡面（可換行），「＋」才會和其他分頁一樣垂直置中 */
+.rb .rbv-row-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  opacity: 0.7;
+}
 
 /* 上傳檔案各分頁：待審核摺疊列與周圍的間距縮小 */
 
@@ -78,7 +87,6 @@
 .rb .er-list-title { margin: 8px 0 0; }
 .rb .rbv-subtabs ~ .rb-hint { margin: 4px 0; }
 .rb details.ov-fold > .rb-hint { margin: 2px 0 4px; }
-.rb .gm-box { padding: 8px 10px; margin: 6px 0; }
 .rb .gm-box h4 { margin: 0 0 4px; }
 .rb .gm-box .gm-hint { margin: 0 0 6px; }
 .rb .gm-box .gm-actions { margin: 0 0 6px; gap: 6px; }
@@ -90,7 +98,7 @@
 .rb .rbv-searchrow .rbv-add { min-height: 36px !important; }
 .rb .rbv-searchrow .rbv-search { min-height: 36px !important; }
 .rb .rbv-subtabs { margin-bottom: 4px !important; }
-.rb .gm-box { margin-top: 6px !important; padding: 6px 4px !important; }
+.rb .gm-box { margin: 6px 0; padding: 6px 4px; border-top: 0; }
 
 /* 玩錯紀錄／詞庫的遊戲列（details.ov-fold）：外觀與 ui-row 一致——只有底下一條細線，右邊 ＋／－ */
 :root .rb details.ov-fold {
@@ -103,6 +111,7 @@
   box-shadow: none;
 }
 :root .rb details.ov-fold > summary {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--ui-gap);
