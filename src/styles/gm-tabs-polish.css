@@ -9,7 +9,7 @@
 body .gqa .gqa-bar {
   top: -12px;
   margin: -12px 0 6px;
-  padding-top: 16px;
+  padding: 16px 0 6px;
 }
 
 /* ---------- 三分頁：留白少一點（若還想更少，只改這個數字；0 代表不撐高） ---------- */
@@ -27,7 +27,9 @@ body .gqa .gfaq:not(.gfaq-u) .gfaq-group {
 }
 
 body .gqa .gfaq:not(.gfaq-u) .gfaq-topic > summary {
-  padding: 9px 2px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 2px;
 }
 
 body .gqa .gfaq:not(.gfaq-u) .gfaq-body {
@@ -55,7 +57,6 @@ body .gqa .gfaq-sources {
 
 /* 分頁標籤：內距；長按時不要跳出系統選單、不要選到字 */
 body .gqa .gqa-tab {
-  padding: 7px 6px;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

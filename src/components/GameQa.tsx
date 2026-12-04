@@ -325,13 +325,13 @@ export default function GameQa({
           ) : (
             <>
               {toolSlot === undefined && toolButtons}
-              <div className="gqa-tabs" role="tablist" aria-label="資料類型">
+              <div className="gqa-tabs ui-pilltabs" role="tablist" aria-label="資料類型">
                 {tabs.map((t) => (
                   <button
                     key={t.key}
                     type="button"
                     role="tab"
-                    className={`gqa-tab${active === t.key ? ' is-active' : ''}`}
+                    className={`gqa-tab ui-pilltab${active === t.key ? ' active' : ''}`}
                     aria-selected={active === t.key}
                     aria-label={t.full}
                     onPointerDown={(event) => {

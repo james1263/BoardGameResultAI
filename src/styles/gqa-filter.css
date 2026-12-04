@@ -155,7 +155,6 @@ body .gfaq.gfaq-u .gfaq-tc-head {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 12px 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -269,7 +268,11 @@ body .gfaq.gfaq-u .gfaq-tc {
   border-radius: 0;
   background: transparent;
 }
-body .gfaq.gfaq-u .gfaq-tc-head { padding: 9px 2px; }
+body .gfaq.gfaq-u .gfaq-tc-head {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 2px;
+}
 body .gfaq.gfaq-u .gfaq-tc-name { font-size: 15px; font-weight: 650; }
 body .gfaq.gfaq-u .gfaq-tc-n {
   padding: 0 8px;
@@ -278,13 +281,21 @@ body .gfaq.gfaq-u .gfaq-tc-n {
   font-size: 12px;
   opacity: 0.8;
 }
-/* 右邊的 ▾／▴ 換成 ＋／－ */
-body .gfaq.gfaq-u .gfaq-tc-arrow { font-size: 0; }
+/* 右邊的 ▾／▴ 換成 ＋／－（和官方 FAQ 同大小、同位置） */
+body .gfaq.gfaq-u .gfaq-tc-arrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  font-size: 0;
+  opacity: 1;
+}
 body .gfaq.gfaq-u .gfaq-tc-arrow::after {
   content: '＋';
   font-size: 15px;
+  line-height: 1;
   color: var(--gm-caramel, #b8864b);
-  opacity: 1;
 }
 body .gfaq.gfaq-u .gfaq-tc.is-open .gfaq-tc-arrow::after { content: '－'; }
 body .gfaq.gfaq-u .gfaq-tc-body { padding: 2px 2px 12px; }
@@ -337,8 +348,9 @@ body .ht-backdrop.gqa-fsheet-bd { z-index: 2950; }
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 48px;
-  padding: 10px 0;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 2px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -353,8 +365,11 @@ body .ht-backdrop.gqa-fsheet-bd { z-index: 2950; }
 }
 .er-list .er-row-sign {
   flex: none;
-  font-size: 18px;
-  opacity: 0.6;
+  width: 18px;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+  color: var(--gm-caramel, #b8864b);
 }
 .er-list .er-row-body {
   padding: 0 0 12px;
