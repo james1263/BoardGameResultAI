@@ -25,6 +25,7 @@ import ClubBoard from './components/ClubBoard'
 import MySubmissions from './components/MySubmissions'
 import MyRatingsPanel from './components/MyRatingsPanel'
 import MyRatingsHub from './components/MyRatingsHub'
+import { MyFinalScores } from './components/FinalScores'
 import UpcomingGatherings from './components/UpcomingGatherings'
 import { useBackClose } from './lib/useBackClose'
 import DrawerToTop from './components/DrawerToTop'
@@ -39,7 +40,7 @@ type PersonalApi = ReturnType<typeof usePersonalCollection>
 type ListedGame = BoardGame & { removedAt?: string | null }
 export type Tab = 'want' | 'played'
 export type MyListMode = 'list' | 'loyalty'
-type View = 'home' | 'stats' | 'ratings' | 'gatherings' | 'notes' | 'board' | 'submissions' | 'card'
+type View = 'home' | 'stats' | 'ratings' | 'gatherings' | 'notes' | 'board' | 'submissions' | 'card' | 'scores'
 type StatsTab = 'overview' | 'want' | 'played' | 'score' | 'chart'
 type SortKey =
     | 'added'
@@ -986,6 +987,11 @@ export default function MyList({
         )
     }
 
+    // ---------- 我的分數 ----------
+    if (view === 'scores') {
+        return <MyFinalScores boardGames={boardGames} onBack={leaveView} />
+    }
+
     // ---------- 我的評分 ----------
     if (view === 'ratings') {
         return (
@@ -1450,6 +1456,22 @@ export default function MyList({
                                     <span className="ch-text">
                                         <b>我的聚會</b>
                                         <span className="ch-sub">參加過的聚會與心得</span>
+                                    </span>
+                                    <span className="ch-arrow" aria-hidden="true">›</span>
+                                </button>
+                            )}
+                            {(isVip || isAdmin) && (
+                                <button
+                                    type="button"
+                                    className="ch-card ch-entry"
+                                    onClick={() => setView('scores')}
+                                >
+                                    <span className="ch-icon" aria-hidden="true">
+                                        <ClubIcon name="stats" />
+                                    </span>
+                                    <span className="ch-text">
+                                        <b>我的分數</b>
+                                        <span className="ch-sub">每場遊戲的最終分數與名次</span>
                                     </span>
                                     <span className="ch-arrow" aria-hidden="true">›</span>
                                 </button>

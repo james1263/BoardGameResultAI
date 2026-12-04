@@ -1,0 +1,18 @@
+/* 終局分數（我的分數、歷史分數）。不寫死底色，深淺色都沿用外層文字與背景。 */
+.fsc-note { margin: 16px; opacity: 0.75; font-size: 14px; line-height: 1.6; text-align: left; }
+.fsc-list { list-style: none; margin: 0; padding: 8px 12px 24px; display: flex; flex-direction: column; gap: 10px; }
+.fsc-card { border: 1px solid rgba(128, 128, 128, 0.28); border-radius: 12px; padding: 10px 12px; text-align: left; }
+.fsc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fsc-game { font-size: 15px; }
+.fsc-date { font-size: 12px; opacity: 0.7; white-space: nowrap; }
+.fsc-mine { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.fsc-big { font-size: 24px; font-weight: 700; }
+.fsc-sub { font-size: 13px; opacity: 0.8; }
+.fsc-badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: rgba(59, 122, 73, 0.22); }
+.fsc-rows { list-style: none; margin: 6px 0 0; padding: 0; }
+.fsc-rows li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-top: 1px solid rgba(128, 128, 128, 0.2); font-size: 14px; }
+.fsc-rows li:first-child { border-top: 0; }
+.fsc-rows li.me { background: rgba(59, 122, 73, 0.18); border-radius: 8px; }
+.fsc-rank { width: 22px; text-align: center; font-weight: 700; }
+.fsc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fsc-score { font-weight: 700; }

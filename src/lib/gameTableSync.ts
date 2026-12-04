@@ -7,6 +7,7 @@ import {
   type Draft,
   type GameTableData,
   type TablePlayer,
+  totalOf,
   type TableTool,
   type ValueMap,
 } from './gameTable'
@@ -68,6 +69,8 @@ export type RoomTablesApi = {
   endTurn: (tableId: string) => Promise<boolean>
   roundAgain: (tableId: string, rounds: number) => Promise<boolean>
   roundClear: (tableId: string) => Promise<boolean>
+  // 終局分數自動存（只有管理者；同一桌重存＝整桌覆蓋，名次由資料庫算）
+  saveFinal: (t: GameTableData) => Promise<boolean>
 }
 
 function keyOf(player: string, kind: string, item: string): string {
@@ -531,6 +534,16 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     [callRound],
   )
   const roundClear = useCallback((tableId: string) => callRound('game_table_round_clear', { p_table: tableId }), [callRound])
+  const saveFinal = useCallback(async (t: GameTableData): Promise<boolean> => {
+    if (t.players.length === 0) return false
+    const scores = t.players.map((p) => ({ k: p.id, uid: p.userId, name: p.name, s: totalOf(t, p.id) }))
+    const r = await supabase.rpc('game_table_save_final', { p_table: t.id, p_bgg: t.bggName || t.title, p_scores: scores })
+    if (r.error) {
+      setError('終局分數沒有存成功：' + explain(r.error.message))
+      return false
+    }
+    return true
+  }, [])
 
   const tables = useMemo(() => buildTables(tableRows, playerRows, valueRows), [tableRows, playerRows, valueRows])
   const clearError = useCallback(() => setError(''), [])
@@ -551,5 +564,6 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     endTurn,
     roundAgain,
     roundClear,
+    saveFinal,
   }
 }

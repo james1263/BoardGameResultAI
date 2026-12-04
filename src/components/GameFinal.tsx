@@ -361,6 +361,7 @@ export function RoundHost({
   const [open, setOpen] = useState(false)
   const [show, setShow] = useState(false)
   const prompted = useRef(new Set<string>())
+  const savedSig = useRef<string>('')
   const prevSeq = useRef<number | null>(null)
   const hideTimer = useRef<number | null>(null)
   useBackClose(() => setOpen(false), open)
@@ -381,6 +382,25 @@ export function RoundHost({
     prompted.current.add(table.id)
     setOpen(true)
   }, [isAdmin, tool, set, final, table.closed, table.id])
+
+  // 終局分數自動存：只有管理者的手機送出；終局記分板出現（finalAt）或「結束這桌」（closed）之後，
+  // 分數有變就重存（debounce 1.5 秒），所以事後有人補填、結束這桌時都會再存一次。只有勾了計分表的桌才存。
+  const hasScoreTool = toolActive(table, 'score') && table.scoreRows.length > 0
+  const sig = table.players.map((p) => `${p.id}:${p.userId ?? ''}:${p.name}:${hasScoreTool ? totalOf(table, p.id) : 0}`).join('|')
+  useEffect(() => {
+    if (!isAdmin || !hasScoreTool || table.players.length === 0) return
+    if (!final && !table.closed) return
+    const key = `${table.id}#${sig}`
+    if (savedSig.current === key) return
+    const timer = window.setTimeout(() => {
+      void api.saveFinal(table).then((ok) => {
+        if (ok) savedSig.current = key
+      })
+    }, 1500)
+    return () => window.clearTimeout(timer)
+    // table 物件每次 Realtime 都會換，用 sig 判斷分數有沒有真的變
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, hasScoreTool, final, table.closed, table.id, sig])
 
   // 「輪到你了」：每換一次人 turnSeq 就 +1；剛進畫面不提示，只有「這次換到我」才提示約 2.5 秒
   const seq = table.turnSeq ?? 0

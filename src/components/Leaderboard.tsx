@@ -20,6 +20,7 @@ import { useCommunityStats } from '../lib/useCommunityStats'
 import StatsTables from './StatsTables'
 import PlayersBoard from './PlayersBoard'
 import RuleStatsBoard from './RuleStatsBoard'
+import { FinalScoresList } from './FinalScores'
 import '../styles/stats-chart.css'
 import HintButton from './HintButton'
 import WindowHead from './WindowHead'
@@ -168,7 +169,7 @@ export default function Leaderboard({
   const [board, setBoard] = useState<BoardKey>('want')
   const [period, setPeriod] = useState<Period>('all')
   const [openNames, setOpenNames] = useState<string[]>([])
-  const [page, setPage] = useState<'games' | 'players' | 'rules'>('games')
+  const [page, setPage] = useState<'games' | 'players' | 'scores' | 'rules'>('games')
   // 統計表用彈出視窗打開（嵌在抽屜裡太小，手機更看不清楚）
   const [statsOpen, setStatsOpen] = useState(false)
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
@@ -485,8 +486,8 @@ export default function Leaderboard({
                 title="統計中心"
                 onClose={onClose}
                 search={
-                  page === 'games'
-                    ? { value: query, onChange: setQuery, placeholder: '搜尋遊戲名稱' }
+                  page === 'games' || page === 'scores'
+                    ? { value: query, onChange: setQuery, placeholder: page === 'scores' ? '搜尋遊戲或玩家' : '搜尋遊戲名稱' }
                     : undefined
                 }
                 filter={
@@ -535,6 +536,13 @@ export default function Leaderboard({
                   >
                     玩家榜
                   </button>
+                  <button
+                    type="button"
+                    className={`lbc-page ${page === 'scores' ? 'active' : ''}`}
+                    onClick={() => setPage('scores')}
+                  >
+                    歷史分數
+                  </button>
                   <HintButton
                     className={`lbc-page ${page === 'rules' ? 'active' : ''}`}
                     hint="只統計 VIP 一般成員找到結果的搜尋（管理者不計）；只記關鍵字與次數，不記帳號與完整問題。搜尋次數代表大家感興趣，不代表答案正確。"
@@ -568,6 +576,10 @@ export default function Leaderboard({
                   renderCover={renderCover}
                   onOpenGame={onOpenGame}
                 />
+              </div>
+            ) : page === 'scores' && (canSeePeople || isAdmin) ? (
+              <div className="mylist-body">
+                <FinalScoresList mode="all" enabled={isOpen} boardGames={boardGames} query={query} />
               </div>
             ) : page === 'rules' && (canSeePeople || isAdmin) ? (
               <div className="mylist-body">
