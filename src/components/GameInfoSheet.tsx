@@ -45,7 +45,7 @@ export default function GameInfoSheet({
         aria-modal="true"
         aria-label={title}
       >
-        <div className="gm-sheet-head">
+        <div className="gm-sheet-head ui-stog-host">
           {onTitleClick ? (
             <h3
               className="gm-sheet-title-click"
