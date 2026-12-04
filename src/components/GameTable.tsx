@@ -1327,7 +1327,6 @@ function Play({
             <DiceTray
               groups={box.groups}
               pick={box.pick ?? {}}
-              log={box.log}
               maxGroups={MAX_DICE_GROUPS}
               onPick={(next) => onBox((b) => ({ ...b, pick: next }))}
               onRoll={rollPicked}

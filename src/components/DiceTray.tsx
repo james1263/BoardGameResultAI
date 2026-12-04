@@ -122,7 +122,6 @@ const SV = {
 export default function DiceTray({
   groups,
   pick,
-  log,
   maxGroups,
   onPick,
   onRoll,
@@ -132,7 +131,8 @@ export default function DiceTray({
 }: {
   groups: DiceGroup[]
   pick: Record<string, number>
-  log: string[]
+  // 舊版本機「紀錄」已移除，改看下方同步的「大家的擲骰」；保留選填屬性，GameTable 仍可傳入
+  log?: string[]
   maxGroups: number
   onPick: (next: Record<string, number>) => void
   onRoll: () => void
@@ -284,17 +284,6 @@ export default function DiceTray({
                   </div>
                 </SwipeRow>
               </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {log.length > 0 && (
-        <details className="dt-manage">
-          <summary>紀錄</summary>
-          <ul className="dt-log">
-            {log.map((x, i) => (
-              <li key={i}>{x}</li>
             ))}
           </ul>
         </details>
