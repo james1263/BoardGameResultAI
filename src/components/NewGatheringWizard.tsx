@@ -5,41 +5,16 @@ import { askConfirm } from '../lib/askConfirm'
 import { todayLocal } from '../lib/useLoyalty'
 import { announcePlayed } from '../lib/useGamePlaySessions'
 import { useBackClose } from '../lib/useBackClose'
-import {
-  ALL_TOOLS,
-  TOOL_INFO,
-  diceTemplate,
-  loadStore,
-  newDraft,
-  saveStore,
-  uid,
-  type DiceGroup,
-  type TableTool,
-} from '../lib/gameTable'
-import {
-  clearResourceSnapshot,
-  newRowId,
-  setResourceSnapshot,
-  type SheetTemplate,
-} from '../lib/scoreSheet'
-import type { DiceConfig } from '../lib/toolWorkspace'
 import WantTip from './WantTip'
 import SectionHelp from './SectionHelp'
 import SearchToggle from './SearchToggle'
 import QrCodeButton from './QrCodeButton'
-import ScoreSheetTool from './ScoreSheetTool'
-import { DiceSetup } from './ToolWorkspace'
-import { HelpScope, type HelpApi } from './HelpNote'
 import '../styles/new-gathering.css'
 import '../styles/new-gathering-steps.css'
 
-// 前 4 步固定；勾了資源計數器、計分表、骰子，會在「小工具」之後各多一步設定，最後才是「確認」
+// 步驟：基本資料 → 指定遊戲 → 參加者 → 確認（工具改在聚會視窗點遊戲封面時設定）
 // 聚會連結與人數上限放在「確認」那一步；建立後在同一個視窗顯示分享連結、QR Code、確認完畢
-const BASE_STEPS = ['基本資料', '指定遊戲', '參加者', '小工具']
-const TOOL_STEP = BASE_STEPS.length
-type SetupKind = 'resource' | 'score' | 'dice'
-// 資源計數器要排在計分表前面：計分表的列可以「取自資源」
-const SETUP_ORDER: SetupKind[] = ['resource', 'score', 'dice']
+const BASE_STEPS = ['基本資料', '指定遊戲', '參加者']
 
 // played：管理員自己有沒有玩過（呼叫端有給才會用來列「管理員還沒玩過的遊戲」；沒給就列全部）
 type GameOption = { bggName: string; name: string; referenceOnly?: boolean; played?: boolean }
@@ -86,32 +61,8 @@ export default function NewGatheringWizard({
   const [attempted, setAttempted] = useState(false)
   const [playersOpen, setPlayersOpen] = useState(true)
   const [step, setStep] = useState(1)
-  const [wantTools, setWantTools] = useState(false)
-  const [tools, setTools] = useState<TableTool[]>([])
-  // 各工具在精靈裡設好的內容（沒設＝進房間再設）
-  const [resTpl, setResTpl] = useState<SheetTemplate | null>(null)
-  const [scoreTpl, setScoreTpl] = useState<SheetTemplate | null>(null)
-  const [diceCfg, setDiceCfg] = useState<DiceConfig | null>(null)
   // 管理員自己玩過的遊戲（讀不到就維持 null＝列出全部）
   const [playedSet, setPlayedSet] = useState<Set<string> | null>(null)
-  // 設定頁裡各元件用 <HelpNote> 登記的說明文字，集中顯示在標題旁「!」（做法同小工具工作區）
-  const [notes, setNotes] = useState<Record<string, string>>({})
-  const helpApi = useMemo<HelpApi>(
-    () => ({
-      set: (id, text) =>
-        setNotes((cur) => {
-          if (text === null) {
-            if (!(id in cur)) return cur
-            const next = { ...cur }
-            delete next[id]
-            return next
-          }
-          return cur[id] === text ? cur : { ...cur, [id]: text }
-        }),
-    }),
-    [],
-  )
-  const noteList = Object.values(notes)
   const adminInit = useRef(false)
   const gameInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -174,22 +125,8 @@ export default function NewGatheringWizard({
   const linkAllowed = date >= todayLocal() && games.length > 0
   const linkOn = makeLink && linkAllowed
 
-  // 步驟表：勾了要設定的工具就多幾步（沿用原本的 STEP_NAMES、LAST_STEP 名稱，下面的程式不用改）
-  const setupKinds = useMemo<SetupKind[]>(
-    () => (wantTools ? SETUP_ORDER.filter((kind) => tools.includes(kind)) : []),
-    [wantTools, tools],
-  )
-  const STEP_NAMES = [
-    ...BASE_STEPS,
-    ...setupKinds.map((kind) => `${TOOL_INFO[kind].label}設定`),
-    '確認',
-  ]
+  const STEP_NAMES = [...BASE_STEPS, '確認']
   const LAST_STEP = STEP_NAMES.length
-  const setupKind: SetupKind | null =
-    step > TOOL_STEP && step < LAST_STEP ? (setupKinds[step - TOOL_STEP - 1] ?? null) : null
-
-  // 離開精靈就清掉記憶體裡的資源數字（計分表編輯畫面「取自資源」用的）
-  useEffect(() => () => clearResourceSnapshot(), [])
 
   const gameMatches = useMemo(() => {
     const query = normalize(gameSearch)
@@ -371,61 +308,6 @@ export default function NewGatheringWizard({
     setStep((current) => Math.max(1, current - 1))
   }
 
-  // 設定頁選好表單／骰子：記起來並直接進下一步
-  function pickSheet(kind: 'resource' | 'score', tpl: SheetTemplate) {
-    if (kind === 'resource') {
-      setResTpl(tpl)
-      // 讓後面計分表的編輯畫面看得到「取自資源計數器」
-      setResourceSnapshot(
-        tpl.title,
-        tpl.rows,
-        ['玩家'],
-        [Object.fromEntries(tpl.rows.filter((r) => r.kind === 'count').map((r) => [r.id, r.init]))],
-      )
-    } else {
-      setScoreTpl(tpl)
-    }
-    setError('')
-    setStep((current) => Math.min(LAST_STEP, current + 1))
-  }
-
-  function pickDice(cfg: DiceConfig) {
-    setDiceCfg(cfg)
-    setError('')
-    setStep((current) => Math.min(LAST_STEP, current + 1))
-  }
-
-  function setupText(kind: SetupKind): string {
-    if (kind === 'resource') {
-      return resTpl ? `${resTpl.title}（${resTpl.rows.length} 項資源）` : '尚未設定（進房間再設）'
-    }
-    if (kind === 'score') {
-      return scoreTpl ? `${scoreTpl.title}（${scoreTpl.rows.length} 個計分項目）` : '尚未設定（進房間再設）'
-    }
-    if (!diceCfg) return '尚未設定（進房間再設）'
-    if (diceCfg.groups && diceCfg.groups.length > 0) {
-      return `${diceCfg.groups.length} 組骰子（共 ${diceCfg.groups.reduce((s, g) => s + g.count, 0)} 顆）`
-    }
-    return diceCfg.group
-      ? `自訂骰「${diceCfg.group.name || '未命名'}」${diceCfg.count} 顆`
-      : `${diceCfg.count} 顆 d${diceCfg.sides}`
-  }
-
-  function toggleTool(tool: TableTool) {
-    // 取消勾選就清掉這個工具已設好的內容
-    if (tools.includes(tool)) {
-      if (tool === 'resource') {
-        setResTpl(null)
-        clearResourceSnapshot()
-      }
-      if (tool === 'score') setScoreTpl(null)
-      if (tool === 'dice') setDiceCfg(null)
-    }
-    setTools((current) =>
-      current.includes(tool) ? current.filter((x) => x !== tool) : [...current, tool],
-    )
-  }
-
   async function submit() {
     setError('')
     setAttempted(true)
@@ -491,58 +373,6 @@ export default function NewGatheringWizard({
         } else {
           joinToken = (result.data as { token: string }).token
         }
-      }
-    }
-
-    // 小工具：寫成這支手機上這場聚會的「開桌草稿」，進房間按「開新桌」會接著設定
-    if (wantTools && tools.length > 0) {
-      try {
-        const store = loadStore(id)
-        const base = store.draft ?? newDraft()
-        const names = picked.map((userId) => ({
-          id: uid(),
-          name: (allPlayers.find((p) => p.id === userId)?.nickname || '玩家').slice(0, 12),
-          userId,
-        }))
-        const first = games[0]
-        // 精靈設好的內容（只收還勾著的工具）：換新的列 id，和房間裡「載入我的表單」一樣
-        const res = tools.includes('resource') ? resTpl : null
-        const score = tools.includes('score') ? scoreTpl : null
-        const dice = tools.includes('dice') ? diceCfg : null
-        const diceGroups: DiceGroup[] = dice
-          ? dice.groups && dice.groups.length > 0
-            ? dice.groups.map((g) => ({ ...g, id: uid(), results: [] }))
-            : dice.group
-              ? [{ ...dice.group, id: uid(), results: [] }]
-              : [
-                {
-                  id: uid(),
-                  name: `d${dice.sides}`,
-                  count: dice.count,
-                  faces: diceTemplate(dice.sides),
-                  results: [],
-                },
-              ]
-          : []
-        saveStore(id, {
-          ...store,
-          draft: {
-            ...base,
-            title: first ? (gameName.get(first) ?? first) : base.title,
-            bggName: first ?? null,
-            tools,
-            players: names.length >= 2 ? names : base.players,
-            resRows: res
-              ? res.rows.map((r) => ({ ...r, id: newRowId(), kind: 'count' as const }))
-              : base.resRows,
-            scoreRows: score
-              ? score.rows.map((r) => ({ ...r, id: newRowId(), kind: 'score' as const }))
-              : base.scoreRows,
-            dice: diceGroups.length > 0 ? diceGroups : base.dice,
-          },
-        })
-      } catch {
-        warnings.push('小工具草稿沒有存成功，請進房間按「開新桌」自己設定。')
       }
     }
 
@@ -902,95 +732,6 @@ export default function NewGatheringWizard({
                 </section>
               )}
 
-              {step === TOOL_STEP && (
-                <section className="ngw-sec">
-                  <SectionHelp
-                    tag="h3"
-                    noteClass="ngw-hint"
-                    title="4. 小工具（可跳過）"
-                    help="要在這場聚會的房間用遊戲桌工具（資源計數器、計分表等）嗎？選要用的，按「下一步」會逐個設定（和主畫面小工具一樣）；不想現在設，設定頁直接按「下一步」跳過，進房間按「開新桌」再設。計時器不用設定。"
-                  />
-                  <label className="ngw-linkopt">
-                    <input
-                      type="radio"
-                      name="ngw-tools"
-                      checked={!wantTools}
-                      onChange={() => setWantTools(false)}
-                    />
-                    不需要
-                  </label>
-                  <label className="ngw-linkopt">
-                    <input
-                      type="radio"
-                      name="ngw-tools"
-                      checked={wantTools}
-                      onChange={() => setWantTools(true)}
-                    />
-                    需要，加入工具
-                  </label>
-                  {wantTools && (
-                    <ul className="ngw-toolpick">
-                      {ALL_TOOLS.map((tool) => (
-                        <li key={tool}>
-                          <label className={tools.includes(tool) ? 'on' : ''}>
-                            <input
-                              type="checkbox"
-                              checked={tools.includes(tool)}
-                              onChange={() => toggleTool(tool)}
-                            />
-                            <span>
-                              {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
-                              <small>{TOOL_INFO[tool].hint}</small>
-                            </span>
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {wantTools && tools.length === 0 && (
-                    <p className="ngw-hint">還沒勾工具；不勾就等於不加入。</p>
-                  )}
-                  {wantTools && tools.length > 0 && otherPicked.length + 1 < 2 && (
-                    <p className="ngw-hint">參加者不到 2 人，玩家名單要進房間再加。</p>
-                  )}
-                </section>
-              )}
-
-              {setupKind && (
-                <section className="ngw-sec">
-                  <SectionHelp
-                    tag="h3"
-                    noteClass="ngw-hint"
-                    title={`${step}. ${TOOL_INFO[setupKind].label}設定（可跳過）`}
-                    help={noteList.length > 0 ? noteList.join(' ') : undefined}
-                  />
-                  <p className="ngw-hint">
-                    {setupKind === 'dice' ? '目前：' : '目前已選：'}
-                    {setupText(setupKind)}
-                    {(setupKind === 'dice' ? diceCfg : setupKind === 'resource' ? resTpl : scoreTpl)
-                      ? '。重新設定會取代；這樣可以就按下面的「下一步」。'
-                      : '。不想現在設，直接按下面的「下一步」跳過。'}
-                  </p>
-                  <div className="gt-root">
-                    <HelpScope api={helpApi}>
-                      {setupKind === 'dice' ? (
-                        <DiceSetup key="dice" onNext={pickDice} />
-                      ) : (
-                        <ScoreSheetTool
-                          key={setupKind}
-                          tool={setupKind}
-                          pickLabel="選用這份"
-                          onPick={(tpl) => pickSheet(setupKind, tpl)}
-                          onExit={goBack}
-                          gameBgg={games[0] ?? null}
-                          gameName={games[0] ? (gameName.get(games[0]) ?? games[0]) : ''}
-                        />
-                      )}
-                    </HelpScope>
-                  </div>
-                </section>
-              )}
-
               {step === LAST_STEP && (
                 <section className="ngw-sec">
                   <h3>確認聚會</h3>
@@ -1016,20 +757,6 @@ export default function NewGatheringWizard({
                         {picked.length === 0
                           ? '沒有（用聚會連結報到）'
                           : `${picked.length} 人（會自動成為 VIP 並計入集點）`}
-                      </span>
-                    </li>
-                    <li>
-                      <b>小工具</b>
-                      <span>
-                        {wantTools && tools.length > 0
-                          ? tools
-                            .map((tool) =>
-                              tool === 'timer' || tool === 'round'
-                                ? TOOL_INFO[tool].label
-                                : `${TOOL_INFO[tool].label}：${setupText(tool)}`,
-                            )
-                            .join('；')
-                          : '不加入'}
                       </span>
                     </li>
                   </ul>

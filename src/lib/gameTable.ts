@@ -93,6 +93,8 @@ export type LocalStore = {
   v: 2
   left: string[]
   draft: Draft | null
+  // 切換到別款遊戲設定時，這款還沒開桌的草稿先收在這裡（遊戲 bggName → 草稿），回來時接著設
+  drafts?: Record<string, Draft>
   preset: Preset | null
   dice: Record<string, DiceBox>
 }
@@ -278,10 +280,18 @@ export function loadStore(gatheringId: string): LocalStore {
         }
       }
     }
+    const drafts: Record<string, Draft> = {}
+    if (data.drafts && typeof data.drafts === 'object') {
+      for (const [name, raw] of Object.entries(data.drafts)) {
+        const d = cleanDraft(raw)
+        if (d) drafts[name] = d
+      }
+    }
     return {
       v: 2,
       left: Array.isArray(data.left) ? data.left.filter((x) => typeof x === 'string') : [],
       draft: cleanDraft(data.draft),
+      drafts,
       preset: cleanPreset(data.preset),
       dice,
     }

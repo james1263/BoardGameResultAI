@@ -10,6 +10,7 @@ import { useBackClose } from '../lib/useBackClose'
 import { TodayRatingModal } from './TodayRatingFlow'
 import GameTable from './GameTable'
 import AddToGatheringDialog, { type AddKind } from './AddToGatheringDialog'
+import JoinLinkIcons from './JoinLinkIcons'
 import '../styles/today-room.css'
 
 // 今日聚會：我的俱樂部最上面的卡片＋房間視窗（第一版）
@@ -61,6 +62,25 @@ function RoomDialog({
   const [tableOpen, setTableOpen] = useState(false)
   // 管理者中途新增遊戲／成員（一開始沒設定到的遊戲、臨時加入的人）
   const [adding, setAdding] = useState<AddKind | null>(null)
+  // 聚會連結：管理者在標題列按分享圖示，手機叫出分享選單、電腦複製
+  const [joinToken, setJoinToken] = useState<string | null>(null)
+  const [shareMsg, setShareMsg] = useState('')
+  useEffect(() => {
+    if (!isAdmin) return
+    let alive = true
+    void supabase
+      .from('gathering_checkins')
+      .select('token')
+      .eq('gathering_id', gatheringId)
+      .maybeSingle()
+      .then((res) => {
+        if (!alive) return
+        setJoinToken(res.error ? null : ((res.data as { token: string } | null)?.token ?? null))
+      })
+    return () => {
+      alive = false
+    }
+  }, [isAdmin, gatheringId])
   const people = detail?.attendees ?? []
   const games = detail?.games ?? []
 
@@ -79,7 +99,7 @@ function RoomDialog({
             <p className="tr-sheet-title">{label}</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {isAdmin && (
+            {isAdmin && !tableOpen && (
               <>
                 <button type="button" className="tr-x" aria-label="新增遊戲" onClick={() => setAdding('game')}>
                   <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -89,12 +109,21 @@ function RoomDialog({
                     <circle cx="18.5" cy="14.5" r="1" />
                   </svg>
                 </button>
-                <button type="button" className="tr-x" aria-label="新增成員" onClick={() => setAdding('member')}>
-                  <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <circle cx="10" cy="8" r="4" />
-                    <path d="M3 20c0-3.5 3-6 7-6M18 8v6M15 11h6" />
-                  </svg>
-                </button>
+                {joinToken ? (
+                  <JoinLinkIcons token={joinToken} disabled={games.length === 0} />
+                ) : (
+                  <button
+                    type="button"
+                    className="tr-x"
+                    aria-label="分享聚會連結"
+                    onClick={() => setShareMsg('這場還沒有聚會連結，請到管理中心的聚會設定建立。')}
+                  >
+                    <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 15V3M8 7l4-4 4 4" />
+                      <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+                    </svg>
+                  </button>
+                )}
               </>
             )}
             <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
@@ -103,6 +132,7 @@ function RoomDialog({
           </div>
         </div>
 
+        {shareMsg && <p className="tr-muted" aria-live="polite">{shareMsg}</p>}
         {!detail ? (
           <p className="tr-muted">讀取中，或你不在這場的出席名單上。</p>
         ) : (

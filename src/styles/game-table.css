@@ -27,8 +27,14 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .gtb-root.gtb-root .gtb-badge {
+  flex: 0 0 auto;
+  white-space: nowrap;
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 999px;

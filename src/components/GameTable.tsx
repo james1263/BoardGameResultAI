@@ -137,11 +137,10 @@ function followRename(before: SheetRow[], after: SheetRow[], score: SheetRow[]):
 /* ───────────── 開桌設定（第 1 步：遊戲、工具、玩家；第 2、3 步：資源、計分表） ───────────── */
 // 設定只存在這支手機（草稿），按「開始這桌」才一次寫進資料庫，別人才看得到。
 
-type Step = 'basic' | 'tools' | 'resource' | 'score' | 'dice' | 'confirm'
+type Step = 'tools' | 'resource' | 'score' | 'dice' | 'confirm'
 
 const STEP_LABEL: Record<Step, string> = {
-  basic: '',
-  tools: '選工具',
+  tools: '玩家與工具',
   resource: '資源種類',
   score: '計分項目',
   dice: '骰子',
@@ -157,6 +156,7 @@ function Setup({
   message,
   onBack,
   onStart,
+  onLater,
   locks,
   onUnlock,
 }: {
@@ -168,13 +168,15 @@ function Setup({
   message: string
   onBack: () => void
   onStart: () => void
+  // 確認頁的「稍後開桌」：草稿留著，回到遊戲封面
+  onLater: () => void
   // 成員協助設定中的鎖：被別人鎖住的資源／計分唯讀，管理者可強制解除
   locks: SetupLock[]
   onUnlock: (tool: 'resource' | 'score' | 'dice') => void
 }) {
   const lockOf = (tool: 'resource' | 'score' | 'dice') => locks.find((l) => l.tool === tool && !l.mine)
   const steps: Step[] = useMemo(() => {
-    const s: Step[] = ['basic', 'tools']
+    const s: Step[] = ['tools']
     // 來自預設工具、且已經有內容的項目，跳過設定步驟（按「修改」才會顯示）
     const skipRes = draft.preset === true && draft.resRows.length > 0
     const skipScore = draft.preset === true && draft.scoreRows.length > 0
@@ -188,6 +190,8 @@ function Setup({
   const [index, setIndex] = useState(0)
   const [guest, setGuest] = useState('')
   const [msg, setMsg] = useState('')
+  // 遊戲名稱旁「!」：玩家名單的說明
+  const [playersHint, setPlayersHint] = useState(false)
   const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
   const [showDiceHist, setShowDiceHist] = useState(false)
   const [diceTpls, setDiceTpls] = useState<SheetTemplate[] | null>(null)
@@ -280,7 +284,7 @@ function Setup({
     : null
 
   function problem(): string {
-    if (step === 'basic') {
+    if (step === 'tools') {
       if (!draft.title.trim()) return '請輸入這桌的名稱。'
       if (draft.players.length < 2) return '至少 2 位玩家。'
       if (draft.players.some((p) => !p.name.trim())) return '玩家名稱不能空白。'
@@ -313,16 +317,25 @@ function Setup({
 
   return (
     <div className="gtb-body">
-      {step !== 'basic' && (
-        <p className="gtb-steps">
-          {Math.min(index, steps.length - 1)}／{steps.length - 1}：{STEP_LABEL[step]}
-        </p>
-      )}
+      <p className="gtb-steps">
+        {Math.min(index, steps.length - 1) + 1}／{steps.length}：{STEP_LABEL[step]}
+      </p>
 
-      {step === 'basic' && (
+      {step === 'tools' && (
         <>
           {draft.bggName ? (
-            <p className="gtb-sub">遊戲：{draft.title}</p>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <p className="gtb-sub" style={{ flex: 1, margin: 0 }}>遊戲：{draft.title}</p>
+              <button
+                type="button"
+                className="ui-help"
+                aria-label="說明"
+                aria-expanded={playersHint}
+                onClick={() => setPlayersHint((v) => !v)}
+              >
+                !
+              </button>
+            </div>
           ) : (
             <>
               <p className="gtb-sub">這桌的名稱</p>
@@ -336,9 +349,11 @@ function Setup({
             </>
           )}
 
+          {playersHint && <p className="gtb-muted">聚會成員預設全部在內，不參加的按 ✕ 移除。</p>}
+
           <details className="gtb-fold">
             <summary className="gtb-sub" style={{ cursor: 'pointer' }}>
-              玩家（{draft.players.length}／{MAX_PLAYERS}）：聚會成員預設全部在內，不參加的按 ✕ 移除
+              玩家
             </summary>
             <ul className="gtb-list">
               {draft.players.map((p) => (
@@ -574,8 +589,13 @@ function Setup({
         <button type="button" className="gtb-btn" disabled={busy} onClick={index === 0 ? onBack : () => setIndex(index - 1)}>
           上一步
         </button>
+        {last && (
+          <button type="button" className="gtb-btn" disabled={busy} onClick={onLater}>
+            稍後開桌
+          </button>
+        )}
         <button type="button" className="gtb-btn main" disabled={busy} onClick={next}>
-          {busy ? '建立中…' : last ? '開始這桌' : '下一步'}
+          {busy ? '建立中…' : last ? '立刻開桌' : '下一步'}
         </button>
       </div>
     </div>
@@ -1122,13 +1142,6 @@ function Play({
                 </button>
               </div>
               {manageMsg && <p className="gtb-error">{manageMsg}</p>}
-              {!table.closed && (
-                <div className="gtb-btnrow">
-                  <button type="button" className="gtb-btn" onClick={() => press('close', () => void api.saveSetup(table, { closed: true }))}>
-                    {armed === 'close' ? '再按一次，結束這桌' : '結束這桌'}
-                  </button>
-                </div>
-              )}
           </div>
         </div>
       )}
@@ -1241,7 +1254,7 @@ export default function GameTable({
   const api = useRoomTables(gatheringId)
   const [local, setLocal] = useState<LocalStore>(() => loadStore(gatheringId))
   // 成員協助設定第 2 步：選了遊戲的草稿同步到資料庫（目前只有管理者讀寫）
-  const { discard: discardRemoteDraft } = useSetupDraftSync(gatheringId, isAdmin, myId, local, setLocal)
+  const { discard: discardRemoteDraft, saveError: draftSaveError } = useSetupDraftSync(gatheringId, isAdmin, myId, local, setLocal)
   const [view, setView] = useState<View>({ kind: 'list' })
   const { locks: setupLocks, refresh: refreshLocks } = useSetupLocks(
     gatheringId,
@@ -1260,6 +1273,8 @@ export default function GameTable({
   const [manageOpen, setManageOpen] = useState(false)
   // 重新開啟這桌：先勾選這次要用的工具（null＝視窗沒開）
   const [reopenPick, setReopenPick] = useState<TableTool[] | null>(null)
+  // 結束這桌前的確認視窗
+  const [askClose, setAskClose] = useState(false)
   // 終局記分板：boardOpen＝手動開著；boardSeen＝每桌已經看過（關掉）的終局時間，同一次終局只自動跳出一次
   const [boardOpen, setBoardOpen] = useState(false)
   const [boardSeen, setBoardSeen] = useState<Record<string, number>>({})
@@ -1379,17 +1394,26 @@ export default function GameTable({
     setView({ kind: 'setup' })
   }
 
-  // 點某款遊戲的封面開新桌：只換遊戲與桌名，不動草稿裡的工具與設定
-  function openSetupFor(g: CoverGame) {
+  // 點某款遊戲的封面設定／開桌：每款遊戲各自一份草稿，不會把別款的工具與資源帶過來
+  // 優先順序：這支手機上同一款的草稿 → 資料庫這款的草稿（開桌前提早設的）→ 空白
+  async function openSetupFor(g: CoverGame) {
     setStartMsg('')
+    const same = local.draft && local.draft.bggName === g.b ? local.draft : null
+    const remote = same ? null : await fetchRemoteDraft(gatheringId, g.b)
     setLocal((cur) => {
       const d = cur.draft
-      const preset = cur.preset ?? (d && hasConfig(d) ? presetOf(d) : null)
-      if (d) {
-        const mark = d.preset === undefined && hasConfig(d) ? { preset: true } : {}
-        return { ...cur, preset, draft: { ...d, bggName: g.b, title: g.name, ...mark } }
-      }
-      return { ...cur, preset, draft: draftFromPreset(preset, g) }
+      // 正在設定的別款草稿先收起來，回到那款時接著設
+      const stash: Record<string, Draft> = { ...(cur.drafts ?? {}) }
+      if (d && d.bggName && d.bggName !== g.b) stash[d.bggName] = d
+      const back = stash[g.b]
+      delete stash[g.b]
+      const next =
+        d && d.bggName === g.b
+          ? d
+          : remote
+            ? { ...remote.draft, bggName: g.b, title: remote.draft.title.trim() ? remote.draft.title : g.name }
+            : back ?? draftFromPreset(null, g)
+      return { ...cur, draft: next, drafts: stash }
     })
     setView({ kind: 'setup' })
   }
@@ -1426,6 +1450,7 @@ export default function GameTable({
     setLocal((cur) => ({
       ...cur,
       draft: null,
+      drafts: Object.fromEntries(Object.entries(cur.drafts ?? {}).filter(([name]) => name !== draft.bggName)),
       dice:
         groups.length > 0
           ? {
@@ -1464,6 +1489,9 @@ export default function GameTable({
           <span className="gtb-badge">設定中</span>
         </div>
         {errorLine}
+        {draftSaveError && (
+          <p className="gtb-error">設定沒有存到雲端，只留在這支手機（{draftSaveError}）</p>
+        )}
         <Setup
           draft={local.draft}
           update={updateDraft}
@@ -1480,6 +1508,7 @@ export default function GameTable({
             }
           }}
           onStart={() => void startDraft()}
+          onLater={() => setView({ kind: 'list' })}
           locks={setupLocks}
           onUnlock={(tool) => {
             const bgg = local.draft?.bggName
@@ -1502,21 +1531,23 @@ export default function GameTable({
     const shell = (
       <div className={`gtb-root gtb-root-x${full ? ' gtb-full' : ''}`}>
         <div className="gtb-head">
-          {full && isAdmin && table.closed && (
-            <button
-              type="button"
-              className="ui-iconbtn gtb-reopen"
-              aria-label="重新開啟這桌"
-              onClick={() => setReopenPick(table.tools.filter((x) => !table.disabled.includes(x)))}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 3-6.7" />
-                <path d="M3 4v5h5" />
-              </svg>
-            </button>
-          )}
           <p className="gtb-title">{table.title.trim() || '未命名的一桌'}</p>
           <span className="gtb-badge">{table.phase === 'setup' ? '未完成' : table.closed ? '已結束' : '進行中'}</span>
+          {full && isAdmin && !table.closed && (
+            <button type="button" className="gtb-link" onClick={() => setAskClose(true)}>
+              結束這桌
+            </button>
+          )}
+          {full && isAdmin && table.closed && (
+            <>
+              <button type="button" className="gtb-link" onClick={() => void api.saveSetup(table, { closed: false })}>
+                取消結束
+              </button>
+              <button type="button" className="gtb-link" onClick={() => setReopenPick(table.tools.filter((x) => !table.disabled.includes(x)))}>
+                再來一局
+              </button>
+            </>
+          )}
           <span className="gtb-headtools">
           {canPlus && (
             <span className="gtp-wrap">
@@ -1621,9 +1652,20 @@ export default function GameTable({
           />
         )}
         </div>
+        {askClose && (
+          <ConfirmPop
+            title="結束這桌嗎？"
+            text="結束後這桌只能看不能改；按「取消結束」可以回到目前的紀錄。"
+            onOk={() => {
+              void api.saveSetup(table, { closed: true })
+              setAskClose(false)
+            }}
+            onCancel={() => setAskClose(false)}
+          />
+        )}
         {reopenPick && (
           <ConfirmPop
-            title="重新開啟這桌"
+            title="再來一局"
             text={
               <div className="rtc-checks">
                 <p>勾選這次要用的工具；取消勾選的工具會停用，原本的紀錄保留。</p>
@@ -1719,13 +1761,15 @@ export default function GameTable({
   // 管理者點封面：有其他成員就先選這款的成員，沒有就直接進設定
   function askInvite(g: CoverGame) {
     if (members.some((m) => m.userId && m.userId !== myId)) setInviting(g)
-    else openSetupFor(g)
+    else void openSetupFor(g)
   }
   function pickTable(list: typeof shown) {
     const active = list.filter((t) => t.phase === 'play' && !t.closed)
     return latest(active.length > 0 ? active : list)
   }
   function openCover(g: CoverGame) {
+    // 桌子資料還沒讀回來時不處理（否則已進行中的遊戲會被當成還沒開桌，變成重新設定）
+    if (!api.loaded) return
     const list = tablesOf(g)
     if (isAdmin) {
       if (list.length > 0) setView({ kind: 'table', id: pickTable(list).id })
@@ -1765,13 +1809,21 @@ export default function GameTable({
                 key={g.b}
                 game={g}
                 badge={badgeOf(g)}
-                enabled
+                enabled={api.loaded}
                 onOpen={() => openCover(g)}
                 onLong={isAdmin && has ? () => askInvite(g) : null}
               />
             )
           })}
         </ul>
+      )}
+      {games.length > 0 && members.length > 0 && (
+        <details className="gtb-fold" open>
+          <summary className="gtb-sub" style={{ cursor: 'pointer' }}>
+            今天的成員（{members.length}）
+          </summary>
+          <p className="gtb-muted">{members.map((m) => m.name).join('、')}</p>
+        </details>
       )}
       {isAdmin && games.length > 0 && (
         <NoteBang text="點封面開桌或進入；已有桌的遊戲，長按封面可再開一桌。" />
@@ -1834,7 +1886,7 @@ export default function GameTable({
           onDone={() => {
             const g = inviting
             setInviting(null)
-            openSetupFor(g)
+            void openSetupFor(g)
           }}
         />
       )}

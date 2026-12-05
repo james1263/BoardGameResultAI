@@ -54,7 +54,7 @@ export function useSetupDraftSync(
   myId: string | null,
   local: LocalStore,
   setLocal: Dispatch<SetStateAction<LocalStore>>,
-): { discard: (bgg: string | null) => Promise<void> } {
+): { discard: (bgg: string | null) => Promise<void>; saveError: string } {
   const bgg = local.draft?.bggName ?? null
   const draftRef = useRef<Draft | null>(local.draft)
   draftRef.current = local.draft
@@ -64,6 +64,8 @@ export function useSetupDraftSync(
   const sent = useRef(new Set<string>())
   // 這款遊戲的草稿讀過資料庫了才開始寫，免得用空草稿蓋掉別人的
   const [readyKey, setReadyKey] = useState('')
+  // 寫進資料庫失敗時的訊息（設定畫面會顯示，免得以為存好了）
+  const [saveError, setSaveError] = useState('')
 
   useEffect(() => {
     if (!enabled || !bgg) return
@@ -119,8 +121,13 @@ export function useSetupDraftSync(
           { onConflict: 'gathering_id,bgg_name' },
         )
         .then((res) => {
-          if (res.error) console.warn('game_setup_drafts 寫入失敗', res.error.message)
-          else synced.current = s
+          if (res.error) {
+            console.warn('game_setup_drafts 寫入失敗', res.error.message)
+            setSaveError(res.error.message)
+          } else {
+            synced.current = s
+            setSaveError('')
+          }
         })
     }, SAVE_DELAY)
     return () => window.clearTimeout(timer)
@@ -166,7 +173,7 @@ export function useSetupDraftSync(
     [enabled, gatheringId],
   )
 
-  return { discard }
+  return { discard, saveError }
 }
 
 // ───────────── 鎖定狀態與重讀草稿（成員協助設定第 3 步）─────────────

@@ -171,7 +171,8 @@ export default function RowsTable({
     }
     setPending(row)
     setCell(null)
-    setPickFor(row.id)
+    // 新列的圖示面板預設收起來，點圖示格才展開
+    setPickFor(null)
   }
 
   useEffect(() => {

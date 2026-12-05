@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { BoardGame } from '../data/boardGames.generated'
 import { supabase } from '../lib/supabase'
 import { useBackClose } from '../lib/useBackClose'
+import SearchToggle from './SearchToggle'
 import '../styles/add-to-gathering.css'
 
 // 今日聚會視窗右上角（管理者）：中途新增遊戲／新增成員
@@ -147,22 +148,19 @@ export default function AddToGatheringDialog({
         aria-label={kind === 'game' ? '新增遊戲' : '新增成員'}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="tr-sheet-head">
+        <div className="tr-sheet-head ui-stog-host">
           <p className="tr-sheet-title">{kind === 'game' ? '新增遊戲' : '新增成員'}</p>
-          <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
-            ✕
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <SearchToggle
+              value={query}
+              onChange={setQuery}
+              placeholder={kind === 'game' ? '輸入遊戲名稱' : '輸入玩家暱稱'}
+            />
+            <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
+              ✕
+            </button>
+          </div>
         </div>
-
-        <input
-          className="atg-input"
-          type="search"
-          autoFocus
-          value={query}
-          placeholder={kind === 'game' ? '輸入遊戲名稱' : '輸入玩家暱稱'}
-          aria-label={kind === 'game' ? '搜尋遊戲' : '搜尋玩家'}
-          onChange={(event) => setQuery(event.target.value)}
-        />
 
         <p className={message ? 'atg-error atg-status' : 'tr-muted atg-status'} aria-live="polite">
           {message || (loading ? '讀取中…' : '')}
@@ -171,26 +169,44 @@ export default function AddToGatheringDialog({
         {!loading && needle && kind === 'game' && gameMatches.length === 0 && <p className="tr-muted">找不到可以新增的遊戲。</p>}
         {!loading && needle && kind === 'member' && personMatches.length === 0 && <p className="tr-muted">找不到可以新增的玩家。</p>}
 
-        <ul className="atg-list">
-          {kind === 'game' &&
-            gameMatches.map((g) => (
-              <li key={g.bggName}>
-                <button type="button" className="atg-item" disabled={busy} onClick={() => void addGame(g)}>
-                  <span>{g.name}</span>
-                  <span aria-hidden="true">＋</span>
-                </button>
-              </li>
-            ))}
-          {kind === 'member' &&
-            personMatches.map((p) => (
-              <li key={p.id}>
-                <button type="button" className="atg-item" disabled={busy} onClick={() => void addMember(p)}>
-                  <span>{p.nickname}</span>
-                  <span aria-hidden="true">＋</span>
-                </button>
-              </li>
-            ))}
-        </ul>
+        {!loading && !needle && <p className="tr-muted">按右上角的放大鏡搜尋{kind === 'game' ? '遊戲' : '玩家'}。</p>}
+        {(kind === 'game' ? gameMatches.length > 0 : personMatches.length > 0) && (
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 6 }}>
+            <colgroup>
+              <col />
+              <col style={{ width: 96 }} />
+            </colgroup>
+            <thead>
+              <tr style={{ textAlign: 'left', fontSize: 13, opacity: 0.75 }}>
+                <th style={{ padding: '4px 6px', fontWeight: 600 }}>{kind === 'game' ? '遊戲' : '玩家'}</th>
+                <th style={{ padding: '4px 0 4px 6px' }} />
+              </tr>
+            </thead>
+            <tbody>
+              {kind === 'game'
+                ? gameMatches.map((g) => (
+                    <tr key={g.bggName} style={{ borderTop: '1px solid rgba(127,127,127,0.3)' }}>
+                      <td style={{ padding: '8px 6px', fontWeight: 600, overflowWrap: 'anywhere' }}>{g.name}</td>
+                      <td style={{ padding: '8px 0 8px 6px', textAlign: 'right' }}>
+                        <button type="button" className="loy-mini-btn" disabled={busy} onClick={() => void addGame(g)}>
+                          ＋ 加入
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                : personMatches.map((p) => (
+                    <tr key={p.id} style={{ borderTop: '1px solid rgba(127,127,127,0.3)' }}>
+                      <td style={{ padding: '8px 6px', fontWeight: 600, overflowWrap: 'anywhere' }}>{p.nickname}</td>
+                      <td style={{ padding: '8px 0 8px 6px', textAlign: 'right' }}>
+                        <button type="button" className="loy-mini-btn" disabled={busy} onClick={() => void addMember(p)}>
+                          ＋ 加入
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+        )}
 
         {added.length > 0 && (
           <p className="tr-muted">

@@ -1174,9 +1174,21 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
         const status = statusOf(g)
         return (
             <li key={g.id}>
+                <div
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        paddingRight: 6,
+                        border: '1px solid rgba(127,127,127,0.35)',
+                        borderRadius: 14,
+                        background: 'rgba(127,127,127,0.08)',
+                    }}
+                >
                 <button
                     type="button"
                     className={`lga-row ${g.id === selectedId ? 'active' : ''}`}
+                    style={{ flex: '1 1 auto', minWidth: 0, border: 0, background: 'transparent', boxShadow: 'none' }}
                     onClick={() => {
                         setSelectedId(g.id === selectedId ? null : g.id)
                         setPlayerSearch('')
@@ -1208,22 +1220,24 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                         {status}
                     </span>
                 </button>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, padding: '4px 8px' }}>
-                    {checkins[g.id] && g.gatheredOn >= todayLocal() && (
-                        <JoinLinkIcons token={checkins[g.id].token} disabled={busy || (gatheringGames[g.id] ?? []).length === 0} />
-                    )}
-                    <button
-                        type="button"
-                        className="ui-iconbtn"
-                        aria-label="刪除這一場"
-                        disabled={busy}
-                        onClick={() => void deleteGathering(g)}
-                    >
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7" />
-                        </svg>
-                    </button>
+                <button
+                    type="button"
+                    className="ui-iconbtn"
+                    style={{ flex: '0 0 auto' }}
+                    aria-label="刪除這一場"
+                    disabled={busy}
+                    onClick={() => void deleteGathering(g)}
+                >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7" />
+                    </svg>
+                </button>
                 </div>
+                {checkins[g.id] && g.gatheredOn >= todayLocal() && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, padding: '4px 8px' }}>
+                        <JoinLinkIcons token={checkins[g.id].token} disabled={busy || (gatheringGames[g.id] ?? []).length === 0} />
+                    </div>
+                )}
                 {g.id === selectedId && selected && (
                     <section className="lga-card lga-detail">
                         <div className="lga-detail-head">
@@ -1272,45 +1286,59 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                         {selectedGames.length === 0 ? (
                             <p className="loy-admin-note">還沒有選遊戲。</p>
                         ) : (
-                            <ul className="lgp-games">
-                                {selectedGames.map((bggName) => {
-                                    return (
-                                        <li key={bggName} className="lgp-game">
-                                            <div className="lgp-game-head">
-                                                <span className="lgp-game-name">
-                                                    {gameNameMap.get(bggName) ?? bggName}
+                            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 6, tableLayout: 'fixed' }}>
+                                <colgroup>
+                                    <col />
+                                    <col style={{ width: '34%' }} />
+                                    <col style={{ width: 132 }} />
+                                </colgroup>
+                                <thead>
+                                    <tr style={{ textAlign: 'left', fontSize: 13, opacity: 0.75 }}>
+                                        <th style={{ padding: '4px 6px', fontWeight: 600 }}>遊戲</th>
+                                        <th style={{ padding: '4px 6px', fontWeight: 600 }}>想玩</th>
+                                        <th style={{ padding: '4px 0 4px 6px' }} />
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {selectedGames.map((bggName) => (
+                                        <tr key={bggName} style={{ borderTop: '1px solid rgba(127,127,127,0.3)' }}>
+                                            <td style={{ padding: '8px 6px', fontWeight: 600, verticalAlign: 'top', overflowWrap: 'anywhere' }}>
+                                                {gameNameMap.get(bggName) ?? bggName}
+                                            </td>
+                                            <td style={{ padding: '8px 6px', fontSize: 13, verticalAlign: 'top', overflowWrap: 'anywhere' }}>
+                                                {renderWanters(bggName, undefined, 'lgp-hint')}
+                                            </td>
+                                            <td style={{ padding: '8px 0 8px 6px', verticalAlign: 'top', textAlign: 'right' }}>
+                                                <span style={{ display: 'inline-flex', gap: 6 }}>
+                                                    <button
+                                                        type="button"
+                                                        className="loy-mini-btn"
+                                                        disabled={busy}
+                                                        onClick={() => {
+                                                            setGameMessage('')
+                                                            setReplacing(
+                                                                replacing?.bggName === bggName
+                                                                    ? null
+                                                                    : { gatheringId: selected.id, bggName },
+                                                            )
+                                                        }}
+                                                    >
+                                                        {replacing?.bggName === bggName ? '取消更換' : '更換'}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="loy-mini-btn"
+                                                        disabled={busy}
+                                                        onClick={() => removeGame(selected.id, bggName)}
+                                                    >
+                                                        移除
+                                                    </button>
                                                 </span>
-                                                <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-                                                <button
-                                                    type="button"
-                                                    className="loy-mini-btn"
-                                                    disabled={busy}
-                                                    onClick={() => {
-                                                        setGameMessage('')
-                                                        setReplacing(
-                                                            replacing?.bggName === bggName
-                                                                ? null
-                                                                : { gatheringId: selected.id, bggName },
-                                                        )
-                                                    }}
-                                                >
-                                                    {replacing?.bggName === bggName ? '取消更換' : '更換'}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="loy-mini-btn"
-                                                    disabled={busy}
-                                                    onClick={() => removeGame(selected.id, bggName)}
-                                                >
-                                                    移除
-                                                </button>
-                                                </span>
-                                            </div>
-                                            {renderWanters(bggName, undefined, 'lgp-hint')}
-                                        </li>
-                                    )
-                                })}
-                            </ul>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         )}
                         {replacing && replacing.gatheringId === selected.id && (
                             <p className="loy-admin-note">

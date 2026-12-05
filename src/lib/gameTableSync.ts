@@ -181,11 +181,14 @@ function cleanSeat(raw: unknown): SeatInfo | null {
   return { open: r.open === true, done: r.done === true, start: typeof r.start === 'string' ? r.start : null, picks }
 }
 
+// 上次讀到的桌子（記在記憶體）：再開同一場聚會的房間時先畫出來，封面的「進行中」不用等資料庫；背景照常重讀更新
+const roomCache = new Map<string, { t: TableRow[]; p: PlayerRow[]; v: Record<string, ValueRow> }>()
+
 export function useRoomTables(gatheringId: string): RoomTablesApi {
-  const [tableRows, setTableRows] = useState<TableRow[]>([])
-  const [playerRows, setPlayerRows] = useState<PlayerRow[]>([])
-  const [valueRows, setValueRows] = useState<Record<string, ValueRow>>({})
-  const [loaded, setLoaded] = useState(false)
+  const [tableRows, setTableRows] = useState<TableRow[]>(() => roomCache.get(gatheringId)?.t ?? [])
+  const [playerRows, setPlayerRows] = useState<PlayerRow[]>(() => roomCache.get(gatheringId)?.p ?? [])
+  const [valueRows, setValueRows] = useState<Record<string, ValueRow>>(() => roomCache.get(gatheringId)?.v ?? {})
+  const [loaded, setLoaded] = useState(() => roomCache.has(gatheringId))
   const [error, setError] = useState('')
   const pending = useRef(new Map<string, Pending>())
   const idsRef = useRef(new Set<string>())
@@ -195,6 +198,11 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
   useEffect(() => {
     playerTable.current = new Map(playerRows.map((p) => [p.id, p.table_id]))
   }, [playerRows])
+
+  // 讀完之後，桌子有變動就更新快取
+  useEffect(() => {
+    if (loaded) roomCache.set(gatheringId, { t: tableRows, p: playerRows, v: valueRows })
+  }, [loaded, gatheringId, tableRows, playerRows, valueRows])
 
   const load = useCallback(async () => {
     const mine = (seq.current += 1)
