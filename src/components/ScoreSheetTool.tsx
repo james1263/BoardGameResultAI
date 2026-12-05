@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  MAX_ROWS,
   MAX_VALUE,
   checkVip,
   deleteTemplate,
   fmt,
-  getResourceSnapshot,
   liveAmount,
   loadTemplates,
-  newRowId,
   resourceNames,
   rowPoints,
   historyView,
@@ -19,12 +16,11 @@ import {
   subscribeResourceSnapshot,
   toolOf,
   useTemplateOnce,
-  type PresetItem,
   type SheetRow,
   type SheetTemplate,
   type ToolKind,
 } from '../lib/scoreSheet'
-import IconPresetPicker from './IconPresetPicker'
+import RowsTable from './RowsTable'
 import IconView from './IconView'
 import { askConfirm } from '../lib/askConfirm'
 import { HelpNote } from './HelpNote'
@@ -45,80 +41,38 @@ const RUN_KEY = 'boardgame-sheet-run|'
 
 /* ───────────── 編輯範本 ───────────── */
 
-type EditRow = {
-  id: string
-  name: string
-  icon: string
-  sign: 1 | -1
-  multStr: string
-  initStr: string
-  linked: boolean
-  fromStr: string
-  perStr: string
-}
-
-function newEditRow(): EditRow {
-  return {
-    id: newRowId(),
-    name: '',
-    icon: '⭐',
-    sign: 1,
-    multStr: '1',
-    initStr: '0',
-    linked: false,
-    fromStr: '',
-    perStr: '1',
-  }
-}
-
-function toEdit(rows: SheetRow[]): EditRow[] {
-  if (rows.length === 0) return [newEditRow()]
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    icon: r.icon,
-    sign: r.sign,
-    multStr: fmt(r.mult),
-    initStr: String(r.init),
-    linked: Boolean(r.from),
-    fromStr: r.from ?? '',
-    perStr: String(r.per ?? 1),
-  }))
-}
-
-// 資源計數器的列一律是「計數」、不計分；計分表的列一律是「只算分」
-function fromEdit(rows: EditRow[], tool: ToolKind): SheetRow[] {
-  return rows.map((r): SheetRow => {
-    const m = parseFloat(r.multStr)
-    const i = parseInt(r.initStr, 10)
-    if (tool === 'resource') {
-      return {
+// 資源計數器的列一律是「計數」、不計分；計分表的列一律是「只算分」；名稱空白的列不存
+function cleanRows(rows: SheetRow[], tool: ToolKind): SheetRow[] {
+  return rows
+    .filter((r) => r.name.trim() !== '')
+    .map((r): SheetRow => {
+      if (tool === 'resource') {
+        return {
+          id: r.id,
+          name: r.name.trim(),
+          icon: r.icon || '⭐',
+          kind: 'count',
+          sign: 1,
+          mult: 1,
+          init: Number.isFinite(r.init) ? Math.max(0, Math.min(MAX_VALUE, Math.round(r.init))) : 0,
+        }
+      }
+      const out: SheetRow = {
         id: r.id,
         name: r.name.trim(),
         icon: r.icon || '⭐',
-        kind: 'count',
-        sign: 1,
-        mult: 1,
-        init: Number.isFinite(i) ? Math.max(0, Math.min(MAX_VALUE, i)) : 0,
+        kind: 'score',
+        sign: r.sign,
+        mult: Number.isFinite(r.mult) ? Math.max(-1000, Math.min(1000, r.mult)) : 1,
+        init: 0,
       }
-    }
-    const out: SheetRow = {
-      id: r.id,
-      name: r.name.trim(),
-      icon: r.icon || '⭐',
-      kind: 'score',
-      sign: r.sign,
-      mult: Number.isFinite(m) ? Math.max(-1000, Math.min(1000, m)) : 1,
-      init: 0,
-    }
-    const from = r.linked ? r.fromStr.trim() : ''
-    if (from) {
-      const per = parseInt(r.perStr, 10)
-      out.from = from
-      out.per = Number.isFinite(per) ? Math.max(1, Math.min(MAX_VALUE, per)) : 1
-    }
-    return out
-  })
+      const from = (r.from ?? '').trim()
+      if (from) {
+        out.from = from
+        out.per = Math.max(1, Math.min(MAX_VALUE, Math.round(r.per ?? 1)))
+      }
+      return out
+    })
 }
 
 export function SheetEditor({
@@ -148,12 +102,12 @@ export function SheetEditor({
   autoBind?: boolean
 }) {
   const isRes = tool === 'resource'
-  // 資源計數器還沒用過（沒有資料可帶入）就不顯示「取自資源計數器」；已經勾過的列照常顯示
-  const hasSnap = getResourceSnapshot() !== null
   const [title, setTitle] = useState(initial.title)
-  const [rows, setRows] = useState<EditRow[]>(() => toEdit(initial.rows))
+  // 列的編輯和遊戲桌同一套表格（RowsTable）：點圖示、名稱、數字就直接改
+  const [rows, setRows] = useState<SheetRow[]>(() => initial.rows)
+  // 新表單一打開就先加好第一列
+  const [addSig, setAddSig] = useState(initial.rows.length === 0 ? 1 : 0)
   const [savedId, setSavedId] = useState<string | null>(initial.id)
-  const [pickerFor, setPickerFor] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   // 按「下一步」後才問要不要儲存（只有 VIP）
@@ -162,44 +116,9 @@ export function SheetEditor({
   // 分享給其他 VIP：儲存面板裡一直看得到的開關（預設關）
   const [shareIt, setShareIt] = useState(initial.isShared)
 
-  function update(id: string, patch: Partial<EditRow>) {
-    setRows((cur) => cur.map((r) => (r.id === id ? { ...r, ...patch } : r)))
-  }
-
-  // 整組加入：把這一組常用資源一次加成新列（沒填名稱的空白列會被取代、已有的名稱跳過）
-  function addGroup(items: PresetItem[]) {
-    setRows((cur) => {
-      const kept = cur.filter((r) => r.name.trim() !== '')
-      const have = new Set(kept.map((r) => r.name))
-      const adds = items
-        .filter((it) => !have.has(it.name))
-        .map((it) => ({ ...newEditRow(), name: it.name, icon: it.icon }))
-      const next = [...kept, ...adds].slice(0, MAX_ROWS)
-      return next.length === 0 ? [newEditRow()] : next
-    })
-    setPickerFor(null)
-  }
-
-  function move(index: number, delta: number) {
-    setRows((cur) => {
-      const to = index + delta
-      if (to < 0 || to >= cur.length) return cur
-      const next = [...cur]
-      const a = next[index]
-      const b = next[to]
-      if (!a || !b) return cur
-      next[index] = b
-      next[to] = a
-      return next
-    })
-  }
-
   function check(): string {
     if (rows.length === 0) return '至少要有一列。'
-    if (!rows.every((r) => r.name.trim().length > 0)) return '每一列都要填名稱。'
-    if (tool === 'score' && rows.some((r) => r.linked && r.fromStr.trim() === '')) {
-      return '勾了「取自資源」的列，要填資源名稱。'
-    }
+    if (!rows.some((r) => r.name.trim().length > 0)) return '每一列都要填名稱。'
     return ''
   }
 
@@ -212,7 +131,7 @@ export function SheetEditor({
       isOfficial: initial.isOfficial,
       isShared: shareIt,
       mine: true,
-      rows: fromEdit(rows, tool),
+      rows: cleanRows(rows, tool),
       tool,
     }
   }
@@ -284,11 +203,6 @@ export function SheetEditor({
         <span className="ss-bar-title">{savedId ? '編輯表單' : '新增表單'}</span>
         <span className="ss-bar-space" />
       </div>
-      <datalist id="ss-res-names">
-        {resourceNames().map((n) => (
-          <option key={n} value={n} />
-        ))}
-      </datalist>
       <div className="ss-scroll">
         <label className="gt-field ss-title-field">
           名稱
@@ -309,153 +223,17 @@ export function SheetEditor({
           }
         />
 
-        <ul className="ss-edit-list">
-          {rows.map((row, index) => (
-            <li key={row.id} className="ss-edit-row">
-              <div className="ss-edit-line">
-                <button
-                  type="button"
-                  className="ss-icon-btn"
-                  aria-label="選擇圖示"
-                  onClick={() => setPickerFor(pickerFor === row.id ? null : row.id)}
-                >
-                  <IconView icon={row.icon} />
-                </button>
-                <input
-                  className="gt-input ss-grow"
-                  value={row.name}
-                  maxLength={20}
-                  placeholder={isRes ? '名稱（例：金幣）' : '項目（例：建築）'}
-                  onChange={(event) => update(row.id, { name: event.target.value })}
-                />
-                <button type="button" className="ss-mini" aria-label="上移" onClick={() => move(index, -1)}>
-                  ↑
-                </button>
-                <button type="button" className="ss-mini" aria-label="下移" onClick={() => move(index, 1)}>
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  className="ss-mini ss-danger"
-                  aria-label="刪除這列"
-                  onClick={() => setRows((cur) => cur.filter((r) => r.id !== row.id))}
-                >
-                  ✕
-                </button>
-              </div>
-
-              {pickerFor === row.id && (
-                <IconPresetPicker
-                  onPreset={
-                    isRes
-                      ? (it) => {
-                          update(row.id, { name: it.name, icon: it.icon })
-                          setPickerFor(null)
-                        }
-                      : undefined
-                  }
-                  onGroup={isRes ? addGroup : undefined}
-                  isUsed={(name) => rows.some((r) => r.id !== row.id && r.name === name)}
-                  onIcon={(icon) => {
-                    update(row.id, { icon })
-                    setPickerFor(null)
-                  }}
-                />
-              )}
-
-              {isRes ? (
-                <div className="ss-edit-line ss-wrap">
-                  <label className="gt-field">
-                    起始
-                    <input
-                      className="gt-input ss-num"
-                      inputMode="numeric"
-                      value={row.initStr}
-                      onChange={(event) => update(row.id, { initStr: event.target.value })}
-                    />
-                  </label>
-                </div>
-              ) : (
-                <>
-                <div className="ss-edit-line ss-wrap">
-                  <div className="ss-seg" role="group" aria-label="加分或扣分">
-                    <button
-                      type="button"
-                      className={row.sign === 1 ? 'on' : ''}
-                      onClick={() => update(row.id, { sign: 1 })}
-                    >
-                      ＋
-                    </button>
-                    <button
-                      type="button"
-                      className={row.sign === -1 ? 'on neg' : ''}
-                      onClick={() => update(row.id, { sign: -1 })}
-                    >
-                      −
-                    </button>
-                  </div>
-                  <label className="gt-field">
-                    {row.linked ? '算' : '每個'}
-                    <input
-                      className="gt-input ss-num"
-                      inputMode="decimal"
-                      value={row.multStr}
-                      onChange={(event) => update(row.id, { multStr: event.target.value })}
-                    />
-                    分
-                  </label>
-                </div>
-                {(hasSnap || row.linked) && (
-                  <div className="ss-edit-line ss-wrap">
-                    <label className="gt-check">
-                      <input
-                        type="checkbox"
-                        checked={row.linked}
-                        onChange={(event) => update(row.id, { linked: event.target.checked })}
-                      />
-                      取自資源計數器（選填，資源數字改了這裡會即時跟著變）
-                    </label>
-                  </div>
-                )}
-                {row.linked && (
-                  <div className="ss-edit-line ss-wrap">
-                    <label className="gt-field">
-                      資源名稱
-                      <input
-                        className="gt-input ss-from"
-                        value={row.fromStr}
-                        maxLength={20}
-                        placeholder="例：木頭"
-                        list="ss-res-names"
-                        onChange={(event) => update(row.id, { fromStr: event.target.value })}
-                      />
-                    </label>
-                    <label className="gt-field">
-                      每
-                      <input
-                        className="gt-input ss-num"
-                        inputMode="numeric"
-                        value={row.perStr}
-                        onChange={(event) => update(row.id, { perStr: event.target.value })}
-                      />
-                      個
-                    </label>
-                  </div>
-                )}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-
-        <button
-          type="button"
-          className="gt-secondary ss-add"
-          disabled={rows.length >= MAX_ROWS}
-          onClick={() => setRows((cur) => [...cur, newEditRow()])}
-        >
-          ＋ 新增一列（{rows.length}／{MAX_ROWS}）
-        </button>
+        <div className="gtb-root gtb-root">
+          <RowsTable
+            kind={tool}
+            rows={rows}
+            onChange={setRows}
+            resNames={isRes ? [] : resourceNames()}
+            noTemplates
+            addSignal={addSig}
+            onAddHandled={() => setAddSig(0)}
+          />
+        </div>
 
         {msg && <p className="gt-msg ss-msg">{msg}</p>}
 

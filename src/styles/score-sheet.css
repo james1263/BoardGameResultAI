@@ -140,79 +140,9 @@
 .gt-root.gt-root .ss-help {
   margin: 0 0 10px;
 }
-.gt-root.gt-root .ss-edit-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.gt-root.gt-root .ss-edit-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 10px;
-  padding: 10px;
-  border: 1px solid #d9dec9;
-  border-radius: 12px;
-  background: #ffffff;
-}
-.gt-root.gt-root .ss-edit-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .gt-root.gt-root .ss-wrap {
   flex-wrap: wrap;
   gap: 8px 10px;
-}
-.gt-root.gt-root .ss-icon-btn {
-  flex: none;
-  width: 42px;
-  height: 38px;
-  border: 1px solid #b9c0a6;
-  border-radius: 8px;
-  background: #fffdf6;
-  font-size: 22px;
-  cursor: pointer;
-}
-.gt-root.gt-root .ss-mini {
-  flex: none;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid #b9c0a6;
-  border-radius: 8px;
-  background: #fffdf6;
-  color: #26331f;
-  font-size: 15px;
-  cursor: pointer;
-}
-.gt-root.gt-root .ss-danger {
-  color: #9a3b2a;
-}
-.gt-root.gt-root .ss-num {
-  width: 56px;
-}
-.gt-root.gt-root .ss-seg {
-  display: inline-flex;
-  border: 1px solid #2f5d3a;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.gt-root.gt-root .ss-seg button {
-  padding: 5px 12px;
-  border: 0;
-  background: #ffffff;
-  color: #2f5d3a;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.gt-root.gt-root .ss-seg button.on {
-  background: #2f5d3a;
-  color: #ffffff;
-}
-.gt-root.gt-root .ss-seg button.on.neg {
-  background: #9a3b2a;
 }
 .gt-root.gt-root .ss-picker {
   padding: 8px;
@@ -239,9 +169,6 @@
 }
 .gt-root.gt-root .ss-icon-input {
   width: 120px;
-}
-.gt-root.gt-root .ss-add {
-  width: 100%;
 }
 .gt-root.gt-root .ss-share {
   margin-top: 14px;
@@ -513,35 +440,23 @@
   background: #263229;
 }
 :root[data-theme="dark"] .gt-root.gt-root .ss-link { color: #9fd0a8; }
-:root[data-theme="dark"] .gt-root.gt-root .ss-tabs,
-:root[data-theme="dark"] .gt-root.gt-root .ss-seg { border-color: #6fa57c; }
-:root[data-theme="dark"] .gt-root.gt-root .ss-tabs button,
-:root[data-theme="dark"] .gt-root.gt-root .ss-seg button {
+:root[data-theme="dark"] .gt-root.gt-root .ss-tabs { border-color: #6fa57c; }
+:root[data-theme="dark"] .gt-root.gt-root .ss-tabs button {
   background: #2a372d;
   color: #b9dcc0;
 }
-:root[data-theme="dark"] .gt-root.gt-root .ss-tabs button.on,
-:root[data-theme="dark"] .gt-root.gt-root .ss-seg button.on {
+:root[data-theme="dark"] .gt-root.gt-root .ss-tabs button.on {
   background: #3b7a49;
   color: #ffffff;
 }
-:root[data-theme="dark"] .gt-root.gt-root .ss-seg button.on.neg { background: #b0503e; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-section { color: #9fae9a; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-item,
-:root[data-theme="dark"] .gt-root.gt-root .ss-edit-row,
 :root[data-theme="dark"] .gt-root.gt-root .ss-rank > li {
   border-color: #3f5143;
   background: #2a372d;
 }
 :root[data-theme="dark"] .gt-root.gt-root .ss-item-main { color: #e8efe0; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-del { border-color: #ff9a86; color: #ff9a86; }
-:root[data-theme="dark"] .gt-root.gt-root .ss-danger { color: #ff9a86; }
-:root[data-theme="dark"] .gt-root.gt-root .ss-icon-btn,
-:root[data-theme="dark"] .gt-root.gt-root .ss-mini {
-  border-color: #4a5c4e;
-  background: #1f2a22;
-  color: #e8efe0;
-}
 :root[data-theme="dark"] .gt-root.gt-root .ss-picker,
 :root[data-theme="dark"] .gt-root.gt-root .ss-presets {
   border-color: #3f5143;
@@ -598,9 +513,6 @@
 :root[data-theme="dark"] .gt-root.gt-root .ss-preset-chip:active { background: #34463a; }
 
 /* ===== 取自資源計數器（第三批） ===== */
-.gt-root.gt-root .ss-from {
-  width: 140px;
-}
 .gt-root.gt-root .ss-pull {
   flex: none;
   width: 32px;
@@ -627,38 +539,6 @@
   color: #b9dcc0;
 }
 :root[data-theme="dark"] .gt-root.gt-root .ss-pull:active { background: #34463a; }
-
-
-/* 編輯器每列縮小（第三批後續）：列多時不要太高 */
-.gt-root.gt-root .ss-edit-row {
-  gap: 5px;
-  margin-bottom: 6px;
-  padding: 6px 8px;
-  border-radius: 10px;
-}
-.gt-root.gt-root .ss-edit-line {
-  gap: 4px;
-}
-.gt-root.gt-root .ss-edit-row .ss-icon-btn {
-  width: 32px;
-  height: 30px;
-  border-radius: 7px;
-  font-size: 17px;
-}
-.gt-root.gt-root .ss-edit-row .ss-mini {
-  min-width: 26px;
-  height: 26px;
-  padding: 0 4px;
-  border-radius: 7px;
-  font-size: 13px;
-}
-.gt-root.gt-root .ss-edit-row .gt-input {
-  min-height: 0;
-  height: 30px;
-  padding-top: 0;
-  padding-bottom: 0;
-  font-size: 14px;
-}
 
 /* 鍵盤上方的輸入工具列（放在 body，不在 gt-root 裡） */
 .ss-kbbar {

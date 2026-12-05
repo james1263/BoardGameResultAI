@@ -106,6 +106,7 @@ export default function RowsTable({
   live,
   addSignal,
   onAddHandled,
+  noTemplates = false,
 }: {
   kind: 'resource' | 'score'
   rows: SheetRow[]
@@ -118,6 +119,8 @@ export default function RowsTable({
   live?: boolean
   addSignal?: number
   onAddHandled?: () => void
+  // 小工具自己有歷史工具與表單清單：不顯示這裡的「官方範本」「歷史設定」鈕
+  noTemplates?: boolean
 }) {
   const isRes = kind === 'resource'
   const [pending, setPending] = useState<SheetRow | null>(null)
@@ -132,7 +135,7 @@ export default function RowsTable({
   const isNew = pending !== null && !rows.some((r) => r.id === pending.id)
   const list = isNew && pending ? [...rows, pending] : rows
   const full = list.length >= MAX_ROWS
-  const showExtras = !live || rows.length === 0
+  const showExtras = !noTemplates && (!live || rows.length === 0)
   const showSource = !isRes && (resNames.length > 0 || rows.some((r) => r.from))
 
   useEffect(() => {
@@ -369,6 +372,7 @@ export default function RowsTable({
                 onChange={(e) => patch(r.id, { from: e.target.value || undefined, per: r.per ?? 1 })}
               >
                 <option value="">手動輸入</option>
+                {r.from && !resNames.includes(r.from) && <option value={r.from}>取自資源：{r.from}（目前沒有這項資源）</option>}
                 {resNames.map((n) => (
                   <option key={n} value={n}>
                     取自資源：{n}
