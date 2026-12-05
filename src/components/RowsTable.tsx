@@ -8,6 +8,7 @@ import {
   newRowId,
   splitByGame,
   useTemplateOnce,
+  type PresetItem,
   type SheetRow,
   type SheetTemplate,
 } from '../lib/scoreSheet'
@@ -248,6 +249,32 @@ export default function RowsTable({
     setAsking(row)
   }
 
+  // 列上移／下移：只換位置，列的 id 不變，所以每位玩家的數字與「取自資源」都不會亂
+  function move(id: string, dir: -1 | 1) {
+    const i = rows.findIndex((r) => r.id === id)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= rows.length) return
+    const next = [...rows]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    onChange(next)
+  }
+
+  // 常用資源「整組加入」：這一組裡還沒有的名稱全部加成新列（已有同名的跳過，超過上限就截掉）
+  function addGroup(items: PresetItem[]) {
+    setMsg('')
+    const taken = new Set(rows.map((r) => r.name.trim()))
+    const fresh = items.filter((it) => !taken.has(it.name)).slice(0, Math.max(0, MAX_ROWS - rows.length))
+    if (fresh.length === 0) {
+      setMsg(`這一組已經都加過了，或已達上限 ${MAX_ROWS} 列。`)
+      return
+    }
+    const added = fresh.map((it): SheetRow => ({ id: newRowId(), name: it.name, icon: it.icon, kind: 'count', sign: 1, mult: 1, init: 0 }))
+    setPending(null)
+    setPickFor(null)
+    setCell(null)
+    onChange([...rows, ...added])
+  }
+
   function remove(id: string) {
     setAsking(null)
     setPickFor(null)
@@ -356,11 +383,39 @@ export default function RowsTable({
               )}
             </span>
 
-            <button type="button" className="ui-iconbtn" aria-label={`移除${r.name || '這一列'}`} onClick={() => trash(r)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3" />
-              </svg>
-            </button>
+            <span className="rt-ops" style={{ display: 'inline-flex', alignItems: 'center' }}>
+              {rows.some((x) => x.id === r.id) && rows.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className="ui-iconbtn"
+                    aria-label={`${r.name || '這一列'}往上移`}
+                    disabled={rows[0]?.id === r.id}
+                    onClick={() => move(r.id, -1)}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 15l6-6 6 6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="ui-iconbtn"
+                    aria-label={`${r.name || '這一列'}往下移`}
+                    disabled={rows[rows.length - 1]?.id === r.id}
+                    onClick={() => move(r.id, 1)}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </button>
+                </>
+              )}
+              <button type="button" className="ui-iconbtn" aria-label={`移除${r.name || '這一列'}`} onClick={() => trash(r)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3" />
+                </svg>
+              </button>
+            </span>
           </div>
 
           {showSource && (
@@ -398,6 +453,7 @@ export default function RowsTable({
           {pickFor === r.id && (
             <IconPresetPicker
               onPreset={isRes ? (it) => pickDone(r, { name: it.name, icon: it.icon }) : undefined}
+              onGroup={isRes ? addGroup : undefined}
               isUsed={(name) => nameTaken(r.id, name)}
               onIcon={(icon) => pickDone(r, { icon })}
             />
