@@ -1611,6 +1611,16 @@ export default function GameTable({
   const shown = tables.filter((t) => isAdmin || t.phase === 'play')
   const table = view.kind === 'table' ? (tables.find((t) => t.id === view.id) ?? null) : null
 
+  // 這桌已經打完（終局記分板看過、分數已存）但還沒結束：管理者打開房間時自動問要不要結束這桌
+  const finalAsked = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!isAdmin || !table || table.phase !== 'play' || table.closed || table.finalAt == null) return
+    if (boardSeen[table.id] !== table.finalAt || boardOpen) return
+    if (finalAsked.current.has(table.id)) return
+    finalAsked.current.add(table.id)
+    setAskClose(true)
+  }, [isAdmin, table, boardSeen, boardOpen])
+
   const mineKey = myId
     ? games
         .filter((g) => {

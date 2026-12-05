@@ -7,6 +7,7 @@ import { todayLocal } from '../lib/useLoyalty'
 import { ATTENDANCE_CONFIRMED_EVENT } from '../lib/useTodayTask'
 import type { RatingsApi } from '../lib/useGameRatings'
 import { useBackClose } from '../lib/useBackClose'
+import { askConfirm } from '../lib/askConfirm'
 import { TodayRatingModal } from './TodayRatingFlow'
 import GameTable from './GameTable'
 import AddToGatheringDialog, { type AddKind } from './AddToGatheringDialog'
@@ -22,6 +23,8 @@ type TodayRow = {
   gathered_on: string
   title: string | null
   attendee_count: number | string
+  // 管理者按了「結束今天聚會」就有值：這場已移到歷史聚會
+  ended_at?: string | null
 }
 type Person = { n: string; me: boolean; c?: string | null }
 type RoomGame = { b: string; n: string | null }
@@ -46,6 +49,7 @@ function RoomDialog({
   onClose,
   onMine,
   onPickRate,
+  onEnded,
 }: {
   gatheringId: string
   label: string
@@ -57,6 +61,7 @@ function RoomDialog({
   onClose: () => void
   onMine: (list: string[]) => void
   onPickRate: () => void
+  onEnded: () => void
 }) {
   useBackClose(onClose)
   const [tableOpen, setTableOpen] = useState(false)
@@ -83,6 +88,25 @@ function RoomDialog({
   }, [isAdmin, gatheringId])
   const people = detail?.attendees ?? []
   const games = detail?.games ?? []
+
+  // 結束今天聚會：這場移到歷史聚會，進行中的桌與計時器清空，終局分數保留；結束後不能再取消
+  async function endDay() {
+    const res = await supabase.from('game_tables').select('closed, final_at').eq('gathering_id', gatheringId)
+    const rows = (res.data ?? []) as Array<{ closed: boolean; final_at: string | null }>
+    // 打完（有終局記分板）或已結束的桌，分數已經存了；其餘的桌清掉就沒有分數
+    const open = rows.filter((r) => !r.closed && r.final_at == null).length
+    const text =
+      (open > 0 ? `還有 ${open} 桌進行中，分數不會保留。` : '') +
+      '結束後這場聚會會移到歷史聚會，不能再取消結束；每桌進行中的資料會清空，已存的終局分數、歷史設定與評分都會保留。'
+    const ok = await askConfirm(text, { confirmText: '結束今天聚會', cancelText: '取消', danger: true })
+    if (!ok) return
+    const r = await supabase.rpc('end_gathering_day', { p_gathering: gatheringId })
+    if (r.error) {
+      setShareMsg('結束今天聚會失敗，請稍後再試。')
+      return
+    }
+    onEnded()
+  }
 
   return createPortal(
     <div className="tr-backdrop tr-backdrop-x" onClick={onClose}>
@@ -125,6 +149,14 @@ function RoomDialog({
                   </button>
                 )}
               </>
+            )}
+            {isAdmin && !tableOpen && (
+              <button type="button" className="tr-x" aria-label="結束今天聚會" onClick={() => void endDay()}>
+                <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 21V4" />
+                  <path d="M5 5h12l-2 4 2 4H5" />
+                </svg>
+              </button>
             )}
             <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
               ✕
@@ -228,7 +260,7 @@ export default function TodayGatherings({
     const res = await supabase.rpc('get_my_gatherings')
     if (res.error) return
     const list = ((res.data ?? []) as TodayRow[])
-      .filter((row) => row.gathered_on === today)
+      .filter((row) => row.gathered_on === today && !row.ended_at)
       .reverse()
     const next: Record<string, Detail | null> = {}
     await Promise.all(
@@ -431,6 +463,10 @@ export default function TodayGatherings({
           onClose={() => setRoomId(null)}
           onMine={(list) => setMine(room.id, list)}
           onPickRate={() => pickRate(room.id)}
+          onEnded={() => {
+            setRoomId(null)
+            void load()
+          }}
         />
       )}
       {rate && (
