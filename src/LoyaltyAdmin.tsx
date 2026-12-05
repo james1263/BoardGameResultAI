@@ -1578,12 +1578,13 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
             {tab === 'status' && toolSlot ? createPortal(statusTools, toolSlot) : null}
             {message && <p className="loy-admin-message">{message}</p>}
 
-            <div className="loy-tabs" role="tablist">
+            <div className="loy-tabs" role="tablist" style={{ display: 'flex', flexWrap: 'nowrap', gap: 8 }}>
                 <button
                     type="button"
                     role="tab"
                     aria-selected={tab === 'setup'}
                     className={`loy-tab ${tab === 'setup' ? 'active' : ''}`}
+                    style={{ flex: '1 1 0', minWidth: 0, paddingLeft: 4, paddingRight: 4, whiteSpace: 'nowrap' }}
                     onClick={() => setTab('setup')}
                 >
                     聚會設定
@@ -1593,6 +1594,7 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                     role="tab"
                     aria-selected={tab === 'tools'}
                     className={`loy-tab ${tab === 'tools' ? 'active' : ''}`}
+                    style={{ flex: '1 1 0', minWidth: 0, paddingLeft: 4, paddingRight: 4, whiteSpace: 'nowrap' }}
                     onClick={() => setTab('tools')}
                 >
                     工具
@@ -1602,6 +1604,7 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                     role="tab"
                     aria-selected={tab === 'status'}
                     className={`loy-tab ${tab === 'status' ? 'active' : ''}`}
+                    style={{ flex: '1 1 0', minWidth: 0, paddingLeft: 4, paddingRight: 4, whiteSpace: 'nowrap' }}
                     onClick={() => setTab('status')}
                 >
                     集點狀況
@@ -1611,9 +1614,10 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                     role="tab"
                     aria-selected={tab === 'vouchers'}
                     className={`loy-tab ${tab === 'vouchers' ? 'active' : ''}`}
+                    style={{ flex: '1 1 0', minWidth: 0, paddingLeft: 4, paddingRight: 4, whiteSpace: 'nowrap' }}
                     onClick={() => setTab('vouchers')}
                 >
-                    免費券紀錄
+                    免費券
                 </button>
             </div>
 
