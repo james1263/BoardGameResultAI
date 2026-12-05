@@ -12,6 +12,7 @@ import {
   newRowId,
   resourceNames,
   rowPoints,
+  historyView,
   saveWithGame,
   setResourceSnapshot,
   splitByGame,
@@ -131,6 +132,7 @@ export function SheetEditor({
   gameBgg,
   gameName,
   all,
+  autoBind = false,
 }: {
   initial: SheetTemplate
   tool: ToolKind
@@ -142,6 +144,8 @@ export function SheetEditor({
   gameBgg?: string | null
   gameName: string
   all: SheetTemplate[]
+  // 小工具已經選了遊戲：存檔直接綁這款，不再問「存成專屬或只存給自己」
+  autoBind?: boolean
 }) {
   const isRes = tool === 'resource'
   // 資源計數器還沒用過（沒有資料可帶入）就不顯示「取自資源計數器」；已經勾過的列照常顯示
@@ -227,7 +231,7 @@ export function SheetEditor({
       gameBgg,
       gameName,
       all,
-      askBind: true,
+      askBind: !autoBind,
       askShare: false,
     })
     setBusy(false)
@@ -1033,6 +1037,7 @@ export default function ScoreSheetTool({
   onStage,
   gameBgg,
   gameName,
+  compact = false,
 }: {
   tool?: ToolKind
   // 選好（或剛設定好）表單：交給工作區，由它加進工具並顯示工作畫面
@@ -1044,6 +1049,8 @@ export default function ScoreSheetTool({
   // 知道是哪款遊戲時（新增聚會精靈）：先列這款遊戲的專屬工具，儲存時可存成專屬
   gameBgg?: string | null
   gameName?: string
+  // 小工具工作區用：只列「這款官方專屬＋最常用 5 份」，沒選遊戲就列「我最常用 8 份」；儲存時直接綁選的遊戲
+  compact?: boolean
 }) {
   const [mode, setMode] = useState<Mode>({ name: 'list' })
   const [list, setList] = useState<SheetTemplate[]>([])
@@ -1135,6 +1142,7 @@ export default function ScoreSheetTool({
         gameBgg={gameBgg}
         gameName={gameName ?? ''}
         all={list}
+        autoBind={compact && Boolean(gameBgg)}
       />
     )
   }
@@ -1150,6 +1158,7 @@ export default function ScoreSheetTool({
   }
 
   const { game: gameList, rest } = splitByGame(list, gameBgg)
+  const view = compact ? historyView(list, gameBgg) : null
   const mine = rest.filter((t) => t.mine)
   const official = rest.filter((t) => !t.mine && t.isOfficial)
   const sharedByOthers = rest.filter((t) => !t.mine && !t.isOfficial)
@@ -1163,6 +1172,8 @@ export default function ScoreSheetTool({
             {t.rows.length} 列
             {t.isTemp ? '・臨時' : ''}
             {t.customName ? `・${t.customName}` : ''}
+            {t.isOfficial ? '・官方' : ''}
+            {compact && !gameBgg && t.bggName ? `・${t.bggName}` : ''}
             {(t.useCount ?? 0) > 0 ? `・用過 ${t.useCount} 次` : ''}
             {t.mine && t.isShared ? '・已分享' : ''}
           </span>
@@ -1208,25 +1219,46 @@ export default function ScoreSheetTool({
           <HelpNote text="儲存與分享範本需要 VIP。你現在可以新增表單直接使用，關掉後不會保留表單。" />
         )}
 
-        {gameList.length > 0 && (
+        {view && view.official.length > 0 && (
+          <>
+            <p className="ss-section">{gameName ? `「${gameName}」官方專屬` : '官方專屬'}</p>
+            <ul className="ss-list">{view.official.map(renderItem)}</ul>
+          </>
+        )}
+        {view && view.top.length > 0 && (
+          <>
+            <p className="ss-section">{gameBgg ? `「${gameName}」最常用` : '我最常用的表單'}</p>
+            <ul className="ss-list">{view.top.map(renderItem)}</ul>
+          </>
+        )}
+        {view && status === 'ready' && isVip && list.length > 0 && view.official.length + view.top.length === 0 && (
+          <HelpNote
+            text={
+              gameBgg
+                ? '這款遊戲還沒有歷史設定。按上面的「新增表單」建立，存起來之後就會出現在這裡。'
+                : '你還沒有自己存過的表單。按上面的「新增表單」建立，存起來之後會出現在這裡。'
+            }
+          />
+        )}
+        {!view && gameList.length > 0 && (
           <>
             <p className="ss-section">{gameName ? `「${gameName}」專屬` : '這款遊戲專屬'}</p>
             <ul className="ss-list">{gameList.map(renderItem)}</ul>
           </>
         )}
-        {mine.length > 0 && (
+        {!view && mine.length > 0 && (
           <>
             <p className="ss-section">我的表單</p>
             <ul className="ss-list">{mine.map(renderItem)}</ul>
           </>
         )}
-        {official.length > 0 && (
+        {!view && official.length > 0 && (
           <>
             <p className="ss-section">官方表單</p>
             <ul className="ss-list">{official.map(renderItem)}</ul>
           </>
         )}
-        {sharedByOthers.length > 0 && (
+        {!view && sharedByOthers.length > 0 && (
           <>
             <p className="ss-section">VIP 分享的表單</p>
             <ul className="ss-list">{sharedByOthers.map(renderItem)}</ul>

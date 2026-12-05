@@ -8,6 +8,7 @@ import { DiceSetup, diceConfigOf, diceRowToGroup, groupToDiceRow, groupsOfConfig
 import LadderTool, { LadderIcon } from './LadderTool'
 import PlayersSetup from './PlayersSetup'
 import ToolHistory from './ToolHistory'
+import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { askConfirm } from '../lib/askConfirm'
@@ -52,6 +53,7 @@ type Draft = {
   stepDone: number
   batchTools: number
   hadPlayersPage: boolean
+  game?: { key: string; label: string } | null
 }
 let savedDraft: Draft | null = null
 
@@ -104,6 +106,7 @@ export default function ToolWorkspace({
   onToggleFull,
   guardRef,
   innerRef,
+  games,
 }: {
   initialKind: WsKind
   onExitToGrid: () => void
@@ -112,6 +115,8 @@ export default function ToolWorkspace({
   // 手機返回鍵、點視窗外面關閉前，外層會先問這裡（有還沒儲存的工具就問要不要儲存）；回傳 false＝不要關
   guardRef?: { current: (() => Promise<boolean>) | null }
   innerRef?: { current: (() => boolean) | null }
+  // 「設定遊戲」可選的遊戲（選填）：選了才依這款列歷史設定，儲存時綁這款；沒選就列自己最常用的
+  games?: PickGame[]
 }) {
   const draft = useRef<Draft | null>(savedDraft && savedDraft.initialKind === initialKind ? savedDraft : null)
   const d0 = draft.current
@@ -143,6 +148,7 @@ export default function ToolWorkspace({
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [helpOpen, setHelpOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [game, setGame] = useState<{ key: string; label: string } | null>(() => d0?.game ?? null)
   // 骰子工作畫面按 ×：回到骰子設定頁（只有骰子一個工具時）；存這個工具的 id
   const [redoDiceId, setRedoDiceId] = useState<string | null>(null)
   const backStack = useRef<BackStack['current']>([]) as unknown as BackStack
@@ -171,7 +177,7 @@ export default function ToolWorkspace({
   const setup = queue.length > 0
   const kind = queue[0]
 
-  snapRef.current = { initialKind, tools, activeId, players, playersConfirmed, queue, stepDone, batchTools, hadPlayersPage }
+  snapRef.current = { initialKind, tools, activeId, players, playersConfirmed, queue, stepDone, batchTools, hadPlayersPage, game }
 
   useEffect(() => {
     savedDraft = null
@@ -552,6 +558,9 @@ export default function ToolWorkspace({
           onPick={(tpl) => finish({ kind, tpl, dice: null })}
           onExit={goPrev}
           onStage={setFormStage}
+          gameBgg={game?.key ?? null}
+          gameName={game?.label ?? ''}
+          compact
         />
       )
     }
@@ -563,6 +572,8 @@ export default function ToolWorkspace({
           nextLabel={nextLabel}
           onPrev={goPrev}
           onDirty={markTimerDirty}
+          gameBgg={game?.key ?? null}
+          gameName={game?.label ?? ''}
           onNext={(cfg) => finish({ kind, tpl: null, dice: null, timer: cfg, saved: true })}
         />
       )
@@ -575,6 +586,8 @@ export default function ToolWorkspace({
           nextLabel={nextLabel}
           inject={diceInject}
           seed={redoSeed}
+          gameBgg={game?.key ?? null}
+          gameName={game?.label ?? ''}
           backStack={backStack}
           // 上一步只在要連續設定很多東西時才出現
           onPrev={hadPlayersPage || stepDone > 0 ? goPrev : undefined}
@@ -697,10 +710,30 @@ export default function ToolWorkspace({
               ))}
             </div>
           )}
+          {games && games.length > 0 && showHistory && (setup || historyOpen) && (
+            <div style={{ display: 'grid', gridTemplateColumns: game ? '1fr auto' : '1fr', gap: 8, alignItems: 'center', margin: '0 0 8px' }}>
+              <GameSheetPicker
+                games={games}
+                title="設定遊戲"
+                placeholder={game ? game.label : '設定遊戲（選填）：顯示這款的歷史設定'}
+                onPick={(key) => {
+                  const g = games.find((x) => x.key === key)
+                  setGame(g ? { key: g.key, label: g.label } : null)
+                }}
+              />
+              {game && (
+                <button type="button" className="gt-secondary" aria-label="清除遊戲" onClick={() => setGame(null)}>
+                  ×
+                </button>
+              )}
+            </div>
+          )}
           {historyOpen && (
             <ToolHistory
               kind={(setup ? kind : activeTool?.kind) ?? kind}
               backStack={backStack}
+              gameBgg={game?.key ?? null}
+              gameName={game?.label ?? ''}
               onApply={applyHistory}
               onClose={closeHistory}
             />

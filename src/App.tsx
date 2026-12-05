@@ -1661,6 +1661,7 @@ function Library({
       <GameTools
         view={toolsView}
         onViewChange={setToolsView}
+        games={boardGames.map((game) => ({ key: game.bggName, label: game.name, search: game.bggName }))}
         onClose={() => setToolsView(null)}
         onOpenPicker={() => {
           pickerFromTools.current = true

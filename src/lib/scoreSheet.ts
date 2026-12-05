@@ -442,6 +442,29 @@ export function splitByGame(
   return { game, rest: list.filter((t) => !keep.has(t.id) && !hide.has(t.id)) }
 }
 
+export const MAX_HISTORY_GAME = 5
+export const MAX_HISTORY_FREE = 8
+
+// 歷史設定怎麼列（小工具用）：
+// 有選遊戲＝這款的官方專屬（全部、置頂，不占名額）＋這款最常用的 5 份；
+// 沒選遊戲＝自己存的、不分遊戲，最常用的 8 份。排序沿用 sortByPopularity（使用次數 → 最近）。
+export function historyView(
+  list: SheetTemplate[],
+  bgg: string | null | undefined,
+): { official: SheetTemplate[]; top: SheetTemplate[] } {
+  if (bgg) {
+    const same = sortByPopularity(list.filter((t) => t.bggName === bgg))
+    return {
+      official: same.filter((t) => t.isOfficial),
+      top: same.filter((t) => !t.isOfficial).slice(0, MAX_HISTORY_GAME),
+    }
+  }
+  return {
+    official: [],
+    top: sortByPopularity(list.filter((t) => t.mine && !t.isOfficial)).slice(0, MAX_HISTORY_FREE),
+  }
+}
+
 function explain(message: string): string {
   if (message.includes('template limit')) return '範本已達 20 份上限，請先刪掉不用的。'
   if (message.includes('custom') && message.includes('limit')) return '自訂名稱的工具已達 5 份上限，請先刪掉不用的。'

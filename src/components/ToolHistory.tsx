@@ -7,6 +7,7 @@ import {
   checkVip,
   deleteTemplate,
   historyKindOf,
+  historyView,
   loadTemplates,
   saveTemplate,
   sortByPopularity,
@@ -55,6 +56,8 @@ export default function ToolHistory({
   onApply,
   onClose,
   backStack,
+  gameBgg,
+  gameName,
 }: {
   // 只顯示目前這種工具的歷史（資源計數器只看資源計數器，計分表只看計分表，骰子只看骰子）
   kind: WsKind
@@ -64,6 +67,9 @@ export default function ToolHistory({
   onClose: () => void
   // 標題列 ×：編輯、挑骰子都只退一層；退到清單後再按才關歷史工具
   backStack?: BackStack
+  // 小工具有選遊戲：官方專屬置頂（不占名額）＋這款最常用 5 份；沒選：自己最常用 8 份。搜尋時不受這個上限
+  gameBgg?: string | null
+  gameName?: string
 }) {
   const [ownQuery, setQuery] = useState('')
   const query = extQuery ?? ownQuery
@@ -175,6 +181,7 @@ export default function ToolHistory({
         title: editing.title,
         customName: editing.customName ?? '',
         shared: editing.isShared,
+        bggName: editing.bggName,
         groups: (editing.diceRows ?? []).map(diceRowToGroup),
       }
       return (
@@ -207,15 +214,90 @@ export default function ToolHistory({
     )
   }
 
-  // 分組：有自己存的組排前面，組內自己的排前面
+  const searching = query.trim() !== ''
+  const view = historyView(list, gameBgg)
+
+  // 搜尋時：找全部，有自己存的組排前面，組內自己的排前面
   const groups = new Map<string, SheetTemplate[]>()
-  for (const t of sortByPopularity(list.filter((x) => matches(x, query)))) {
-    const k = groupKey(t)
-    groups.set(k, [...(groups.get(k) ?? []), t])
+  if (searching) {
+    for (const t of sortByPopularity(list.filter((x) => matches(x, query)))) {
+      const k = groupKey(t)
+      groups.set(k, [...(groups.get(k) ?? []), t])
+    }
   }
   const ordered = [...groups.entries()]
     .map(([k, items]) => ({ k, items: [...items].sort((a, b) => Number(b.mine) - Number(a.mine)) }))
     .sort((a, b) => Number(b.items.some((t) => t.mine)) - Number(a.items.some((t) => t.mine)))
+
+  function renderItem(t: SheetTemplate) {
+    const isDice = t.tool === 'dice'
+    const isTimer = t.tool === 'timer'
+    const kindInfo = isDice
+      ? { icon: '🎲', label: '骰子' }
+      : isTimer
+        ? { icon: '⏱️', label: '倒數計時器' }
+        : TOOL_INFO[historyKindOf(t) === 'resource' ? 'resource' : 'score']
+    return (
+      <li key={t.id ?? t.title} className="ss-item" style={{ flexWrap: 'wrap' }}>
+        <div className="ss-item-main">
+          <b>{t.title}</b>
+          <span className="gt-hint">
+            {kindInfo.icon} {kindInfo.label}・{isDice ? `${t.diceRows?.length ?? 0} 組` : isTimer ? timerSummary(t.timerConfig) : `${t.rows.length} 列`}
+            {t.mine ? '・我的' : t.isOfficial ? '・官方' : '・VIP 分享'}
+            {t.mine && t.isShared ? '・已分享' : ''}
+            {!searching && !gameBgg && t.bggName ? `・${t.bggName}` : ''}
+            {(t.useCount ?? 0) > 0 ? `・用過 ${t.useCount} 次` : ''}
+          </span>
+        </div>
+        <div className="ss-item-btns">
+          <button type="button" className="gt-primary ss-sm" onClick={() => apply(t)}>
+            套用
+          </button>
+          {t.mine && (
+            <>
+              <button type="button" className="gt-secondary ss-sm" onClick={() => setEditing(t)}>
+                編輯
+              </button>
+              <button type="button" className="gt-secondary ss-sm" onClick={() => void remove(t)}>
+                刪除
+              </button>
+            </>
+          )}
+        </div>
+        {pick && pick.tpl.id === t.id && (
+          <div className="th-pick" style={{ flexBasis: '100%' }}>
+            <b>要用哪幾組骰子？</b>
+            {(t.diceRows ?? []).map((r, i) => (
+              <label key={i}>
+                <input
+                  type="checkbox"
+                  checked={pick.on[i] ?? false}
+                  onChange={(event) =>
+                    setPick({ ...pick, on: pick.on.map((v, k2) => (k2 === i ? event.target.checked : v)) })
+                  }
+                />
+                <span>
+                  {diceName(r)} × {r.count} 顆
+                  <span className="gt-hint" style={{ display: 'block' }}>
+                    骰面：{r.faces.map((f) => (f.qty > 1 ? `${f.label}×${f.qty}` : f.label)).join('、')}
+                  </span>
+                </span>
+              </label>
+            ))}
+            <p className="gt-hint">會加進這次的骰子後面，最多 8 組。</p>
+            <div className="th-pick-btns">
+              <button type="button" className="gt-secondary" onClick={() => setPick(null)}>
+                取消
+              </button>
+              <button type="button" className="gt-primary" disabled={!pick.on.some(Boolean)} onClick={confirmPick}>
+                加入
+              </button>
+            </div>
+          </div>
+        )}
+      </li>
+    )
+  }
 
   return (
     <div className="tw-setup th-root">
@@ -261,84 +343,41 @@ export default function ToolHistory({
       {status === 'ready' && supported && list.length === 0 && (
         <p className="gt-hint">還沒有儲存過的工具。設定工具按「下一步」時，可以選擇儲存。</p>
       )}
-      {status === 'ready' && supported && list.length > 0 && ordered.length === 0 && (
+      {status === 'ready' && supported && searching && ordered.length === 0 && (
         <p className="gt-hint">找不到符合「{query}」的工具。</p>
       )}
 
-      {ordered.map(({ k, items }) => (
-        <div key={k}>
-          <p className="ss-section">{k}</p>
-          <ul className="ss-list">
-            {items.map((t) => {
-              const isDice = t.tool === 'dice'
-              const isTimer = t.tool === 'timer'
-              const kindInfo = isDice
-                ? { icon: '🎲', label: '骰子' }
-                : isTimer
-                  ? { icon: '⏱️', label: '倒數計時器' }
-                  : TOOL_INFO[historyKindOf(t) === 'resource' ? 'resource' : 'score']
-              return (
-                <li key={t.id ?? t.title} className="ss-item" style={{ flexWrap: 'wrap' }}>
-                  <div className="ss-item-main">
-                    <b>{t.title}</b>
-                    <span className="gt-hint">
-                      {kindInfo.icon} {kindInfo.label}・{isDice ? `${t.diceRows?.length ?? 0} 組` : isTimer ? timerSummary(t.timerConfig) : `${t.rows.length} 列`}
-                      {t.mine ? '・我的' : t.isOfficial ? '・官方' : '・VIP 分享'}
-                      {t.mine && t.isShared ? '・已分享' : ''}
-                    </span>
-                  </div>
-                  <div className="ss-item-btns">
-                    <button type="button" className="gt-primary ss-sm" onClick={() => apply(t)}>
-                      套用
-                    </button>
-                    {t.mine && (
-                      <>
-                        <button type="button" className="gt-secondary ss-sm" onClick={() => setEditing(t)}>
-                          編輯
-                        </button>
-                        <button type="button" className="gt-secondary ss-sm" onClick={() => void remove(t)}>
-                          刪除
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  {pick && pick.tpl.id === t.id && (
-                    <div className="th-pick" style={{ flexBasis: '100%' }}>
-                      <b>要用哪幾組骰子？</b>
-                      {(t.diceRows ?? []).map((r, i) => (
-                        <label key={i}>
-                          <input
-                            type="checkbox"
-                            checked={pick.on[i] ?? false}
-                            onChange={(event) =>
-                              setPick({ ...pick, on: pick.on.map((v, k2) => (k2 === i ? event.target.checked : v)) })
-                            }
-                          />
-                          <span>
-                            {diceName(r)} × {r.count} 顆
-                            <span className="gt-hint" style={{ display: 'block' }}>
-                              骰面：{r.faces.map((f) => (f.qty > 1 ? `${f.label}×${f.qty}` : f.label)).join('、')}
-                            </span>
-                          </span>
-                        </label>
-                      ))}
-                      <p className="gt-hint">會加進這次的骰子後面，最多 8 組。</p>
-                      <div className="th-pick-btns">
-                        <button type="button" className="gt-secondary" onClick={() => setPick(null)}>
-                          取消
-                        </button>
-                        <button type="button" className="gt-primary" disabled={!pick.on.some(Boolean)} onClick={confirmPick}>
-                          加入
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      ))}
+      {status === 'ready' && supported && list.length > 0 && !searching && (
+        <>
+          {view.official.length > 0 && (
+            <div>
+              <p className="ss-section">{gameName ? `「${gameName}」官方專屬` : '官方專屬'}</p>
+              <ul className="ss-list">{view.official.map(renderItem)}</ul>
+            </div>
+          )}
+          {view.top.length > 0 && (
+            <div>
+              <p className="ss-section">{gameBgg ? `「${gameName}」最常用` : '我最常用的工具'}</p>
+              <ul className="ss-list">{view.top.map(renderItem)}</ul>
+            </div>
+          )}
+          {view.official.length + view.top.length === 0 && (
+            <p className="gt-hint">
+              {gameBgg
+                ? '這款遊戲還沒有歷史設定。設定好之後存起來，就會出現在這裡；也可以用搜尋找其他工具。'
+                : '你還沒有自己存過這種工具。設定好之後存起來，就會出現在這裡；也可以用搜尋找別人分享的。'}
+            </p>
+          )}
+        </>
+      )}
+
+      {searching &&
+        ordered.map(({ k, items }) => (
+          <div key={k}>
+            <p className="ss-section">{k}</p>
+            <ul className="ss-list">{items.map(renderItem)}</ul>
+          </div>
+        ))}
     </div>
   )
 }

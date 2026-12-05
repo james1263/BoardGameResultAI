@@ -45,7 +45,15 @@ export function diceRowToGroup(r: DiceRow): DiceGroup {
   return { ...newDiceGroup(), name: r.name, icon: r.icon, count: r.count, faces: r.faces.map((f) => ({ ...f })) }
 }
 
-export type DiceSeed = { id: string | null; title: string; customName: string; shared: boolean; groups: DiceGroup[] }
+export type DiceSeed = {
+  id: string | null
+  title: string
+  customName: string
+  shared: boolean
+  groups: DiceGroup[]
+  // 編輯已存的骰子時保留原本綁的遊戲
+  bggName?: string | null
+}
 
 export function DiceSetup({
   onNext,
@@ -55,6 +63,8 @@ export function DiceSetup({
   inject,
   onPrev,
   backStack,
+  gameBgg,
+  gameName,
 }: {
   // savedId：這次有儲存就是範本 id，沒儲存是 null
   onNext: (cfg: DiceConfig, savedId?: string | null) => void
@@ -67,6 +77,9 @@ export function DiceSetup({
   onPrev?: () => void
   // 標題列 ×：骰面編輯、儲存提問都只退一層，由這裡接手
   backStack?: BackStack
+  // 小工具選了遊戲：儲存直接綁這款遊戲（不用再填自訂遊戲名稱）
+  gameBgg?: string | null
+  gameName?: string
 }) {
   const saved = loadDice()
   // 每一組骰子各自設定顆數與骰面（最多 MAX_DICE_GROUPS 組）；快速選 d4～d20 或自訂骰面
@@ -144,8 +157,8 @@ export function DiceSetup({
       tpl: {
         id: seed?.id ?? null,
         title: title.trim() || '骰組',
-        customName: customName.trim().slice(0, 40) || null,
-        bggName: null,
+        customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
+        bggName: seed?.bggName ?? null,
         isOfficial: false,
         isShared: shareIt,
         mine: true,
@@ -153,8 +166,8 @@ export function DiceSetup({
         diceRows: groups.map(groupToDiceRow),
         tool: 'dice',
       },
-      gameBgg: null,
-      gameName: '',
+      gameBgg: gameBgg ?? null,
+      gameName: gameName ?? '',
       all: [],
       askBind: false,
       askShare: false,
@@ -247,7 +260,11 @@ export function DiceSetup({
       {asking ? (
         <div className="ss-savebox">
           <p className="ss-section">要儲存這組骰子嗎？</p>
-          <p className="gt-hint">儲存後，下次在小工具右上角的時鐘可以快速帶入，也能只挑其中幾組（自訂名稱最多 5 份）。</p>
+          <p className="gt-hint">
+            {gameBgg
+              ? `儲存後會成為「${gameName || gameBgg}」的歷史設定，下次可以從右上角的時鐘快速帶入，也能只挑其中幾組。`
+              : '儲存後，下次在小工具右上角的時鐘可以快速帶入，也能只挑其中幾組（自訂名稱最多 5 份）。'}
+          </p>
           <input
             className="gt-input"
             value={title}
@@ -256,14 +273,16 @@ export function DiceSetup({
             aria-label="名稱"
             onChange={(event) => setTitle(event.target.value)}
           />
-          <input
-            className="gt-input"
-            value={customName}
-            maxLength={40}
-            placeholder="遊戲名稱（選填）"
-            aria-label="遊戲名稱"
-            onChange={(event) => setCustomName(event.target.value)}
-          />
+          {!gameBgg && (
+            <input
+              className="gt-input"
+              value={customName}
+              maxLength={40}
+              placeholder="遊戲名稱（選填）"
+              aria-label="遊戲名稱"
+              onChange={(event) => setCustomName(event.target.value)}
+            />
+          )}
           <label className="ss-share">
             <input type="checkbox" checked={shareIt} onChange={(event) => setShareIt(event.target.checked)} />
             分享給其他 VIP（不顯示你的名字）

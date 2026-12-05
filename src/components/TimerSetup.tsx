@@ -27,6 +27,8 @@ export default function TimerSetup({
   onDirty,
   onPrev,
   onNext,
+  gameBgg,
+  gameName,
 }: {
   initial?: TimerConfig | null
   nextLabel: string
@@ -36,6 +38,9 @@ export default function TimerSetup({
   onPrev: () => void
   // savedId：這次有儲存就是範本 id，沒儲存是 null
   onNext: (cfg: TimerConfig, savedId?: string | null) => void
+  // 小工具選了遊戲：儲存直接綁這款遊戲（不用再填自訂遊戲名稱）
+  gameBgg?: string | null
+  gameName?: string
 }) {
   const base = initial ?? DEFAULT_TIMER
   const [mode, setMode] = useState<TimerMode>(base.mode)
@@ -123,7 +128,7 @@ export default function TimerSetup({
       tpl: {
         id: null,
         title: title.trim() || '倒數計時',
-        customName: customName.trim().slice(0, 40) || null,
+        customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
         bggName: null,
         isOfficial: false,
         isShared: shareIt,
@@ -132,8 +137,8 @@ export default function TimerSetup({
         timerConfig: pending,
         tool: 'timer',
       },
-      gameBgg: null,
-      gameName: '',
+      gameBgg: gameBgg ?? null,
+      gameName: gameName ?? '',
       all: [],
       askBind: false,
       askShare: false,
@@ -199,7 +204,11 @@ export default function TimerSetup({
       {asking && pending && (
         <div className="ss-savebox">
           <p className="ss-section">要儲存這個計時器嗎？</p>
-          <p className="gt-hint">儲存後，下次在小工具右上角的時鐘可以快速帶入（自訂名稱最多 5 份）。</p>
+          <p className="gt-hint">
+            {gameBgg
+              ? `儲存後會成為「${gameName || gameBgg}」的歷史設定，下次可以從右上角的時鐘快速帶入。`
+              : '儲存後，下次在小工具右上角的時鐘可以快速帶入（自訂名稱最多 5 份）。'}
+          </p>
           <input
             className="gt-input"
             value={title}
@@ -208,14 +217,16 @@ export default function TimerSetup({
             aria-label="名稱"
             onChange={(e) => setTitle(e.target.value)}
           />
-          <input
-            className="gt-input"
-            value={customName}
-            maxLength={40}
-            placeholder="遊戲名稱（選填）"
-            aria-label="遊戲名稱"
-            onChange={(e) => setCustomName(e.target.value)}
-          />
+          {!gameBgg && (
+            <input
+              className="gt-input"
+              value={customName}
+              maxLength={40}
+              placeholder="遊戲名稱（選填）"
+              aria-label="遊戲名稱"
+              onChange={(e) => setCustomName(e.target.value)}
+            />
+          )}
           <label className="ss-share">
             <input type="checkbox" checked={shareIt} onChange={(e) => setShareIt(e.target.checked)} />
             分享給其他 VIP（不顯示你的名字）

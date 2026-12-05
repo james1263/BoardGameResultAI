@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackClose } from '../lib/useBackClose'
 import ToolWorkspace from './ToolWorkspace'
+import type { PickGame } from './GameSheetPicker'
 import { LadderIcon } from './LadderTool'
 import { clearResourceSnapshot } from '../lib/scoreSheet'
 import { kindOfView } from '../lib/toolWorkspace'
@@ -434,11 +435,14 @@ export default function GameTools({
   onViewChange,
   onClose,
   onOpenPicker,
+  games,
 }: {
   view: ToolView | null
   onViewChange: (view: ToolView) => void
   onClose: () => void
   onOpenPicker: () => void
+  // 「設定遊戲」可選的遊戲清單（選填欄位；沒傳就不顯示該欄位）
+  games?: PickGame[]
 }) {
   const [full, setFull] = useState(false)
   // 返回鍵、點視窗外面關閉前，先問工作區：有還沒儲存的工具就問要不要儲存
@@ -524,6 +528,7 @@ export default function GameTools({
             onToggleFull={() => setFull((v) => !v)}
             guardRef={guardRef}
             innerRef={innerRef}
+            games={games}
           />
         )}
       </div>
