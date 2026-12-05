@@ -18,6 +18,7 @@ import JoinLinkIcons from './components/JoinLinkIcons'
 import WantTip from './components/WantTip'
 import SectionHelp from './components/SectionHelp'
 import SearchToggle from './components/SearchToggle'
+import ToolCoverageAdmin from './components/ToolCoverageAdmin'
 import './styles/lga-manage.css'
 import './styles/lga-list.css'
 import './styles/lga-status-list.css'
@@ -58,7 +59,7 @@ type AdjustRow = {
     delta: number
     createdAt: string
 }
-type AdminTab = 'setup' | 'status' | 'vouchers'
+type AdminTab = 'setup' | 'tools' | 'status' | 'vouchers'
 type RatingRow = {
     userId: string
     nickname: string
@@ -1590,6 +1591,15 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                 <button
                     type="button"
                     role="tab"
+                    aria-selected={tab === 'tools'}
+                    className={`loy-tab ${tab === 'tools' ? 'active' : ''}`}
+                    onClick={() => setTab('tools')}
+                >
+                    工具
+                </button>
+                <button
+                    type="button"
+                    role="tab"
                     aria-selected={tab === 'status'}
                     className={`loy-tab ${tab === 'status' ? 'active' : ''}`}
                     onClick={() => setTab('status')}
@@ -1715,6 +1725,8 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
                     </section>
                 </>
             )}
+
+            {tab === 'tools' && <ToolCoverageAdmin games={allGames} toolSlot={toolSlot} />}
 
             {tab === 'status' && (
                 <>
