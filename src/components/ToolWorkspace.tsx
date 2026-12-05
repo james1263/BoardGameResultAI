@@ -124,8 +124,12 @@ export default function ToolWorkspace({
   const [activeId, setActiveId] = useState<string | null>(() => d0?.activeId ?? null)
   const [players, setPlayers] = useState<string[]>(() => d0?.players ?? defaultNames(4))
   const [playersConfirmed, setPlayersConfirmed] = useState(() => d0?.playersConfirmed ?? false)
-  const [playersOpen, setPlayersOpen] = useState(false)
-  // 資源計數器左邊的玩家標籤：現在看第幾位（人數變少時用 ap 夾回範圍內）
+  // 右上「…」：工具與玩家設定畫面（開著時工作畫面只是藏起來，數字不會掉）
+  const [menuOpen, setMenuOpen] = useState(false)
+  // 設定畫面裡按過一次「✕」、等第二次確認移除的工具 id
+  const [delArm, setDelArm] = useState<string | null>(null)
+  const delTimer = useRef<number | null>(null)
+  // 資源計數器：上方玩家小卡點哪位就看哪位（人數變少時用 ap 夾回範圍內）
   const [activePlayer, setActivePlayer] = useState(0)
   // 設定中的工具（排隊）：第一個就是目前的設定頁；空的就是工作畫面
   const [queue, setQueue] = useState<WsKind[]>(() => d0?.queue ?? [initialKind])
@@ -183,6 +187,7 @@ export default function ToolWorkspace({
     savedDraft = null
     return () => {
       if (confirmTimer.current !== null) window.clearTimeout(confirmTimer.current)
+      if (delTimer.current !== null) window.clearTimeout(delTimer.current)
       clearResourceSnapshot()
       // 設定到一半就被關掉：暫存起來，下次打開同一種工具接著設定
       const snap = snapRef.current
@@ -194,6 +199,12 @@ export default function ToolWorkspace({
     setConfirm(what)
     if (confirmTimer.current !== null) window.clearTimeout(confirmTimer.current)
     confirmTimer.current = window.setTimeout(() => setConfirm(null), 3000)
+  }
+
+  function armDel(id: string) {
+    setDelArm(id)
+    if (delTimer.current !== null) window.clearTimeout(delTimer.current)
+    delTimer.current = window.setTimeout(() => setDelArm(null), 3000)
   }
 
   function record(text: string) {
@@ -382,6 +393,7 @@ export default function ToolWorkspace({
   async function removeTool(id: string) {
     const target = tools.find((t) => t.id === id)
     setConfirm(null)
+    setDelArm(null)
     if (target && !(await offerSave(target))) return
     const rest = tools.filter((t) => t.id !== id)
     // 移除資源計數器：計分表連動的列會變成「資源已不存在」，改手動輸入
@@ -420,6 +432,10 @@ export default function ToolWorkspace({
     if (!innerRef) return
     innerRef.current = () => {
       if (runInnerBack(backStack)) return true
+      if (menuOpen) {
+        setMenuOpen(false)
+        return true
+      }
       if (historyOpen) {
         closeHistory()
         return true
@@ -434,6 +450,11 @@ export default function ToolWorkspace({
   function handleX() {
     // 最裡面一層（骰面編輯、歷史工具的編輯）先退一層
     if (runInnerBack(backStack)) return
+    // 「…」設定畫面：× 回到工作畫面
+    if (menuOpen) {
+      setMenuOpen(false)
+      return
+    }
     // 歷史工具：× 回到上一個畫面
     if (historyOpen) {
       closeHistory()
@@ -488,6 +509,7 @@ export default function ToolWorkspace({
 
   function addKind(k: WsKind) {
     setPlusMenu(null)
+    setMenuOpen(false)
     setQueue((cur) => [...cur, k])
     if (setup) setBatchTools((n) => n + 1)
     else {
@@ -507,6 +529,7 @@ export default function ToolWorkspace({
     (!needsPlayersPage && (kind === 'dice' || kind === 'timer' || ((kind === 'resource' || kind === 'score') && (formStage === '選表單' || formStage === '新增表單'))))
   const hasPlayerTool = tools.some((t) => WS_INFO[t.kind].needsPlayers)
   const ap = Math.max(0, Math.min(activePlayer, players.length - 1))
+  const resTool = tools.find((t) => t.kind === 'resource' && t.tpl) ?? null
   // 連續設定時，最後一頁顯示「開始」
   const nextLabel = queue.length === 1 && batchTools > 1 ? '開始' : '下一步'
 
@@ -690,6 +713,22 @@ export default function ToolWorkspace({
               </svg>
             </button>
           )}
+          {!setup && tools.length > 0 && !historyOpen && (
+            <button
+              type="button"
+              className={`gt-plus${menuOpen ? ' on' : ''}`}
+              aria-label={menuOpen ? '回到工具' : '工具與玩家設定'}
+              aria-expanded={menuOpen}
+              title={menuOpen ? '回到工具' : '工具與玩家設定'}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="19" cy="12" r="1.8" />
+              </svg>
+            </button>
+          )}
           <button
             type="button"
             className="gt-close ui-desktop-close"
@@ -754,80 +793,94 @@ export default function ToolWorkspace({
 
           {tools.length > 0 && (
             <div className="tw-work" style={setup || historyOpen ? { display: 'none' } : undefined}>
-              <div className="tw-side" role="tablist" aria-orientation="vertical">
-                {tools.map((t) =>
-                  t.kind === 'resource' && t.tpl ? (
-                    // 資源計數器：左邊標籤直接列出每位玩家，點哪位就看哪位的資源
-                    players.map((name, p) => {
-                      const on = t.id === activeId && p === ap
+              {/* 右上「…」的設定畫面：目前的工具（✕ 移除）與玩家名單 */}
+              {menuOpen && (
+                <div className="tw-menu">
+                  <p className="tw-menu-tip">目前的工具（按 ✕ 移除，再按一次確認）</p>
+                  <ul className="tw-menu-tools">
+                    {tools.map((t) => {
+                      // 只有骰子一個工具時不放「✕」：按上面的 × 就回骰子設定頁
+                      const locked = t.kind === 'dice' && tools.length === 1
+                      const armed = delArm === t.id
                       return (
-                        <button
-                          key={`${t.id}-p${p}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={on}
-                          aria-label={name.trim() || `玩家${p + 1}`}
-                          data-kind="resource"
-                          className={`tw-tab tw-tab-player${on ? ' on' : ''}`}
-                          onClick={() => {
-                            setActiveId(t.id)
-                            setActivePlayer(p)
-                            setConfirm(null)
-                          }}
-                        >
-                          <span className="tw-tab-name">{name.trim() || `玩家${p + 1}`}</span>
-                        </button>
+                        <li key={t.id} data-kind={t.kind}>
+                          <span className="tw-menu-name">
+                            <KindIcon kind={t.kind} /> {WS_INFO[t.kind].name}
+                          </span>
+                          {!locked && (
+                            <button
+                              type="button"
+                              className={`tw-menu-x${armed ? ' danger' : ''}`}
+                              aria-label={`移除${WS_INFO[t.kind].name}`}
+                              onClick={() => (armed ? void removeTool(t.id) : armDel(t.id))}
+                            >
+                              {armed ? '再按一次移除' : '✕'}
+                            </button>
+                          )}
+                        </li>
                       )
-                    })
-                  ) : (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={t.id === activeId}
-                    aria-label={WS_INFO[t.kind].name}
-                    data-kind={t.kind}
-                    className={`tw-tab${t.id === activeId ? ' on' : ''}`}
-                    onClick={() => {
-                      setActiveId(t.id)
-                      setConfirm(null)
-                    }}
-                  >
-                    <span className="tw-tab-ico">
-                      <KindIcon kind={t.kind} />
-                    </span>
-                    <span className="tw-tab-name">{WS_INFO[t.kind].short}</span>
-                  </button>
-                ))}
-                {hasPlayerTool && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={playersOpen}
-                    aria-label="玩家名單"
-                    className={`tw-tab tw-tab-players${playersOpen ? ' on' : ''}`}
-                    onClick={() => setPlayersOpen((v) => !v)}
-                  >
-                    <span className="tw-tab-ico" aria-hidden="true">
-                      👥
-                    </span>
-                    <span className="tw-tab-name">玩家</span>
-                  </button>
-                )}
-              </div>
+                    })}
+                  </ul>
+                  {hasPlayerTool && (
+                    <>
+                      <p className="tw-menu-tip">玩家（人數與名字只用在這次）</p>
+                      <HelpScope api={helpApi}>
+                        <PlayersSetup names={players} onChange={setPlayers} />
+                      </HelpScope>
+                    </>
+                  )}
+                </div>
+              )}
 
-              <div className="tw-main">
-                {playersOpen && hasPlayerTool && (
-                  <div className="tw-players-panel">
-                    <HelpScope api={helpApi}>
-                      <PlayersSetup names={players} onChange={setPlayers} />
-                    </HelpScope>
+              <div className="tw-main" style={menuOpen ? { display: 'none' } : undefined}>
+                {hasPlayerTool && (
+                  <div className="tw-strip">
+                    {players.map((name, p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        className={`tw-pcard${resTool !== null && activeTool?.id === resTool.id && p === ap ? ' on' : ''}`}
+                        onClick={() => {
+                          // 有資源計數器就跳到那位玩家的資源；其他工具只是看名單
+                          if (!resTool) return
+                          setActiveId(resTool.id)
+                          setActivePlayer(p)
+                          setConfirm(null)
+                        }}
+                      >
+                        <b>{name.trim() || `玩家${p + 1}`}</b>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* 只有一個工具時不需要分頁 */}
+                {tools.length > 1 && (
+                  <div className="tw-tabs" role="tablist">
+                    {tools.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={t.id === activeId}
+                        aria-label={WS_INFO[t.kind].name}
+                        data-kind={t.kind}
+                        className={`tw-tab${t.id === activeId ? ' on' : ''}`}
+                        onClick={() => {
+                          setActiveId(t.id)
+                          setConfirm(null)
+                        }}
+                      >
+                        <KindIcon kind={t.kind} />
+                        <span className="tw-tab-name">{WS_INFO[t.kind].short}</span>
+                      </button>
+                    ))}
                   </div>
                 )}
 
                 <div className="tw-panels">
                   {tools.map((t) => {
-                    const show = !setup && t.id === activeId
+                    const show = !setup && !menuOpen && t.id === activeId
                     const body = (
                       <>
                         {(t.kind === 'resource' || t.kind === 'score') && t.tpl && (
@@ -858,26 +911,16 @@ export default function ToolWorkspace({
                       </>
                     )
                     return (
-                      <div key={t.id} className="tw-panel" style={show ? undefined : { display: 'none' }}>
+                      <div key={t.id} className="tw-panel" style={t.id === activeId ? undefined : { display: 'none' }}>
                         {show ? <HelpScope api={helpApi}>{body}</HelpScope> : <HelpBlock>{body}</HelpBlock>}
                       </div>
                     )
                   })}
                 </div>
 
-                {/* 只有骰子一個工具時不放「移除」：按上面的 × 就回骰子設定頁 */}
-                {activeTool && !(activeTool.kind === 'dice' && tools.length === 1) && (
+                {confirm === 'exit' && (
                   <div className="tw-foot">
-                    <button
-                      type="button"
-                      className={`ss-link tw-remove${confirm === 'del' ? ' danger' : ''}`}
-                      onClick={() => (confirm === 'del' ? void removeTool(activeTool.id) : armConfirm('del'))}
-                    >
-                      {confirm === 'del'
-                        ? `再按一次移除「${WS_INFO[activeTool.kind].name}」`
-                        : `移除「${WS_INFO[activeTool.kind].name}」`}
-                    </button>
-                    {confirm === 'exit' && <span className="gt-hint">再按一次 × 離開，會清掉這些工具的數字</span>}
+                    <span className="gt-hint">再按一次 × 離開，會清掉這些工具的數字</span>
                   </div>
                 )}
               </div>

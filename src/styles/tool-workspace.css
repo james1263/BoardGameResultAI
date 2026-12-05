@@ -39,36 +39,6 @@
 .gt-root.gt-root .tw-note p {
   margin: 0 0 6px;
 }
-.gt-root.gt-root .tw-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 8px 12px 0;
-  overflow-x: auto;
-  border-bottom: 1px solid #b9c0a6;
-}
-.gt-root.gt-root .tw-tab {
-  flex: none;
-  padding: 6px 12px;
-  border: 1px solid #b9c0a6;
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
-  background: #f4f1e6;
-  color: #26331f;
-  font-size: 14px;
-  cursor: pointer;
-}
-.gt-root.gt-root .tw-tab.on {
-  background: #2f5d3a;
-  border-color: #2f5d3a;
-  color: #fff;
-}
-.gt-root.gt-root .tw-players-panel {
-  padding: 10px 12px;
-  border-bottom: 1px solid #b9c0a6;
-  background: #f4f1e6;
-  max-height: 45%;
-  overflow-y: auto;
-}
 .gt-root.gt-root .tw-panels {
   display: flex;
   flex: 1;
@@ -94,42 +64,22 @@
   padding: 6px 12px;
   border-top: 1px solid #b9c0a6;
 }
-.gt-root.gt-root .tw-remove {
-  color: #7a6a3a;
-}
-.gt-root.gt-root .tw-remove.danger {
-  color: #a8321f;
-  font-weight: 600;
-}
 .gt-root.gt-root .ss-live {
   color: #2f5d3a;
   text-decoration: underline dotted;
 }
-
 :root[data-theme="dark"] .gt-root.gt-root .tw-root { color: #e8efe0; }
 :root[data-theme="dark"] .gt-root.gt-root .tw-setup-tip { color: #b7c4ae; }
-:root[data-theme="dark"] .gt-root.gt-root .tw-note,
-:root[data-theme="dark"] .gt-root.gt-root .tw-players-panel,
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab {
+:root[data-theme="dark"] .gt-root.gt-root .tw-note {
   background: #2a372d;
   border-color: #4a5c4e;
   color: #e8efe0;
 }
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab.on {
-  background: #4f8a5d;
-  border-color: #4f8a5d;
-  color: #fff;
-}
-:root[data-theme="dark"] .gt-root.gt-root .tw-tabs,
-:root[data-theme="dark"] .gt-root.gt-root .tw-players-panel,
 :root[data-theme="dark"] .gt-root.gt-root .tw-foot {
   border-color: #3f5143;
 }
-:root[data-theme="dark"] .gt-root.gt-root .tw-remove { color: #d6c27a; }
-:root[data-theme="dark"] .gt-root.gt-root .tw-remove.danger { color: #ff9a86; }
 :root[data-theme="dark"] .gt-root.gt-root .ss-live { color: #a9d6b2; }
-
-/* ───── 第二版：視窗固定大小、說明收進「！」、標籤放左邊 ───── */
+/* ───── 第二版：視窗固定大小、說明收進「！」 ───── */
 .gt-root.gt-root .gt-sheet.tw-sheet {
   height: min(86vh, 700px);
   height: min(86svh, 700px);
@@ -194,21 +144,6 @@
 .gt-root.gt-root .tw-root .tw-note p {
   text-align: left;
 }
-/* 工作畫面：左邊是標籤、右邊是表單 */
-.gt-root.gt-root .tw-work {
-  flex-direction: row;
-}
-.gt-root.gt-root .tw-side {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 4px;
-  width: 54px;
-  padding: 10px 0 10px 6px;
-  overflow-y: auto;
-  background: #e3ecd0;
-  border-right: 1px solid #b9c0a6;
-}
 .gt-root.gt-root .tw-main {
   display: flex;
   flex: 1;
@@ -216,64 +151,17 @@
   min-width: 0;
   min-height: 0;
 }
-.gt-root.gt-root .tw-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 7px 2px;
-  border: 1px solid #b9c0a6;
-  border-right: 0;
-  border-radius: 10px 0 0 10px;
-  background: #f4f1e6;
-  color: #26331f;
-  font-size: 11px;
-  line-height: 1.2;
-  cursor: pointer;
-}
-.gt-root.gt-root .tw-tab-ico {
-  font-size: 18px;
-  line-height: 1.1;
-}
-.gt-root.gt-root .tw-tab.on {
-  margin-right: -1px;
-  background: #ffffff;
-  border-color: #2f5d3a;
-  color: #2f5d3a;
-  font-weight: 700;
-  box-shadow: -2px 0 0 #2f5d3a inset;
-}
-.gt-root.gt-root .tw-tab-players {
-  margin-top: 8px;
-}
 .gt-root.gt-root .tw-setup-tip {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
 }
-
 :root[data-theme="dark"] .gt-root.gt-root .tw-help-panel {
   background: #3a3a24;
   border-color: #4a5c4e;
   color: #efe9c0;
 }
-:root[data-theme="dark"] .gt-root.gt-root .tw-side {
-  background: #202c24;
-  border-color: #3f5143;
-}
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab {
-  background: #2a372d;
-  border-color: #4a5c4e;
-  color: #e8efe0;
-}
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab.on {
-  background: #34463a;
-  border-color: #6fa57c;
-  color: #cfeccf;
-  box-shadow: -2px 0 0 #6fa57c inset;
-}
-
 /* 長按小工具按鈕、九格時：整頁暫時不能選取文字，不跳系統放大鏡（見 GameTools.tsx 的 lockSelect） */
 html.gt-pressing,
 html.gt-pressing * {
@@ -281,43 +169,6 @@ html.gt-pressing * {
   user-select: none !important;
   -webkit-touch-callout: none !important;
 }
-
-/* ───── 第三版：每種工具一種顏色的標籤 ───── */
-.gt-root.gt-root .tw-side .tw-tab[data-kind] {
-  border-left: 5px solid var(--tw-c, #8fa57a);
-  background: var(--tw-bg, #f4f1e6);
-}
-.gt-root.gt-root .tw-side .tw-tab[data-kind].on {
-  background: #ffffff;
-  border-color: var(--tw-c, #2f5d3a);
-  border-left-width: 5px;
-  color: var(--tw-c, #2f5d3a);
-  box-shadow: none;
-}
-.gt-root.gt-root .tw-tab[data-kind="counter"],
-.gt-root.gt-root .tw-tab[data-kind="resource"] { --tw-c: #d9822b; --tw-bg: #fbeedb; }
-.gt-root.gt-root .tw-tab[data-kind="sheet"],
-.gt-root.gt-root .tw-tab[data-kind="score"] { --tw-c: #2f6fd0; --tw-bg: #e0ebfb; }
-.gt-root.gt-root .tw-tab[data-kind="dice"] { --tw-c: #8a4fc4; --tw-bg: #efe4fa; }
-.gt-root.gt-root .tw-tab[data-kind="ladder"] { --tw-c: #1f9a8a; --tw-bg: #dcf3ef; }
-.gt-root.gt-root .tw-tab[data-kind="timer"] { --tw-c: #e8613c; --tw-bg: #fde6de; }
-
-:root[data-theme="dark"] .gt-root.gt-root .tw-side .tw-tab[data-kind] {
-  background: #2a372d;
-  color: #e8efe0;
-}
-:root[data-theme="dark"] .gt-root.gt-root .tw-side .tw-tab[data-kind].on {
-  background: #34463a;
-  color: #ffffff;
-}
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="counter"],
-.gt-root.gt-root .tw-tab[data-kind="resource"] { --tw-c: #f0a050; }
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="sheet"],
-.gt-root.gt-root .tw-tab[data-kind="score"] { --tw-c: #6fa3ff; }
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="dice"] { --tw-c: #c79bff; }
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="ladder"] { --tw-c: #5fd0c0; }
-:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="timer"] { --tw-c: #ff8f6b; }
-
 /* ───── 第四版：設定時標題兩層、工具顏色、底部「上一步／下一步」 ───── */
 .gt-root.gt-root .tw-title2 {
   display: flex;
@@ -374,7 +225,6 @@ html.gt-pressing * {
   min-width: 120px;
 }
 :root[data-theme="dark"] .gt-root.gt-root .tw-navbar { background: #222c25; }
-
 /* ───── 第五版：歷史工具（搜尋、編輯、骰子挑選） ───── */
 .gt-root.gt-root .th-pick {
   display: flex;
@@ -404,20 +254,6 @@ html.gt-pressing * {
   background: #2a372d;
   border-color: #4a5c4e;
 }
-
-/* ───── 第六版：資源計數器的玩家標籤（沒有圖示，只放名字） ───── */
-.gt-root.gt-root .tw-tab.tw-tab-player {
-  padding: 10px 2px;
-}
-.gt-root.gt-root .tw-tab-player .tw-tab-name {
-  max-width: 100%;
-  overflow: hidden;
-  padding: 0 3px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-}
-
 /* ───── 第七版：歷史工具標題與搜尋列放在內容裡，不再蓋住標題列 ───── */
 .gt-root.gt-root .th-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .gt-root.gt-root .th-search {
@@ -445,3 +281,156 @@ html.gt-pressing * {
   background: #1b251e;
   color: #e8efe0;
 }
+
+
+/* ───── 第八版：工作畫面外觀仿聚會房間（上方玩家小卡、橫向工具分頁、右上「…」設定畫面） ───── */
+.gt-root.gt-root .tw-strip {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 10px 12px 0;
+  overflow-x: auto;
+}
+.gt-root.gt-root .tw-pcard {
+  flex: none;
+  min-width: 72px;
+  padding: 8px 12px;
+  border: 1px solid #b9c0a6;
+  border-radius: 10px;
+  background: #f4f1e6;
+  color: #26331f;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.gt-root.gt-root .tw-pcard.on {
+  border-color: #2f5d3a;
+  box-shadow: 0 0 0 1px #2f5d3a inset;
+}
+.gt-root.gt-root .tw-tabs {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  overflow-x: auto;
+}
+.gt-root.gt-root .tw-tab {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--tw-c, #8fa57a);
+  border-radius: 10px;
+  background: var(--tw-bg, #f4f1e6);
+  color: #26331f;
+  font-size: 14px;
+  cursor: pointer;
+}
+.gt-root.gt-root .tw-tab.on {
+  background: var(--tw-c, #2f5d3a);
+  color: #ffffff;
+  font-weight: 700;
+}
+.gt-root.gt-root .tw-tab[data-kind="resource"],
+.gt-root.gt-root .tw-menu-tools li[data-kind="resource"] { --tw-c: #d9822b; --tw-bg: #fbeedb; }
+.gt-root.gt-root .tw-tab[data-kind="score"],
+.gt-root.gt-root .tw-menu-tools li[data-kind="score"] { --tw-c: #2f6fd0; --tw-bg: #e0ebfb; }
+.gt-root.gt-root .tw-tab[data-kind="dice"],
+.gt-root.gt-root .tw-menu-tools li[data-kind="dice"] { --tw-c: #8a4fc4; --tw-bg: #efe4fa; }
+.gt-root.gt-root .tw-tab[data-kind="ladder"],
+.gt-root.gt-root .tw-menu-tools li[data-kind="ladder"] { --tw-c: #1f9a8a; --tw-bg: #dcf3ef; }
+.gt-root.gt-root .tw-tab[data-kind="timer"],
+.gt-root.gt-root .tw-menu-tools li[data-kind="timer"] { --tw-c: #e8613c; --tw-bg: #fde6de; }
+
+.gt-root.gt-root .tw-menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+.gt-root.gt-root .tw-menu-tip {
+  margin: 0;
+  font-size: 12px;
+  color: #5b6650;
+  text-align: left;
+}
+.gt-root.gt-root .tw-menu-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gt-root.gt-root .tw-menu-tools li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid #b9c0a6;
+  border-left: 5px solid var(--tw-c, #8fa57a);
+  border-radius: 10px;
+  background: #f4f1e6;
+  text-align: left;
+}
+.gt-root.gt-root .tw-menu-name {
+  font-weight: 700;
+}
+.gt-root.gt-root .tw-menu-x {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #b9c0a6;
+  border-radius: 8px;
+  background: transparent;
+  color: #7a6a3a;
+  font-size: 14px;
+  cursor: pointer;
+}
+.gt-root.gt-root .tw-menu-x.danger {
+  border-color: #a8321f;
+  color: #a8321f;
+  font-weight: 600;
+}
+.gt-root.gt-root .gt-plus.on {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+:root[data-theme="dark"] .gt-root.gt-root .tw-pcard,
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-tools li {
+  border-color: #4a5c4e;
+  background: #2a372d;
+  color: #e8efe0;
+}
+:root[data-theme="dark"] .gt-root.gt-root .tw-pcard.on {
+  border-color: #6fa57c;
+  box-shadow: 0 0 0 1px #6fa57c inset;
+}
+:root[data-theme="dark"] .gt-root.gt-root .tw-tab {
+  background: #2a372d;
+  color: #e8efe0;
+}
+:root[data-theme="dark"] .gt-root.gt-root .tw-tab.on {
+  background: var(--tw-c, #4f8a5d);
+  color: #14201a;
+}
+:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="resource"],
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-tools li[data-kind="resource"] { --tw-c: #f0a050; }
+:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="score"],
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-tools li[data-kind="score"] { --tw-c: #6fa3ff; }
+:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="dice"],
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-tools li[data-kind="dice"] { --tw-c: #c79bff; }
+:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="ladder"],
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-tools li[data-kind="ladder"] { --tw-c: #5fd0c0; }
+:root[data-theme="dark"] .gt-root.gt-root .tw-tab[data-kind="timer"],
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-tools li[data-kind="timer"] { --tw-c: #ff8f6b; }
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-tip { color: #b7c4ae; }
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-x { border-color: #4a5c4e; color: #d6c27a; }
+:root[data-theme="dark"] .gt-root.gt-root .tw-menu-x.danger { border-color: #ff9a86; color: #ff9a86; }
