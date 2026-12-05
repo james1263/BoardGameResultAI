@@ -6,7 +6,6 @@ import {
   MAX_ROWS,
   loadTemplates,
   newRowId,
-  saveWithGame,
   splitByGame,
   useTemplateOnce,
   type SheetRow,
@@ -104,7 +103,6 @@ export default function RowsTable({
   onChange,
   resNames,
   gameBgg,
-  gameName,
   live,
   addSignal,
   onAddHandled,
@@ -130,8 +128,6 @@ export default function RowsTable({
   const [showTpl, setShowTpl] = useState(false)
   const [tpls, setTpls] = useState<SheetTemplate[] | null>(null)
   const [tplMsg, setTplMsg] = useState('')
-  const [saveMsg, setSaveMsg] = useState('')
-  const [saving, setSaving] = useState(false)
 
   const isNew = pending !== null && !rows.some((r) => r.id === pending.id)
   const list = isNew && pending ? [...rows, pending] : rows
@@ -270,43 +266,6 @@ export default function RowsTable({
     }
     setTpls(res)
     if (res.length === 0) setTplMsg('還沒有歷史設定。')
-  }
-
-  async function saveAsGameTool() {
-    if (!gameBgg) return
-    if (rows.length === 0 || rows.some((r) => !r.name.trim())) {
-      setSaveMsg('每一列都要填名稱才能儲存。')
-      return
-    }
-    setSaving(true)
-    setSaveMsg('')
-    const all = (await loadTemplates()) ?? []
-    const res = await saveWithGame({
-      tpl: {
-        id: null,
-        title: `${gameName || gameBgg}${isRes ? ' 資源' : ' 計分'}`.slice(0, 40),
-        bggName: gameBgg,
-        isOfficial: false,
-        isShared: false,
-        mine: true,
-        rows: rows.map((r): SheetRow => ({ ...r, kind: isRes ? 'count' : 'score' })),
-        tool: isRes ? 'resource' : 'score',
-      },
-      gameBgg,
-      gameName: gameName ?? '',
-      all,
-      askBind: false,
-      askShare: true,
-    })
-    setSaving(false)
-    if (!res.tpl) {
-      setSaveMsg(res.message)
-      return
-    }
-    setSaveMsg('已存成這款遊戲的專屬工具。')
-    setTpls(null)
-    setTplMsg('')
-    setShowTpl(false)
   }
 
   const shownTpls: SheetTemplate[] | null = tpls
@@ -463,15 +422,6 @@ export default function RowsTable({
           )}
         </div>
       )}
-
-      {gameBgg && rows.length > 0 && (
-        <div className="gtb-btnrow">
-          <button type="button" className="gtb-btn" disabled={saving} onClick={() => void saveAsGameTool()}>
-            {saving ? '儲存中…' : '存成這款遊戲的專屬工具'}
-          </button>
-        </div>
-      )}
-      {saveMsg && <p className="rt-empty">{saveMsg}</p>}
 
       {showTpl && showExtras && (
         <div className="gtb-presets">

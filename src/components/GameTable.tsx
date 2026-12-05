@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import RoomTimer from './RoomTimer'
 import TableHoldings from './TableHoldings'
 import DiceEditor from './DiceEditor'
@@ -13,6 +14,7 @@ import {
   fmt,
   loadTemplates,
   rowPoints,
+  saveWithGame,
   splitByGame,
   useTemplateOnce,
   type SheetRow,
@@ -48,6 +50,7 @@ import {
   MAX_DICE,
   MAX_FACES,
   type DiceBox,
+  type DiceFace,
   type DiceGroup,
   type Draft,
   type GameTableData,
@@ -101,6 +104,77 @@ function NoteBang({ text }: { text: ReactNode }) {
   )
 }
 
+// 歷史設定的標題自動帶內容摘要（例：月球殖民・資源 4 種），清單上同款好幾份才分得出差別
+function summaryTitle(base: string, tool: HistTool, res: number, score: number, dice: number): string {
+  const tail = tool === 'resource' ? `・資源 ${res} 種` : tool === 'score' ? `・計分 ${score} 項` : `・骰子 ${dice} 組`
+  return base.slice(0, Math.max(1, 40 - tail.length)) + tail
+}
+
+// 這款遊戲任何一份歷史設定（自己的、別人分享的、官方）和這桌內容一樣就不用再存
+function sameAsSaved(
+  list: SheetTemplate[],
+  bgg: string,
+  tool: HistTool,
+  resRows: SheetRow[],
+  scoreRows: SheetRow[],
+  dice: DiceGroup[],
+): boolean {
+  const now = tool === 'dice' ? diceSig(dice) : rowsSig(tool === 'resource' ? resRows : scoreRows)
+  return list
+    .filter((x) => x.bggName === bgg)
+    .some(
+      (x) =>
+        (tool === 'dice'
+          ? diceSig((x.diceRows ?? []).map((r) => ({ name: r.name, count: r.count, faces: r.faces })))
+          : rowsSig(x.rows)) === now,
+    )
+}
+
+// 歷史設定：把這款遊戲的某個工具存成歷史範本（同人同款同工具再存＝取代舊的，資料庫處理）
+async function saveGameTool(o: {
+  bgg: string
+  title: string
+  tool: HistTool
+  resRows: SheetRow[]
+  scoreRows: SheetRow[]
+  dice: DiceGroup[]
+  share: boolean
+}): Promise<string> {
+  const all = (await loadTemplates(o.tool)) ?? []
+  const tpl: SheetTemplate = {
+    id: null,
+    title: summaryTitle(o.title.trim() || o.bgg, o.tool, o.resRows.length, o.scoreRows.length, o.dice.length),
+    bggName: null,
+    isOfficial: false,
+    isShared: o.share,
+    mine: true,
+    rows: o.tool === 'resource' ? o.resRows : o.tool === 'score' ? o.scoreRows : [],
+    tool: o.tool,
+    ...(o.tool === 'dice'
+      ? {
+          diceRows: o.dice.map((g) => ({
+            name: g.name.slice(0, 12),
+            icon: g.icon || '🎲',
+            count: g.count,
+            faces: g.faces,
+          })),
+        }
+      : {}),
+  }
+  const res = await saveWithGame({ tpl, gameBgg: o.bgg, gameName: o.title, all, askBind: false, askShare: false })
+  return res.tpl ? '' : res.message || '儲存失敗，請稍後再試。'
+}
+
+// 比對用的簽名：忽略資料列 id 與骰子結果，只看內容
+function rowsSig(rows: SheetRow[]): string {
+  return JSON.stringify(
+    rows.map((r) => [r.name.trim(), r.icon, r.sign, r.mult, r.init, r.from?.trim() ?? '', r.per ?? 0]),
+  )
+}
+function diceSig(groups: Array<{ name: string; count: number; faces: DiceFace[] }>): string {
+  return JSON.stringify(groups.map((g) => [g.name.trim(), g.count, g.faces.map((f) => [f.label, f.qty])]))
+}
+
 function useArm() {
   const [armed, setArmed] = useState<string | null>(null)
   const timer = useRef<number | null>(null)
@@ -138,6 +212,9 @@ function followRename(before: SheetRow[], after: SheetRow[], score: SheetRow[]):
 // 設定只存在這支手機（草稿），按「開始這桌」才一次寫進資料庫，別人才看得到。
 
 type Step = 'tools' | 'resource' | 'score' | 'dice' | 'confirm'
+
+// 能存進歷史設定的工具（計時器、回合計數器沒有設定內容）
+type HistTool = 'resource' | 'score' | 'dice'
 
 const STEP_LABEL: Record<Step, string> = {
   tools: '玩家與工具',
@@ -196,6 +273,10 @@ function Setup({
   const [showDiceHist, setShowDiceHist] = useState(false)
   const [diceTpls, setDiceTpls] = useState<SheetTemplate[] | null>(null)
   const [diceMsg, setDiceMsg] = useState('')
+  // 確認頁按「稍後開桌」「立刻開桌」前，問要不要把這次的工具設定存進這款遊戲的歷史設定
+  const [savePop, setSavePop] = useState<{ pick: HistTool[]; options: HistTool[]; go: () => void } | null>(null)
+  const [saveBusy, setSaveBusy] = useState(false)
+  const [saveMsg, setSaveMsg] = useState('')
   const step = steps[Math.min(index, steps.length - 1)]
   const takenNames = new Set(draft.players.map((p) => p.name.trim()))
   const takenIds = new Set(draft.players.map((p) => p.userId).filter((x): x is string => !!x))
@@ -302,6 +383,51 @@ function Setup({
     return ''
   }
 
+  // 有對應遊戲、而且勾了工具又有內容（資源列、計分列、骰子）才問；預設勾「這局有加入」的工具
+  function savableTools(): HistTool[] {
+    if (!draft.bggName) return []
+    const out: HistTool[] = []
+    if (draft.tools.includes('resource') && draft.resRows.length > 0) out.push('resource')
+    if (draft.tools.includes('score') && draft.scoreRows.length > 0) out.push('score')
+    if (draft.tools.includes('dice') && (draft.dice?.length ?? 0) > 0) out.push('dice')
+    return out
+  }
+
+  // 這款已經有一模一樣的歷史設定（自己的或別人分享的）就不問；讀不到歷史設定時照問
+  async function askSave(go: () => void) {
+    const bgg = draft.bggName
+    const options: HistTool[] = []
+    for (const tool of savableTools()) {
+      const list = bgg ? await loadTemplates(tool) : null
+      if (bgg && list !== null && sameAsSaved(list, bgg, tool, draft.resRows, draft.scoreRows, draft.dice ?? [])) continue
+      options.push(tool)
+    }
+    if (options.length === 0) {
+      go()
+      return
+    }
+    setSaveMsg('')
+    setSavePop({ pick: options, options, go })
+  }
+
+  async function saveHistory(pick: HistTool[]): Promise<string> {
+    const bgg = draft.bggName
+    if (!bgg) return ''
+    for (const tool of pick) {
+      const err = await saveGameTool({
+        bgg,
+        title: draft.title,
+        tool,
+        resRows: draft.resRows,
+        scoreRows: draft.scoreRows,
+        dice: draft.dice ?? [],
+        share: true,
+      })
+      if (err) return err
+    }
+    return ''
+  }
+
   function next() {
     const p = problem()
     setMsg(p)
@@ -310,7 +436,7 @@ function Setup({
       setIndex(index + 1)
       return
     }
-    onStart()
+    void askSave(onStart)
   }
 
   const last = index >= steps.length - 1
@@ -585,12 +711,82 @@ function Setup({
 
       {msg && <p className="gtb-error">{msg}</p>}
       {message && <p className="gtb-error">{message}</p>}
+      {savePop &&
+        createPortal(
+          <div className="rtc-backdrop" onClick={() => !saveBusy && setSavePop(null)}>
+            <div className="rtc-box" role="alertdialog" aria-label="存進歷史設定" onClick={(e) => e.stopPropagation()}>
+              <p className="rtc-title">存進「{draft.title}」的歷史設定？</p>
+              <div className="rtc-text">
+                <div className="rtc-checks">
+                  <p>勾選的工具會存進這款遊戲的歷史設定，並分享給其他 VIP（只分享表單，不含任何人填的數字）；你自己存過的同款同工具，再存會取代舊的。</p>
+                  {savePop.options.map((tool) => (
+                    <label key={tool}>
+                      <input
+                        type="checkbox"
+                        checked={savePop.pick.includes(tool)}
+                        disabled={saveBusy}
+                        onChange={() =>
+                          setSavePop({
+                            ...savePop,
+                            pick: savePop.pick.includes(tool)
+                              ? savePop.pick.filter((x) => x !== tool)
+                              : savePop.options.filter((x) => savePop.pick.includes(x) || x === tool),
+                          })
+                        }
+                      />
+                      {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                    </label>
+                  ))}
+                  {saveMsg && <p style={{ color: '#c0392b' }}>{saveMsg}</p>}
+                </div>
+              </div>
+              <div className="rtc-btns">
+                <button type="button" className="rtc-btn" disabled={saveBusy} onClick={() => setSavePop(null)}>
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="rtc-btn"
+                  disabled={saveBusy}
+                  onClick={() => {
+                    const go = savePop.go
+                    setSavePop(null)
+                    go()
+                  }}
+                >
+                  不存
+                </button>
+                <button
+                  type="button"
+                  className="rtc-btn rtc-ok"
+                  disabled={saveBusy || savePop.pick.length === 0}
+                  onClick={() => {
+                    const { pick, go } = savePop
+                    setSaveBusy(true)
+                    void saveHistory(pick).then((err) => {
+                      setSaveBusy(false)
+                      if (err) {
+                        setSaveMsg(err)
+                        return
+                      }
+                      setSavePop(null)
+                      go()
+                    })
+                  }}
+                >
+                  {saveBusy ? '儲存中…' : '存起來'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
       <div className="gtb-btnrow">
         <button type="button" className="gtb-btn" disabled={busy} onClick={index === 0 ? onBack : () => setIndex(index - 1)}>
           上一步
         </button>
         {last && (
-          <button type="button" className="gtb-btn" disabled={busy} onClick={onLater}>
+          <button type="button" className="gtb-btn" disabled={busy} onClick={() => void askSave(onLater)}>
             稍後開桌
           </button>
         )}
@@ -1275,6 +1471,46 @@ export default function GameTable({
   const [reopenPick, setReopenPick] = useState<TableTool[] | null>(null)
   // 結束這桌前的確認視窗
   const [askClose, setAskClose] = useState(false)
+  // 結束這桌後：這桌最後的工具內容和這款的歷史設定不一樣（或還沒有歷史設定）時，問要不要存
+  const [closeSave, setCloseSave] = useState<{
+    bgg: string
+    title: string
+    items: Array<{ tool: HistTool; status: 'new' | 'changed' }>
+    pick: HistTool[]
+    resRows: SheetRow[]
+    scoreRows: SheetRow[]
+    dice: DiceGroup[]
+    msg: string
+  } | null>(null)
+
+  // 結束這桌後比對：只看這桌有開、有內容的資源／計分／骰子；和「我自己存的這款歷史設定」一樣就不問
+  async function checkCloseSave(t: GameTableData, dice: DiceGroup[]) {
+    const bgg = t.bggName
+    if (!bgg) return
+    const tools: HistTool[] = []
+    if (toolActive(t, 'resource') && t.resRows.length > 0) tools.push('resource')
+    if (toolActive(t, 'score') && t.scoreRows.length > 0) tools.push('score')
+    if (toolActive(t, 'dice') && dice.length > 0) tools.push('dice')
+    const items: Array<{ tool: HistTool; status: 'new' | 'changed' }> = []
+    for (const tool of tools) {
+      const list = await loadTemplates(tool)
+      if (list === null) continue
+      // 這款遊戲所有看得到的歷史設定（自己的、別人分享的、官方）：只要有一份和這桌一樣就不問
+      if (sameAsSaved(list, bgg, tool, t.resRows, t.scoreRows, dice)) continue
+      items.push({ tool, status: list.some((x) => x.bggName === bgg && x.mine && !x.isOfficial) ? 'changed' : 'new' })
+    }
+    if (items.length === 0) return
+    setCloseSave({
+      bgg,
+      title: t.title,
+      items,
+      pick: items.map((x) => x.tool),
+      resRows: t.resRows,
+      scoreRows: t.scoreRows,
+      dice,
+      msg: '',
+    })
+  }
   // 終局記分板：boardOpen＝手動開著；boardSeen＝每桌已經看過（關掉）的終局時間，同一次終局只自動跳出一次
   const [boardOpen, setBoardOpen] = useState(false)
   const [boardSeen, setBoardSeen] = useState<Record<string, number>>({})
@@ -1659,8 +1895,64 @@ export default function GameTable({
             onOk={() => {
               void api.saveSetup(table, { closed: true })
               setAskClose(false)
+              void checkCloseSave(table, box.groups)
             }}
             onCancel={() => setAskClose(false)}
+          />
+        )}
+        {closeSave && (
+          <ConfirmPop
+            title="要更新這款遊戲的歷史設定嗎？"
+            text={
+              <div className="rtc-checks">
+                <p>這桌最後的設定和你存的歷史設定不一樣。勾選的工具會存起來並分享給其他 VIP；儲存會取代你自己原本存的那份。</p>
+                {closeSave.items.map(({ tool, status }) => (
+                  <label key={tool}>
+                    <input
+                      type="checkbox"
+                      checked={closeSave.pick.includes(tool)}
+                      onChange={() =>
+                        setCloseSave({
+                          ...closeSave,
+                          pick: closeSave.pick.includes(tool)
+                            ? closeSave.pick.filter((x) => x !== tool)
+                            : [...closeSave.pick, tool],
+                        })
+                      }
+                    />
+                    {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                    <small>{status === 'new' ? '（新增）' : '（和你存的不同，取代你的那份）'}</small>
+                  </label>
+                ))}
+                {closeSave.msg && <p style={{ color: '#c0392b' }}>{closeSave.msg}</p>}
+              </div>
+            }
+            onOk={() => {
+              const cs = closeSave
+              if (cs.pick.length === 0) {
+                setCloseSave(null)
+                return
+              }
+              void (async () => {
+                for (const tool of cs.pick) {
+                  const err = await saveGameTool({
+                    bgg: cs.bgg,
+                    title: cs.title,
+                    tool,
+                    resRows: cs.resRows,
+                    scoreRows: cs.scoreRows,
+                    dice: cs.dice,
+                    share: true,
+                  })
+                  if (err) {
+                    setCloseSave({ ...cs, msg: err })
+                    return
+                  }
+                }
+                setCloseSave(null)
+              })()
+            }}
+            onCancel={() => setCloseSave(null)}
           />
         )}
         {reopenPick && (
