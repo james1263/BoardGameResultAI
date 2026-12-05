@@ -10,6 +10,7 @@ import IconView from './IconView'
 import CoverImage from './CoverImage'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/useSession'
+import { askConfirm } from '../lib/askConfirm'
 import {
   fmt,
   loadTemplates,
@@ -2019,13 +2020,21 @@ export default function GameTable({
                 })}
               </div>
             }
-            onOk={() => {
+            onOk={async () => {
               const tools = ALL_TOOLS.filter((x) => table.tools.includes(x) || reopenPick.includes(x))
               const chosen = (tool: HistTool) =>
                 reopenPick.includes(tool) ? (reopenTpls[tool] ?? []).find((x) => x.id === reopenChoice[tool]) : undefined
               const rt = chosen('resource')
               const st = chosen('score')
               const dt = chosen('dice')
+              // 歷史骰子設定會換掉目前這桌的骰子：先確認
+              if (dt && (local.dice[table.id]?.groups.length ?? 0) > 0) {
+                const ok = await askConfirm('套用歷史骰子設定會取代目前這桌的骰子，要繼續嗎？', {
+                  confirmText: '取代',
+                  cancelText: '取消',
+                })
+                if (!ok) return
+              }
               for (const x of [rt, st, dt]) if (x?.id) void useTemplateOnce(x.id)
               void api.saveSetup(table, {
                 closed: false,

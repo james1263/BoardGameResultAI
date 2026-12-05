@@ -160,7 +160,7 @@ export function DiceSetup({
         customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
         bggName: seed?.bggName ?? null,
         isOfficial: false,
-        isShared: shareIt,
+        isShared: Boolean(gameBgg) || shareIt,
         mine: true,
         rows: [],
         diceRows: groups.map(groupToDiceRow),
@@ -283,10 +283,14 @@ export function DiceSetup({
               onChange={(event) => setCustomName(event.target.value)}
             />
           )}
-          <label className="ss-share">
-            <input type="checkbox" checked={shareIt} onChange={(event) => setShareIt(event.target.checked)} />
-            分享給其他 VIP（不顯示你的名字）
-          </label>
+          {gameBgg ? (
+            <p className="gt-hint">存起來會分享給其他 VIP（只分享骰組，不顯示你的名字）。</p>
+          ) : (
+            <label className="ss-share">
+              <input type="checkbox" checked={shareIt} onChange={(event) => setShareIt(event.target.checked)} />
+              分享給其他 VIP（不顯示你的名字）
+            </label>
+          )}
           <button type="button" className="gt-primary" disabled={busy} onClick={() => void persist()}>
             {busy ? '儲存中…' : `儲存並${nextLabel}`}
           </button>

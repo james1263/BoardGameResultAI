@@ -135,7 +135,7 @@ export default function ToolWorkspace({
   // 這個工具有沒有走過「玩家」頁（有的話，表單頁的「上一步」回玩家頁）
   const [hadPlayersPage, setHadPlayersPage] = useState(() => d0?.hadPlayersPage ?? false)
   const [forcePlayers, setForcePlayers] = useState(false)
-  const [formStage, setFormStage] = useState<'選表單' | '編輯表單'>('選表單')
+  const [formStage, setFormStage] = useState<'選表單' | '新增表單' | '編輯表單'>('選表單')
   // 計時器設定頁有沒有改過（沒改過、也沒填第二頁內容，離開時就不問）
   const timerDirty = useRef(false)
   const markTimerDirty = useCallback((d: boolean) => {
@@ -299,7 +299,7 @@ export default function ToolWorkspace({
     }
     // 完全沒填第二頁的東西（玩家頁、選表單、計時器沒改）就直接離開，不問
     const filledSecondPage =
-      !needsPlayersPage && ((kind === 'timer' && timerDirty.current) || ((kind === 'resource' || kind === 'score') && formStage === '編輯表單'))
+      !needsPlayersPage && ((kind === 'timer' && timerDirty.current) || ((kind === 'resource' || kind === 'score') && formStage !== '選表單'))
     if (!filledSecondPage) {
       onExitToGrid()
       return
@@ -504,7 +504,7 @@ export default function ToolWorkspace({
   // 歷史工具（時鐘）：設定時只在「選表單」那一頁出現
   const showHistory =
     !setup ||
-    (!needsPlayersPage && (kind === 'dice' || kind === 'timer' || ((kind === 'resource' || kind === 'score') && formStage === '選表單')))
+    (!needsPlayersPage && (kind === 'dice' || kind === 'timer' || ((kind === 'resource' || kind === 'score') && (formStage === '選表單' || formStage === '新增表單'))))
   const hasPlayerTool = tools.some((t) => WS_INFO[t.kind].needsPlayers)
   const ap = Math.max(0, Math.min(activePlayer, players.length - 1))
   // 連續設定時，最後一頁顯示「開始」

@@ -129,7 +129,7 @@ export function SheetEditor({
       customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
       bggName: initial.bggName,
       isOfficial: initial.isOfficial,
-      isShared: shareIt,
+      isShared: Boolean(gameBgg) || shareIt,
       mine: true,
       rows: cleanRows(rows, tool),
       tool,
@@ -256,10 +256,14 @@ export function SheetEditor({
                   onChange={(event) => setCustomName(event.target.value)}
                 />
               )}
-              <label className="ss-share">
-                <input type="checkbox" checked={shareIt} onChange={(event) => setShareIt(event.target.checked)} />
-                分享給其他 VIP（不顯示你的名字）
-              </label>
+              {gameBgg ? (
+                <p className="gt-hint">存起來會分享給其他 VIP（只分享表單，不顯示你的名字）。</p>
+              ) : (
+                <label className="ss-share">
+                  <input type="checkbox" checked={shareIt} onChange={(event) => setShareIt(event.target.checked)} />
+                  分享給其他 VIP（不顯示你的名字）
+                </label>
+              )}
               <button type="button" className="gt-primary" disabled={busy} onClick={() => void persistAndUse()}>
                 {busy ? '儲存中…' : `儲存並${useLabel}`}
               </button>
@@ -823,7 +827,7 @@ export default function ScoreSheetTool({
   pickLabel: string
   onExit?: () => void
   // 告訴工作區現在在哪一頁（標題下面的步驟名稱用）
-  onStage?: (stage: '選表單' | '編輯表單') => void
+  onStage?: (stage: '選表單' | '新增表單' | '編輯表單') => void
   // 知道是哪款遊戲時（新增聚會精靈）：先列這款遊戲的專屬工具，儲存時可存成專屬
   gameBgg?: string | null
   gameName?: string
@@ -836,9 +840,11 @@ export default function ScoreSheetTool({
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const alive = useRef(true)
 
+  // 還沒有任何表單、直接進新增畫面時，工作區也要顯示「設定遊戲」欄位，所以多一個「新增表單」階段
+  const blankStage = mode.name === 'edit' && mode.draft.id === null && list.length === 0
   useEffect(() => {
-    onStage?.(mode.name === 'edit' ? '編輯表單' : '選表單')
-  }, [mode.name, onStage])
+    onStage?.(mode.name === 'edit' ? (blankStage ? '新增表單' : '編輯表單') : '選表單')
+  }, [mode.name, blankStage, onStage])
 
   const refresh = useCallback(async () => {
     const vip = await checkVip()
