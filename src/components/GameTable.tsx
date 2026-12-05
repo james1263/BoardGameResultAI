@@ -13,6 +13,7 @@ import { useSession } from '../lib/useSession'
 import {
   fmt,
   loadTemplates,
+  newRowId,
   rowPoints,
   saveWithGame,
   splitByGame,
@@ -1469,6 +1470,27 @@ export default function GameTable({
   const [manageOpen, setManageOpen] = useState(false)
   // 重新開啟這桌：先勾選這次要用的工具（null＝視窗沒開）
   const [reopenPick, setReopenPick] = useState<TableTool[] | null>(null)
+  // 再來一局：這款每種工具可選的歷史設定，與目前選到哪一份（空字串＝不套用）
+  const [reopenTpls, setReopenTpls] = useState<Partial<Record<HistTool, SheetTemplate[]>>>({})
+  const [reopenChoice, setReopenChoice] = useState<Partial<Record<HistTool, string>>>({})
+
+  async function openReopen(t: GameTableData) {
+    const found: Partial<Record<HistTool, SheetTemplate[]>> = {}
+    const choice: Partial<Record<HistTool, string>> = {}
+    if (t.bggName) {
+      for (const tool of ['resource', 'score', 'dice'] as HistTool[]) {
+        const list = await loadTemplates(tool)
+        const game = list ? splitByGame(list, t.bggName).game : []
+        if (game.length > 0) {
+          found[tool] = game
+          choice[tool] = game[0].id ?? ''
+        }
+      }
+    }
+    setReopenTpls(found)
+    setReopenChoice(choice)
+    setReopenPick(t.tools.filter((x) => !t.disabled.includes(x)))
+  }
   // 結束這桌前的確認視窗
   const [askClose, setAskClose] = useState(false)
   // 結束這桌後：這桌最後的工具內容和這款的歷史設定不一樣（或還沒有歷史設定）時，問要不要存
@@ -1779,7 +1801,7 @@ export default function GameTable({
               <button type="button" className="gtb-link" onClick={() => void api.saveSetup(table, { closed: false })}>
                 取消結束
               </button>
-              <button type="button" className="gtb-link" onClick={() => setReopenPick(table.tools.filter((x) => !table.disabled.includes(x)))}>
+              <button type="button" className="gtb-link" onClick={() => void openReopen(table)}>
                 再來一局
               </button>
             </>
@@ -1960,24 +1982,78 @@ export default function GameTable({
             title="再來一局"
             text={
               <div className="rtc-checks">
-                <p>勾選這次要用的工具；取消勾選的工具會停用，原本的紀錄保留。</p>
-                {ALL_TOOLS.map((tool) => (
-                  <label key={tool}>
-                    <input
-                      type="checkbox"
-                      checked={reopenPick.includes(tool)}
-                      onChange={() =>
-                        setReopenPick(reopenPick.includes(tool) ? reopenPick.filter((x) => x !== tool) : [...reopenPick, tool])
-                      }
-                    />
-                    {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
-                  </label>
-                ))}
+                <p>勾選這次要用的工具；取消勾選的工具會停用，原本的紀錄保留。有歷史設定的工具可以選一份套用。</p>
+                {ALL_TOOLS.map((tool) => {
+                  const hist = tool === 'resource' || tool === 'score' || tool === 'dice' ? reopenTpls[tool] : undefined
+                  return (
+                    <div key={tool}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={reopenPick.includes(tool)}
+                          onChange={() =>
+                            setReopenPick(reopenPick.includes(tool) ? reopenPick.filter((x) => x !== tool) : [...reopenPick, tool])
+                          }
+                        />
+                        {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                      </label>
+                      {hist && (tool === 'resource' || tool === 'score' || tool === 'dice') && reopenPick.includes(tool) && (
+                        <select
+                          className="gtb-in gtb-full"
+                          aria-label={`${TOOL_INFO[tool].label}的歷史設定`}
+                          value={reopenChoice[tool] ?? ''}
+                          onChange={(e) => setReopenChoice({ ...reopenChoice, [tool]: e.target.value })}
+                        >
+                          <option value="">不套用，沿用目前的</option>
+                          {hist.map((x) => (
+                            <option key={x.id ?? x.title} value={x.id ?? ''}>
+                              {x.title}
+                              {x.isOfficial ? '・官方' : x.mine ? '・我的' : ''}
+                              {(x.useCount ?? 0) > 0 ? `・用過 ${x.useCount} 次` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             }
             onOk={() => {
               const tools = ALL_TOOLS.filter((x) => table.tools.includes(x) || reopenPick.includes(x))
-              void api.saveSetup(table, { closed: false, tools, disabled: tools.filter((x) => !reopenPick.includes(x)) })
+              const chosen = (tool: HistTool) =>
+                reopenPick.includes(tool) ? (reopenTpls[tool] ?? []).find((x) => x.id === reopenChoice[tool]) : undefined
+              const rt = chosen('resource')
+              const st = chosen('score')
+              const dt = chosen('dice')
+              for (const x of [rt, st, dt]) if (x?.id) void useTemplateOnce(x.id)
+              void api.saveSetup(table, {
+                closed: false,
+                tools,
+                disabled: tools.filter((x) => !reopenPick.includes(x)),
+                ...(rt ? { resRows: rt.rows.map((r): SheetRow => ({ ...r, id: newRowId(), kind: 'count' })) } : {}),
+                ...(st ? { scoreRows: st.rows.map((r): SheetRow => ({ ...r, id: newRowId(), kind: 'score' })) } : {}),
+              })
+              if (dt) {
+                const groups: DiceGroup[] = (dt.diceRows ?? [])
+                  .filter((r) => r.faces.length > 0)
+                  .map((r) => ({
+                    id: uid(),
+                    name: r.name,
+                    count: Math.max(1, Math.min(MAX_DICE, Math.round(r.count) || 1)),
+                    faces: r.faces.slice(0, MAX_FACES),
+                    results: [],
+                    ...(r.icon ? { icon: r.icon } : {}),
+                  }))
+                  .slice(0, MAX_DICE_GROUPS)
+                setLocal((cur) => ({
+                  ...cur,
+                  dice: {
+                    ...cur.dice,
+                    [table.id]: { groups, log: [], pick: Object.fromEntries(groups.map((g) => [g.id, g.count])) },
+                  },
+                }))
+              }
               setReopenPick(null)
             }}
             onCancel={() => setReopenPick(null)}
