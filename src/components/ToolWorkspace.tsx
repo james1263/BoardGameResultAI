@@ -7,6 +7,7 @@ import TimerTool from './TimerTool'
 import { DiceSetup, diceConfigOf, diceRowToGroup, groupToDiceRow, groupsOfConfig } from './DiceSetup'
 import LadderTool, { LadderIcon } from './LadderTool'
 import PlayersSetup from './PlayersSetup'
+import IconView from './IconView'
 import ToolHistory from './ToolHistory'
 import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
@@ -131,6 +132,8 @@ export default function ToolWorkspace({
   const delTimer = useRef<number | null>(null)
   // 資源計數器：上方玩家小卡點哪位就看哪位（人數變少時用 ap 夾回範圍內）
   const [activePlayer, setActivePlayer] = useState(0)
+  // 資源計數器每位玩家現在的數量（PlayView 回報，上方玩家小卡顯示用）
+  const [resValues, setResValues] = useState<Array<Record<string, number>>>([])
   // 設定中的工具（排隊）：第一個就是目前的設定頁；空的就是工作畫面
   const [queue, setQueue] = useState<WsKind[]>(() => d0?.queue ?? [initialKind])
   // stepDone＝已走完的頁數；batchTools＝這一輪連續設定幾個工具（最後一個工具的最後一頁顯示「開始」）
@@ -849,6 +852,19 @@ export default function ToolWorkspace({
                         }}
                       >
                         <b>{name.trim() || `玩家${p + 1}`}</b>
+                        {resTool?.tpl && (
+                          <span className="tw-pres">
+                            {resTool.tpl.rows
+                              .filter((r) => r.kind === 'count')
+                              .slice(0, 3)
+                              .map((r) => (
+                                <span key={r.id}>
+                                  <IconView icon={r.icon} />
+                                  {resValues[p]?.[r.id] ?? r.init}
+                                </span>
+                              ))}
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -891,6 +907,7 @@ export default function ToolWorkspace({
                             active={show}
                             player={t.kind === 'resource' ? ap : undefined}
                             onPlayer={t.kind === 'resource' ? setActivePlayer : undefined}
+                            onValues={t.kind === 'resource' ? setResValues : undefined}
                           />
                         )}
                         {t.kind === 'dice' && t.dice && (

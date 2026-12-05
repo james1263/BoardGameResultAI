@@ -350,10 +350,13 @@ export function PlayView({
   active,
   player,
   onPlayer,
+  onValues,
 }: {
   tpl: SheetTemplate
   names: string[]
   onNames?: (names: string[]) => void
+  // 每次數字變動時回報（工作區上方玩家小卡用來顯示資源數字）
+  onValues?: (values: Array<Record<string, number>>) => void
   active: boolean
   // 資源計數器：由工作區左邊的玩家標籤決定現在看哪位（有傳 player 就不顯示上方玩家膠囊）
   player?: number
@@ -406,6 +409,10 @@ export function PlayView({
     setSel((cur) => (cur.p === player || player > np - 1 ? cur : { p: player, i: 0 }))
     fresh.current = true
   }, [byTabs, player, np])
+
+  useEffect(() => {
+    onValues?.(run.values)
+  }, [run, onValues])
 
   // 資源計數器：把目前數量放進記憶體，計分表「取自資源」的列即時讀
   useEffect(() => {

@@ -303,6 +303,20 @@ html.gt-pressing * {
   text-align: left;
   cursor: pointer;
 }
+.gt-root.gt-root .tw-pcard b {
+  display: block;
+}
+.gt-root.gt-root .tw-pres {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.gt-root.gt-root .tw-pres > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
 .gt-root.gt-root .tw-pcard.on {
   border-color: #2f5d3a;
   box-shadow: 0 0 0 1px #2f5d3a inset;
