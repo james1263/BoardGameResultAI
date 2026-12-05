@@ -132,6 +132,7 @@
 /* ───── 第二版：視窗固定大小、說明收進「！」、標籤放左邊 ───── */
 .gt-root.gt-root .gt-sheet.tw-sheet {
   height: min(86vh, 700px);
+  height: min(86svh, 700px);
   max-height: none;
 }
 .gt-root.gt-root .gt-sheet.tw-sheet.tw-full {
