@@ -11,6 +11,28 @@ import '../styles/icon-picker.css'
 //   加資源（新增列）：只顯示常用資源，附「整組加入」（onGroup）。
 // 常用資源每一組平常收起來，點組名才展開（省空間）。
 
+// 最近用過的圖示（存在這支裝置的瀏覽器）：剛用的排最前面，舊的往後退
+const RECENT_KEY = 'boardgame-recent-icons'
+const MAX_ICONS = 32 // 四排 × 8 個
+
+function loadRecent(): string[] {
+  try {
+    const data: unknown = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? '[]')
+    return Array.isArray(data) ? data.filter((x): x is string => typeof x === 'string' && x !== '').slice(0, MAX_ICONS) : []
+  } catch {
+    return []
+  }
+}
+
+function saveRecent(icon: string): void {
+  try {
+    const next = [icon, ...loadRecent().filter((x) => x !== icon)].slice(0, MAX_ICONS)
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+  } catch {
+    // 瀏覽器擋住儲存：這次不記，不影響選圖示
+  }
+}
+
 export default function IconPresetPicker({
   onIcon,
   onPreset,
@@ -27,11 +49,22 @@ export default function IconPresetPicker({
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [iconsOpen, setIconsOpen] = useState(false)
 
+  const [recent] = useState(loadRecent)
+
   // 有常用資源時，圖示格只列「沒出現在常用資源裡」的圖示，而且預設收起來，畫面上就不會看到兩份一樣的圖示
   const presetIcons = new Set(PRESET_GROUPS.flatMap((g) => g.items.map((it) => it.icon)))
   const hasPresets = onPreset !== undefined
-  const iconList = hasPresets ? ICONS.filter((icon) => !presetIcons.has(icon)) : ICONS
+  const baseIcons: string[] = hasPresets ? ICONS.filter((icon) => !presetIcons.has(icon)) : [...ICONS]
+  // 最近用過的（含自己貼上的）排前面；「換其他圖示」最多四排，超出的退場
+  const merged = Array.from(new Set([...recent, ...baseIcons]))
+  const iconList = hasPresets ? merged.slice(0, MAX_ICONS) : merged
   const iconsVisible = !hasPresets || iconsOpen
+
+  function choose(icon: string) {
+    // 只記表情符號與色球，打字打到的一般文字不留在清單裡
+    if (icon.startsWith('dot:') || /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(icon)) saveRecent(icon)
+    onIcon?.(icon)
+  }
 
   return (
     <div className="ipk-root ipk-root">
@@ -110,7 +143,7 @@ export default function IconPresetPicker({
             <>
               <div className="ipk-grid">
                 {iconList.map((icon) => (
-                  <button key={icon} type="button" className="ipk-icon" onClick={() => onIcon(icon)}>
+                  <button key={icon} type="button" className="ipk-icon" onClick={() => choose(icon)}>
                     <IconView icon={icon} />
                   </button>
                 ))}
@@ -123,7 +156,7 @@ export default function IconPresetPicker({
                   placeholder="貼上表情符號"
                   onChange={(event) => {
                     const v = Array.from(event.target.value).slice(0, 2).join('')
-                    if (v) onIcon(v)
+                    if (v) choose(v)
                   }}
                 />
               </label>

@@ -4,21 +4,17 @@ import TableHoldings from './TableHoldings'
 import DiceEditor from './DiceEditor'
 import DiceTray from './DiceTray'
 import DiceRollFeed from './DiceRollFeed'
-import IconPresetPicker from './IconPresetPicker'
+import RowsTable, { ConfirmPop } from './RowsTable'
 import IconView from './IconView'
 import CoverImage from './CoverImage'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/useSession'
 import {
-  MAX_ROWS,
   fmt,
   loadTemplates,
-  newRowId,
   rowPoints,
-  saveWithGame,
   splitByGame,
   useTemplateOnce,
-  type PresetItem,
   type SheetRow,
   type SheetTemplate,
 } from '../lib/scoreSheet'
@@ -28,7 +24,6 @@ import {
   MAX_PLAYERS,
   TOOL_INFO,
   cellValue,
-  clampValue,
   diceSummaryText,
   draftFromPreset,
   emptyDice,
@@ -62,7 +57,6 @@ import {
 } from '../lib/gameTable'
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
 import { useDiceRolls, type RollPart } from '../lib/diceRollSync'
-import { INVITES_CHANGED } from '../lib/useGameInvites'
 import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, type SetupLock } from '../lib/setupDraftSync'
 import SetupHelp, { LockBanner } from './SetupHelp'
 import { FullShell, GameFullNav } from './GameFullScreen'
@@ -129,347 +123,15 @@ function useArm() {
   return { armed, press }
 }
 
-/* ───────────── 資源列／計分項目編輯 ───────────── */
-
-function RowsEditor({
-  kind,
-  rows,
-  onChange,
-  locked,
-  resNames,
-  gameBgg,
-  gameName,
-}: {
-  kind: 'resource' | 'score'
-  rows: SheetRow[]
-  onChange: (rows: SheetRow[]) => void
-  locked: Set<string>
-  resNames: string[]
-  // 知道是哪款遊戲（開桌設定）時：載入表單先列這款遊戲的專屬工具，並可把目前設定存成專屬工具
-  gameBgg?: string | null
-  gameName?: string
-}) {
-  const isRes = kind === 'resource'
-  const [pickFor, setPickFor] = useState<string | null>(null)
-  const [showPreset, setShowPreset] = useState(false)
-  const [showTpl, setShowTpl] = useState(false)
-  const [tpls, setTpls] = useState<SheetTemplate[] | null>(null)
-  const [tplMsg, setTplMsg] = useState('')
-  const [saveMsg, setSaveMsg] = useState('')
-  // 開桌設定（知道遊戲）時，先在背景讀表單清單，這款遊戲有官方範本才顯示「載入官方範本」鈕
-  useEffect(() => {
-    if (!gameBgg) return
-    let off = false
-    void loadTemplates(isRes ? 'resource' : 'score').then((res) => {
-      if (!off && res) setTpls(res)
-    })
-    return () => {
-      off = true
-    }
-  }, [gameBgg, isRes])
-  const [saving, setSaving] = useState(false)
-
-  function patch(id: string, p: Partial<SheetRow>) {
-    onChange(rows.map((r) => (r.id === id ? { ...r, ...p } : r)))
+// 資源改名時，「取自資源」的計分項目跟著改名，連動才不會斷
+function followRename(before: SheetRow[], after: SheetRow[], score: SheetRow[]): SheetRow[] {
+  const renamed = new Map<string, string>()
+  for (const r of after) {
+    const old = before.find((x) => x.id === r.id)?.name.trim()
+    if (old && r.name.trim() && old !== r.name.trim()) renamed.set(old, r.name.trim())
   }
-
-  function move(index: number, dir: -1 | 1) {
-    const to = index + dir
-    if (to < 0 || to >= rows.length) return
-    const next = rows.slice()
-    const tmp = next[index]
-    next[index] = next[to]
-    next[to] = tmp
-    onChange(next)
-  }
-
-  function blankRow(name: string, icon: string): SheetRow {
-    return {
-      id: newRowId(),
-      name,
-      icon,
-      kind: isRes ? 'count' : 'score',
-      sign: 1,
-      mult: 1,
-      init: 0,
-    }
-  }
-
-  function addPresets(items: PresetItem[]) {
-    const next = [...rows]
-    for (const it of items) {
-      if (next.length >= MAX_ROWS) break
-      if (next.some((r) => r.name.trim() === it.name)) continue
-      next.push(blankRow(it.name, it.icon))
-    }
-    onChange(next)
-  }
-
-  async function openTemplates() {
-    setShowTpl((v) => !v)
-    if (tpls !== null) {
-      if (tpls.length === 0) setTplMsg('還沒有可以載入的表單。')
-      return
-    }
-    const res = await loadTemplates(isRes ? 'resource' : 'score')
-    if (res === null) {
-      setTplMsg('讀不到表單清單。')
-      return
-    }
-    setTpls(res)
-    if (res.length === 0) setTplMsg('還沒有可以載入的表單。')
-  }
-
-  async function saveAsGameTool() {
-    if (!gameBgg) return
-    if (rows.length === 0 || rows.some((r) => !r.name.trim())) {
-      setSaveMsg('每一列都要填名稱才能儲存。')
-      return
-    }
-    setSaving(true)
-    setSaveMsg('')
-    const all = (await loadTemplates()) ?? []
-    const res = await saveWithGame({
-      tpl: {
-        id: null,
-        title: `${gameName || gameBgg}${isRes ? ' 資源' : ' 計分'}`.slice(0, 40),
-        bggName: gameBgg,
-        isOfficial: false,
-        isShared: false,
-        mine: true,
-        rows: rows.map((r) => ({ ...r, kind: isRes ? 'count' : 'score' })),
-        tool: isRes ? 'resource' : 'score',
-      },
-      gameBgg,
-      gameName: gameName ?? '',
-      all,
-      askBind: false,
-      askShare: true,
-    })
-    setSaving(false)
-    if (!res.tpl) {
-      setSaveMsg(res.message)
-      return
-    }
-    setSaveMsg('已存成這款遊戲的專屬工具。')
-    setTpls(null)
-    setTplMsg('')
-    setShowTpl(false)
-  }
-
-  // 載入表單的順序：這款遊戲的專屬工具（官方、使用次數多、最新）在前
-  const shownTpls: SheetTemplate[] | null = tpls
-    ? gameBgg
-      ? (() => {
-        const s = splitByGame(tpls, gameBgg)
-        return [...s.game, ...s.rest]
-      })()
-      : tpls
-    : null
-
-  // 這款遊戲的官方範本（排序後第一份）；沒有就不顯示按鈕
-  const officialTpl: SheetTemplate | undefined =
-    gameBgg && tpls ? splitByGame(tpls, gameBgg).game.find((t) => t.isOfficial) : undefined
-  function useTemplate(t: SheetTemplate) {
-    if (t.id) void useTemplateOnce(t.id)
-    onChange(
-      t.rows.map((r) => ({
-        ...r,
-        id: newRowId(),
-        kind: isRes ? 'count' : 'score',
-      })),
-    )
-    setShowTpl(false)
-  }
-
-  return (
-    <div className="gtb-rows">
-      <ul className="gtb-list">
-        {rows.map((r, index) => {
-          const isLocked = locked.has(r.id)
-          return (
-            <li key={r.id} className="gtb-rowcard">
-              <div className="gtb-line">
-                <button
-                  type="button"
-                  className="gtb-ico"
-                  aria-label="選擇圖示"
-                  disabled={isLocked}
-                  onClick={() => setPickFor(pickFor === r.id ? null : r.id)}
-                >
-                  <IconView icon={r.icon} />
-                </button>
-                <input
-                  className="gtb-in gtb-grow"
-                  value={r.name}
-                  maxLength={20}
-                  disabled={isLocked}
-                  placeholder={isRes ? '資源（例：木頭）' : '項目（例：建築）'}
-                  onChange={(e) => patch(r.id, { name: e.target.value })}
-                />
-                {!isLocked && (
-                  <>
-                    <button type="button" className="gtb-sq" aria-label="上移" disabled={index === 0} onClick={() => move(index, -1)}>
-                      ↑
-                    </button>
-                    <button type="button" className="gtb-sq" aria-label="下移" disabled={index === rows.length - 1} onClick={() => move(index, 1)}>
-                      ↓
-                    </button>
-                    <button type="button" className="gtb-sq" aria-label="刪除這一列" onClick={() => onChange(rows.filter((x) => x.id !== r.id))}>
-                      ✕
-                    </button>
-                  </>
-                )}
-              </div>
-              {pickFor === r.id && (
-                <IconPresetPicker
-                  onPreset={
-                    isRes
-                      ? (it) => {
-                        patch(r.id, { name: it.name, icon: it.icon })
-                        setPickFor(null)
-                      }
-                      : undefined
-                  }
-                  isUsed={(name) => rows.some((x) => x.id !== r.id && x.name.trim() === name)}
-                  onIcon={(ic) => {
-                    patch(r.id, { icon: ic })
-                    setPickFor(null)
-                  }}
-                />
-              )}
-              <div className="gtb-line gtb-wrap">
-                {isRes ? (
-                  <label className="gtb-lab">
-                    起始數量
-                    <input
-                      className="gtb-in gtb-num"
-                      type="number"
-                      min={0}
-                      disabled={isLocked}
-                      value={r.init}
-                      onChange={(e) => patch(r.id, { init: clampValue(Number(e.target.value)) })}
-                    />
-                  </label>
-                ) : (
-                  <>
-                    <span className="gtb-seg">
-                      <button type="button" className={r.sign === 1 ? 'on' : ''} disabled={isLocked} onClick={() => patch(r.id, { sign: 1 })}>
-                        ＋
-                      </button>
-                      <button type="button" className={r.sign === -1 ? 'on' : ''} disabled={isLocked} onClick={() => patch(r.id, { sign: -1 })}>
-                        －
-                      </button>
-                    </span>
-                    <label className="gtb-lab">
-                      每個
-                      <input
-                        className="gtb-in gtb-num"
-                        type="number"
-                        step="any"
-                        disabled={isLocked}
-                        value={r.mult}
-                        onChange={(e) => patch(r.id, { mult: Number(e.target.value) || 0 })}
-                      />
-                      分
-                    </label>
-                  </>
-                )}
-              </div>
-              {!isRes && resNames.length > 0 && (
-                <div className="gtb-line gtb-wrap">
-                  <label className="gtb-lab">
-                    取自資源（選填）
-                    <select
-                      className="gtb-in"
-                      disabled={isLocked}
-                      value={r.from ?? ''}
-                      onChange={(e) => patch(r.id, { from: e.target.value || undefined, per: r.per ?? 1 })}
-                    >
-                      <option value="">手動輸入</option>
-                      {resNames.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {r.from && (
-                    <label className="gtb-lab">
-                      每
-                      <input
-                        className="gtb-in gtb-num"
-                        type="number"
-                        min={1}
-                        disabled={isLocked}
-                        value={r.per ?? 1}
-                        onChange={(e) => patch(r.id, { per: Math.max(1, Math.round(Number(e.target.value) || 1)) })}
-                      />
-                      個
-                    </label>
-                  )}
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-
-      <div className="gtb-btnrow">
-        <button type="button" className="gtb-btn" disabled={rows.length >= MAX_ROWS} onClick={() => onChange([...rows, blankRow('', '⭐')])}>
-          ＋ 新增一列（{rows.length}／{MAX_ROWS}）
-        </button>
-        {isRes && (
-          <button type="button" className="gtb-btn" onClick={() => setShowPreset((v) => !v)}>
-            {showPreset ? '收起常用資源' : '＋ 常用資源'}
-          </button>
-        )}
-        {officialTpl && locked.size === 0 && (
-          <button type="button" className="gtb-btn" onClick={() => useTemplate(officialTpl)}>
-            載入這款遊戲的官方範本
-          </button>
-        )}
-        {locked.size === 0 && (
-          <button type="button" className="gtb-btn" onClick={() => void openTemplates()}>
-            {showTpl ? '收起表單' : '載入表單'}
-          </button>
-        )}
-      </div>
-
-      {gameBgg && locked.size === 0 && rows.length > 0 && (
-        <div className="gtb-btnrow">
-          <button type="button" className="gtb-btn" disabled={saving} onClick={() => void saveAsGameTool()}>
-            {saving ? '儲存中…' : '存成這款遊戲的專屬工具'}
-          </button>
-        </div>
-      )}
-      {saveMsg && <p className="gtb-muted">{saveMsg}</p>}
-
-      {isRes && showPreset && (
-        <IconPresetPicker
-          showIcons={false}
-          onPreset={(it) => addPresets([it])}
-          onGroup={addPresets}
-          isUsed={(name) => rows.some((r) => r.name.trim() === name)}
-        />
-      )}
-
-      {showTpl && (
-        <div className="gtb-presets">
-          {tpls === null && !tplMsg && <p className="gtb-muted">讀取中…</p>}
-          {tplMsg && <p className="gtb-muted">{tplMsg}</p>}
-          {shownTpls?.map((t) => (
-            <button key={t.id ?? t.title} type="button" className="gtb-tpl" onClick={() => useTemplate(t)}>
-              {t.title}（{t.rows.length} 列
-              {gameBgg && t.bggName === gameBgg ? '・這款遊戲' : ''}
-              {(t.useCount ?? 0) > 0 ? `・用過 ${t.useCount} 次` : ''}）
-            </button>
-          ))}
-          <NoteBang text="載入會取代目前列出的項目。" />
-        </div>
-      )}
-    </div>
-  )
+  if (renamed.size === 0 || !score.some((r) => r.from && renamed.has(r.from.trim()))) return score
+  return score.map((r) => (r.from && renamed.has(r.from.trim()) ? { ...r, from: renamed.get(r.from.trim()) } : r))
 }
 
 /* ───────────── 開桌設定（第 1 步：遊戲、工具、玩家；第 2、3 步：資源、計分表） ───────────── */
@@ -805,14 +467,13 @@ function Setup({
 
       {step === 'resource' && (
         <>
-          <NoteBang text="設定這桌有哪些資源與起始數量。開始後只能新增，不能刪除。" />
+          <NoteBang text="設定這桌有哪些資源與起始數量；點圖示、名稱或數字可以直接改。" />
           {lockOf('resource') && <LockBanner name={lockOf('resource')?.name ?? ''} onUnlock={() => onUnlock('resource')} />}
           <fieldset className="sh-fieldset" disabled={Boolean(lockOf('resource'))}>
-            <RowsEditor
+            <RowsTable
               kind="resource"
               rows={draft.resRows}
-              onChange={(rows) => update((d) => ({ ...d, resRows: rows }))}
-              locked={new Set()}
+              onChange={(rows) => update((d) => ({ ...d, resRows: rows, scoreRows: followRename(d.resRows, rows, d.scoreRows) }))}
               resNames={[]}
               gameBgg={draft.bggName}
               gameName={draft.title}
@@ -826,11 +487,10 @@ function Setup({
           <NoteBang text="設定終局計分項目。有設定資源時，項目可以「取自資源」自動換算。" />
           {lockOf('score') && <LockBanner name={lockOf('score')?.name ?? ''} onUnlock={() => onUnlock('score')} />}
           <fieldset className="sh-fieldset" disabled={Boolean(lockOf('score'))}>
-            <RowsEditor
+            <RowsTable
               kind="score"
               rows={draft.scoreRows}
               onChange={(rows) => update((d) => ({ ...d, scoreRows: rows }))}
-              locked={new Set()}
               resNames={draft.resRows.map((r) => r.name.trim()).filter(Boolean)}
               gameBgg={draft.bggName}
               gameName={draft.title}
@@ -977,9 +637,8 @@ function Play({
   box,
   onBox,
   members,
-  onBack,
   intent,
-  manageN,
+  manageOpen,
 }: {
   table: GameTableData
   api: RoomTablesApi
@@ -990,25 +649,18 @@ function Play({
   onBox: (fn: (b: DiceBox) => DiceBox) => void
   members: Member[]
   onLeft: (name: string, left: boolean) => void
-  onBack: () => void
   // 標題旁「＋」新加入的工具：加入後接著做該工具的設定
   intent: { tool: TableTool; n: number } | null
-  manageN: number
+  // 標題列「…」開著＝顯示工具與設定（取代遊戲畫面），再按一次回到遊戲畫面
+  manageOpen: boolean
 }) {
   const { armed, press } = useArm()
   const [tab, setTab] = useState<Tab>('players')
   const [openPlayer, setOpenPlayer] = useState<string | null>(null)
-  const [editing, setEditing] = useState<'resource' | 'score' | null>(null)
-  const [draftRows, setDraftRows] = useState<SheetRow[]>([])
+  // 工具標題列的「＋」：通知那張表格多開一列
+  const [addRow, setAddRow] = useState<{ kind: 'resource' | 'score'; n: number } | null>(null)
+  const [askOff, setAskOff] = useState<TableTool | null>(null)
   const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
-  const [showTools, setShowTools] = useState(false)
-  useEffect(() => {
-    if (manageN === 0) return
-    setShowTools(true)
-    const t = window.setTimeout(() => document.getElementById('gtb-manage')?.scrollIntoView({ block: 'start' }), 60)
-    return () => window.clearTimeout(t)
-  }, [manageN])
-  const [saving, setSaving] = useState(false)
   const [guest, setGuest] = useState('')
   const [manageMsg, setManageMsg] = useState('')
   const dr = useDiceRolls(table.id)
@@ -1034,29 +686,8 @@ function Play({
   }
   const hasMine = myId !== null && table.players.some((p) => p.userId === myId)
 
-  function startEdit(kind: 'resource' | 'score') {
-    setDraftRows(kind === 'resource' ? table.resRows : table.scoreRows)
-    setEditing(kind)
-  }
-
-  async function finishEdit() {
-    if (!editing || saving) return
-    if (draftRows.some((r) => !r.name.trim())) return
-    const rows = draftRows.map((r) => ({ ...r, name: r.name.trim() }))
-    setSaving(true)
-    const ok = await api.saveSetup(table, editing === 'resource' ? { resRows: rows } : { scoreRows: rows })
-    setSaving(false)
-    if (ok) setEditing(null)
-  }
-
-  function addTool(tool: TableTool) {
-    if (!table.tools.includes(tool)) void api.saveSetup(table, { tools: [...table.tools, tool] })
-    afterAdd(tool)
-  }
-
   function afterAdd(tool: TableTool) {
-    if (tool === 'resource') startEdit('resource')
-    if (tool === 'score') startEdit('score')
+    if (tool === 'resource' || tool === 'score') setAddRow({ kind: tool, n: Date.now() })
     if (tool === 'dice') {
       setTab('dice')
       setDiceEdit(newDiceGroup())
@@ -1069,12 +700,12 @@ function Play({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intent?.n])
 
-  // 移除工具：只從這桌拿掉，已填的資源／計分資料先保留，再加入就還在
-  function removeTool(tool: TableTool) {
-    void api.saveSetup(table, {
-      tools: table.tools.filter((x) => x !== tool),
-      disabled: table.disabled.filter((x) => x !== tool),
-    })
+  function saveRows(kind: 'resource' | 'score', rows: SheetRow[]) {
+    if (kind === 'score') {
+      void api.saveSetup(table, { scoreRows: rows })
+      return
+    }
+    void api.saveSetup(table, { resRows: rows, scoreRows: followRename(table.resRows, rows, table.scoreRows) })
   }
 
   function toggleDisabled(tool: TableTool) {
@@ -1139,6 +770,8 @@ function Play({
   }, [table])
 
   // 玩家管理（管理者）
+  // 「你」固定排第一（玩家列表與計分表欄位）
+  const ordered = [...table.players].sort((a, b) => Number(myId !== null && b.userId === myId) - Number(myId !== null && a.userId === myId))
   const boundIds = new Set(table.players.map((p) => p.userId).filter((x): x is string => !!x))
   const takenNames = new Set(table.players.map((p) => p.name.trim()))
   const freeMembers = members.filter((m) => !takenNames.has(m.name) && !(m.userId && boundIds.has(m.userId)))
@@ -1163,36 +796,12 @@ function Play({
     void api.updatePlayer(p, { name: n })
   }
 
-  if (editing) {
-    const locked = new Set((editing === 'resource' ? table.resRows : table.scoreRows).map((r) => r.id))
-    return (
-      <div className="gtb-body">
-        <p className="gtb-steps">{editing === 'resource' ? '新增資源種類' : '新增計分項目'}（原有的不能刪）</p>
-        <RowsEditor
-          kind={editing}
-          rows={draftRows}
-          onChange={setDraftRows}
-          locked={locked}
-          resNames={table.resRows.map((r) => r.name.trim()).filter(Boolean)}
-        />
-        {draftRows.some((r) => !r.name.trim()) && <p className="gtb-error">名稱不能空白。</p>}
-        <NoteBang
-          text={editing === 'resource' ? '新增的資源，每位玩家從起始數量開始。' : '新增的計分項目，所有人先是 0。'}
-        />
-        <div className="gtb-btnrow">
-          <button type="button" className="gtb-btn" disabled={saving} onClick={() => setEditing(null)}>
-            取消
-          </button>
-          <button type="button" className="gtb-btn main" disabled={saving} onClick={() => void finishEdit()}>
-            {saving ? '儲存中…' : '完成'}
-          </button>
-        </div>
-      </div>
-    )
-  }
+  const settings = isAdmin && manageOpen
 
   return (
     <div className="gtb-body">
+      {!settings && (
+        <>
       {timerOn && (
         <RoomTimer
           gatheringId={gatheringId}
@@ -1257,7 +866,7 @@ function Play({
       {shownTab === 'players' && (
         <>
           <ul className="gtb-players">
-            {table.players.map((p) => {
+            {ordered.map((p) => {
               const open = openPlayer === p.id
               const mine = myId !== null && p.userId === myId
               return (
@@ -1358,7 +967,7 @@ function Play({
                 <thead>
                   <tr>
                     <th />
-                    {table.players.map((p) => (
+                    {ordered.map((p) => (
                       <th key={p.id} className={p.left ? 'left' : ''}>
                         {p.name}
                       </th>
@@ -1378,7 +987,7 @@ function Play({
                             {link ? `・取自${link.name}` : ''}
                           </small>
                         </th>
-                        {table.players.map((p) => (
+                        {ordered.map((p) => (
                           <td key={p.id}>
                             {link || !canEdit(p) ? (
                               <span className="gtb-auto">{cellValue(table, row, p.id)}</span>
@@ -1398,13 +1007,13 @@ function Play({
                   })}
                   <tr className="gtb-total">
                     <th>總分</th>
-                    {table.players.map((p) => (
+                    {ordered.map((p) => (
                       <td key={p.id}>{fmt(ranking.totals.find((x) => x.id === p.id)?.total ?? 0)}</td>
                     ))}
                   </tr>
                   <tr className="gtb-rank">
                     <th>名次</th>
-                    {table.players.map((p) => (
+                    {ordered.map((p) => (
                       <td key={p.id}>{ranking.rank.get(p.id) ?? '-'}</td>
                     ))}
                   </tr>
@@ -1431,60 +1040,70 @@ function Play({
         />
       )}
 
-      {isAdmin && (
+        </>
+      )}
+
+      {settings && (
         <div className="gtb-manage" id="gtb-manage">
-          {showTools && (
-            <div className="gtb-card">
-              <button type="button" className="gtb-link" onClick={() => setShowTools(false)}>
-                收起工具與設定
-              </button>
-              <p className="gtb-sub">工具（可停用或移除；移除後資料先保留，再加入就還在）</p>
-              <ul className="gtb-toollist">
-                {ALL_TOOLS.map((tool) => {
-                  const has = table.tools.includes(tool)
+          <div className="gtb-card">
+              <p className="gtb-sub">目前的工具（按 ✕ 停用，停用後不會出現在房間裡）</p>
+              {table.tools.length === 0 && <p className="gtb-muted">還沒有工具，用標題旁的「＋」加入。</p>}
+              <ul className="gtb-toollist gtb-toolsets" style={{ display: 'grid', gap: 12 }}>
+                {ALL_TOOLS.filter((tool) => table.tools.includes(tool)).map((tool) => {
                   const off = table.disabled.includes(tool)
+                  const kind: 'resource' | 'score' | null = tool === 'resource' ? 'resource' : tool === 'score' ? 'score' : null
+                  const rows = kind === 'resource' ? table.resRows : kind === 'score' ? table.scoreRows : null
                   return (
-                    <li key={tool}>
-                      <span>
-                        {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
-                        {has && off ? '（已停用）' : ''}
-                      </span>
-                      {!has ? (
-                        <button type="button" className="gtb-btn" onClick={() => addTool(tool)}>
-                          加入
-                        </button>
-                      ) : (
-                        <span className="gtb-toolbtns">
-                          {off ? (
-                            <button type="button" className="gtb-btn" onClick={() => toggleDisabled(tool)}>
-                              重新啟用
-                            </button>
-                          ) : (
-                            <button type="button" className="gtb-btn" onClick={() => press(`off-${tool}`, () => toggleDisabled(tool))}>
-                              {armed === `off-${tool}` ? '再按一次停用' : '停用'}
-                            </button>
-                          )}
-                          <button type="button" className="gtb-btn" onClick={() => press(`rm-${tool}`, () => removeTool(tool))}>
-                            {armed === `rm-${tool}` ? '再按一次移除' : '移除'}
+                    <li key={tool} className={off ? 'is-off' : ''} style={{ display: 'block' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <b style={{ flex: 1, minWidth: 0 }}>
+                          {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                          {off ? '（已停用）' : ''}
+                        </b>
+                        {kind && !off && (
+                          <button
+                            type="button"
+                            className="ui-iconbtn"
+                            aria-label={kind === 'resource' ? '新增資源' : '新增計分項目'}
+                            onClick={() => setAddRow({ kind, n: Date.now() })}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                              <path d="M12 5v14M5 12h14" />
+                            </svg>
                           </button>
-                        </span>
+                        )}
+                        {off ? (
+                          <button type="button" className="gtb-btn" onClick={() => toggleDisabled(tool)}>
+                            重新啟用
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="ui-iconbtn"
+                            aria-label={`停用${TOOL_INFO[tool].label}`}
+                            onClick={() => setAskOff(tool)}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                              <path d="M6 6l12 12M18 6L6 18" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
+                      {kind && rows && !off && (
+                        <RowsTable
+                          kind={kind}
+                          rows={rows}
+                          onChange={(next) => saveRows(kind, next)}
+                          resNames={kind === 'score' ? table.resRows.map((r) => r.name.trim()).filter(Boolean) : []}
+                          live
+                          addSignal={addRow?.kind === kind ? addRow.n : 0}
+                          onAddHandled={() => setAddRow(null)}
+                        />
                       )}
                     </li>
                   )
                 })}
               </ul>
-              <div className="gtb-btnrow">
-                {table.tools.includes('resource') && (
-                  <button type="button" className="gtb-btn" onClick={() => startEdit('resource')}>
-                    ＋ 新增資源種類
-                  </button>
-                )}
-                {table.tools.includes('score') && (
-                  <button type="button" className="gtb-btn" onClick={() => startEdit('score')}>
-                    ＋ 新增計分項目
-                  </button>
-                )}
-              </div>
 
               <p className="gtb-sub">玩家與帳號綁定（綁定的人可以自己改自己的數字；移除玩家會一併刪掉他的數字）</p>
               <ul className="gtb-list">
@@ -1545,25 +1164,27 @@ function Play({
                 </button>
               </div>
               {manageMsg && <p className="gtb-error">{manageMsg}</p>}
-            </div>
-          )}
+              {!table.closed && (
+                <div className="gtb-btnrow">
+                  <button type="button" className="gtb-btn" onClick={() => press('close', () => void api.saveSetup(table, { closed: true }))}>
+                    {armed === 'close' ? '再按一次，結束這桌' : '結束這桌'}
+                  </button>
+                </div>
+              )}
+          </div>
         </div>
       )}
-
-      <div className="gtb-btnrow">
-        <button type="button" className="gtb-btn" onClick={onBack}>
-          ‹ 回房間
-        </button>
-        {isAdmin && (
-          <button
-            type="button"
-            className="gtb-btn"
-            onClick={() => press('close', () => void api.saveSetup(table, { closed: !table.closed }))}
-          >
-            {table.closed ? '重新開啟這桌' : armed === 'close' ? '再按一次，結束這桌' : '結束這桌'}
-          </button>
-        )}
-      </div>
+      {askOff && (
+        <ConfirmPop
+          title={`停用「${TOOL_INFO[askOff].label}」嗎？`}
+          text="停用後不會出現在房間裡，之後可以在這裡重新啟用。"
+          onOk={() => {
+            toggleDisabled(askOff)
+            setAskOff(null)
+          }}
+          onCancel={() => setAskOff(null)}
+        />
+      )}
     </div>
   )
 }
@@ -1647,7 +1268,6 @@ export default function GameTable({
   games,
   attendees,
   onActiveChange,
-  onRate,
   onMineGames,
 }: {
   gatheringId: string
@@ -1655,9 +1275,7 @@ export default function GameTable({
   games: CoverGame[]
   attendees: string[]
   onActiveChange: (active: boolean) => void
-  // 一般出席者在封面二選一選「去評分」時呼叫（由房間視窗關掉自己、打開評分視窗）
-  onRate?: (games: string[]) => void
-  // 回報「我被加進桌的遊戲」（bggName），評分時用來自動勾選
+  // 回報評分視窗預設要勾選的遊戲（bggName）：今天的遊戲全部勾，只有「這款已開桌、但管理者沒把我加進去」的不勾
   onMineGames?: (bggNames: string[]) => void
 }) {
   const session = useSession()
@@ -1680,21 +1298,17 @@ export default function GameTable({
   const [startMsg, setStartMsg] = useState('')
   const [plusOpen, setPlusOpen] = useState(false)
   const [intent, setIntent] = useState<{ tool: TableTool; n: number } | null>(null)
-  // 全螢幕標題列「⋯」：每按一次 +1，Play 看到變動就展開「工具與設定」並捲過去
-  const [manageN, setManageN] = useState(0)
+  // 全螢幕標題列「⋯」：開＝顯示工具與設定，再按一次回到遊戲畫面
+  const [manageOpen, setManageOpen] = useState(false)
   // 終局記分板：boardOpen＝手動開著；boardSeen＝每桌已經看過（關掉）的終局時間，同一次終局只自動跳出一次
   const [boardOpen, setBoardOpen] = useState(false)
   const [boardSeen, setBoardSeen] = useState<Record<string, number>>({})
   const [hint, setHint] = useState('')
-  const [choose, setChoose] = useState<CoverGame | null>(null)
   // 管理者還沒完成遊戲設定前，成員點封面只看得到：聚會成員、各人玩過這款幾次、歷史最高分
   const [preview, setPreview] = useState<CoverGame | null>(null)
   const [previewStats, setPreviewStats] = useState<{ members: Array<{ n: string; plays: number }>; best: number | null } | null>(null)
   // 管理者點封面開這款前，先選這款要玩的成員（寫入邀請，被選到的人會看到「已被加入遊戲」）
   const [inviting, setInviting] = useState<CoverGame | null>(null)
-  // 一般出席者：這場聚會裡我被邀請、還沒按「加入」的遊戲（bggName）
-  const [myInvites, setMyInvites] = useState<Set<string>>(() => new Set())
-  const [inviteBusy, setInviteBusy] = useState(false)
   const { armed, press } = useArm()
 
   useEffect(() => {
@@ -1723,44 +1337,6 @@ export default function GameTable({
       alive = false
     }
   }, [isAdmin, preview, gatheringId])
-
-  useEffect(() => {
-    if (isAdmin || !myId) return
-    let alive = true
-    function load() {
-      void supabase.rpc('get_my_game_invites').then((res) => {
-        if (!alive || res.error) return
-        const rows = (res.data ?? []) as Array<{ out_gathering_id: string; out_bgg_name: string; out_accepted_at: string | null }>
-        setMyInvites(
-          new Set(rows.filter((r) => r.out_gathering_id === gatheringId && r.out_accepted_at === null).map((r) => r.out_bgg_name)),
-        )
-      })
-    }
-    load()
-    window.addEventListener(INVITES_CHANGED, load)
-    return () => {
-      alive = false
-      window.removeEventListener(INVITES_CHANGED, load)
-    }
-  }, [isAdmin, myId, gatheringId])
-
-  async function acceptInvite(bgg: string) {
-    setInviteBusy(true)
-    const { error } = await supabase.rpc('accept_game_invite', { p_gathering: gatheringId, p_bgg: bgg })
-    setInviteBusy(false)
-    if (error) {
-      setHint('加入失敗，請再試一次。')
-      return
-    }
-    setMyInvites((cur) => {
-      const next = new Set(cur)
-      next.delete(bgg)
-      return next
-    })
-    window.dispatchEvent(new Event(INVITES_CHANGED))
-    setPreview(null)
-    setHint('已加入這款遊戲，等管理者設定完成就能使用。')
-  }
 
   useEffect(() => {
     saveStore(gatheringId, local)
@@ -1803,7 +1379,10 @@ export default function GameTable({
 
   const mineKey = myId
     ? games
-        .filter((g) => shown.some((t) => t.bggName === g.b && t.players.some((p) => p.userId === myId)))
+        .filter((g) => {
+          const ts = shown.filter((t) => t.bggName === g.b)
+          return ts.length === 0 || ts.some((t) => t.players.some((p) => p.userId === myId))
+        })
         .map((g) => g.b)
         .join('|')
     : ''
@@ -1872,26 +1451,6 @@ export default function GameTable({
       const remote = await fetchRemoteDraft(gatheringId, draft.bggName)
       if (remote && remote.updatedBy !== myId) {
         draft = { ...draft, resRows: remote.draft.resRows, scoreRows: remote.draft.scoreRows, dice: remote.draft.dice }
-      }
-    }
-    // 只帶「已按加入」的受邀成員；訪客、自己不受影響。沒有邀請紀錄時維持原樣
-    if (draft.bggName) {
-      const inv = await supabase
-        .from('game_room_invites')
-        .select('user_id, accepted_at')
-        .eq('gathering_id', gatheringId)
-        .eq('bgg_name', draft.bggName)
-      if (!inv.error && inv.data && inv.data.length > 0) {
-        const accepted = new Set(
-          inv.data.filter((x) => x.accepted_at !== null).map((x) => x.user_id as string),
-        )
-        const kept = draft.players.filter((p) => !p.userId || p.userId === myId || accepted.has(p.userId))
-        if (kept.length < 2) {
-          setBusy(false)
-          setStartMsg(`已按「加入」的人不足（含你目前 ${kept.length} 位）。請等對方按加入，或在設定的玩家區手動加入訪客。`)
-          return
-        }
-        draft = { ...draft, players: kept }
       }
     }
     const r = await api.createFromDraft(draft)
@@ -1996,13 +1555,27 @@ export default function GameTable({
     const shell = (
       <div className={`gtb-root gtb-root-x${full ? ' gtb-full' : ''}`}>
         <div className="gtb-head">
+          {full && isAdmin && table.closed && (
+            <button
+              type="button"
+              className={`ui-iconbtn gtb-reopen${armed === 'reopen' ? ' on' : ''}`}
+              aria-label={armed === 'reopen' ? '再按一次，重新開啟這桌' : '重新開啟這桌'}
+              onClick={() => press('reopen', () => void api.saveSetup(table, { closed: false }))}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7" />
+                <path d="M3 4v5h5" />
+              </svg>
+            </button>
+          )}
           <p className="gtb-title">{table.title.trim() || '未命名的一桌'}</p>
           <span className="gtb-badge">{table.phase === 'setup' ? '未完成' : table.closed ? '已結束' : '進行中'}</span>
+          <span className="gtb-headtools">
           {canPlus && (
             <span className="gtp-wrap">
               <button
                 type="button"
-                className="gtp-btn"
+                className="ui-iconbtn"
                 aria-label="加入其他工具"
                 aria-expanded={plusOpen}
                 onClick={() => setPlusOpen((v) => !v)}
@@ -2025,6 +1598,7 @@ export default function GameTable({
                           setPlusOpen(false)
                           void api.saveSetup(table, { tools: [...table.tools, tool] })
                           setIntent({ tool, n: Date.now() })
+                          if (tool === 'resource' || tool === 'score') setManageOpen(true)
                         }}
                       >
                         <span aria-hidden="true">{TOOL_INFO[tool].icon}</span> {TOOL_INFO[tool].label}
@@ -2036,7 +1610,7 @@ export default function GameTable({
             </span>
           )}
           {full && isAdmin && (
-            <button type="button" className="ui-iconbtn gtb-more" aria-label="工具與設定" onClick={() => setManageN((n) => n + 1)}>
+            <button type="button" className="ui-iconbtn gtb-more" aria-label="工具與設定" aria-pressed={manageOpen} onClick={() => setManageOpen((v) => !v)}>
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="5" cy="12" r="1.8" />
                 <circle cx="12" cy="12" r="1.8" />
@@ -2045,12 +1619,16 @@ export default function GameTable({
             </button>
           )}
           {full && (
-            <button type="button" className="ui-iconbtn ui-desktop-close gtb-exit" aria-label="離開全螢幕，回房間" onClick={() => setView({ kind: 'list' })}>
+            <button type="button" className="ui-iconbtn ui-desktop-close gtb-exit" aria-label="離開全螢幕，回房間" onClick={() => {
+              setManageOpen(false)
+              setView({ kind: 'list' })
+            }}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
           )}
+          </span>
         </div>
         <div className={full ? 'gtb-full-body' : undefined}>
         {errorLine}
@@ -2091,9 +1669,8 @@ export default function GameTable({
             }
             members={members}
             onLeft={setLeft}
-            onBack={() => setView({ kind: 'list' })}
             intent={intent}
-            manageN={manageN}
+            manageOpen={manageOpen}
           />
         )}
         </div>
@@ -2162,7 +1739,6 @@ export default function GameTable({
     if (active.length > 0) return active.length > 1 ? `進行中 ×${active.length}` : '進行中'
     if (list.some((t) => t.phase === 'setup')) return '未完成'
     if (list.length > 0) return '已結束'
-    if (!isAdmin && myInvites.has(g.b)) return '邀請你加入'
     return ''
   }
   // 管理者點封面：有其他成員就先選這款的成員，沒有就直接進設定
@@ -2181,21 +1757,19 @@ export default function GameTable({
       else askInvite(g)
       return
     }
-    // 一般出席者：被加進這款遊戲的桌 → 二選一（去評分／使用工具）；沒被加進 → 只提醒
+    // 一般出席者：被設定參加的桌 → 直接進房；還沒被加進 → 只看成員、玩過次數與歷史最高分
     if (list.filter(isMine).length === 0) {
       // 還沒被加進這款的桌（管理者還在設定、或沒把你加進去）：只看聚會成員、玩過次數與歷史最高分
-      setChoose(null)
       setHint('')
       setPreview(g)
       return
     }
     setHint('')
     setPreview(null)
-    setChoose(g)
+    openToolsOf(g)
   }
   function openToolsOf(g: CoverGame) {
     const mineList = tablesOf(g).filter(isMine)
-    setChoose(null)
     if (mineList.length > 0) setView({ kind: 'table', id: pickTable(mineList).id })
   }
 
@@ -2231,7 +1805,7 @@ export default function GameTable({
       {!isAdmin && preview && (
         <div className="gtb-choice" role="dialog" aria-label={preview.name}>
           <p className="gtb-sub">{preview.name}</p>
-          <p className="gtb-muted">管理者還在設定這款遊戲，設定完成後會通知你加入。</p>
+          <p className="gtb-muted">管理者還在設定這款遊戲，設定完成後，點這個封面就能進房。</p>
           <p className="gtb-sub">今天的成員（{members.length}）</p>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4, textAlign: 'left' }}>
             {members.map((m) => {
@@ -2248,11 +1822,6 @@ export default function GameTable({
             <p className="gtb-muted">{previewStats.best !== null ? `歷史最高分 ${previewStats.best} 分` : '還沒有這款的計分紀錄'}</p>
           )}
           <div className="gtb-btnrow">
-            {myInvites.has(preview.b) && (
-              <button type="button" className="gtb-btn main" disabled={inviteBusy} onClick={() => void acceptInvite(preview.b)}>
-                加入這款遊戲
-              </button>
-            )}
             {canHelp && (
               <button type="button" className="gtb-btn" onClick={() => setHelpFor(preview)}>
                 協助設定
@@ -2270,11 +1839,10 @@ export default function GameTable({
           game={{ b: helpFor.b, name: helpFor.name }}
           onClose={() => setHelpFor(null)}
           renderRows={(kind, rows, onChange, resNames) => (
-            <RowsEditor
+            <RowsTable
               kind={kind}
               rows={rows}
               onChange={onChange}
-              locked={new Set()}
               resNames={resNames}
               gameBgg={helpFor.b}
               gameName={helpFor.name}
@@ -2282,31 +1850,6 @@ export default function GameTable({
           )}
         />
       )}
-      {!isAdmin && choose && (
-        <div className="gtb-choice" role="dialog" aria-label={choose.name}>
-          <p className="gtb-sub">{choose.name}</p>
-          <div className="gtb-btnrow">
-            <button
-              type="button"
-              className="gtb-btn"
-              onClick={() => {
-                const g = choose
-                setChoose(null)
-                onRate?.([g.b])
-              }}
-            >
-              去評分
-            </button>
-            <button type="button" className="gtb-btn main" onClick={() => openToolsOf(choose)}>
-              使用工具
-            </button>
-            <button type="button" className="gtb-link" onClick={() => setChoose(null)}>
-              取消
-            </button>
-          </div>
-        </div>
-      )}
-
       {isAdmin && inviting && (
         <InviteMembersSheet
           gatheringId={gatheringId}

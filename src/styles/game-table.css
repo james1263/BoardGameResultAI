@@ -647,16 +647,14 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: 0 14px 12px;
 }
-.gtb-root.gtb-root .gtb-head .gtb-exit,
-.gtb-root.gtb-root .gtb-head .gtb-more {
+.gtb-root.gtb-root .gtb-headtools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
-}
-.gtb-root.gtb-root .gtp-wrap + .gtb-more,
-.gtb-root.gtb-root .gtp-wrap + .gtb-exit,
-.gtb-root.gtb-root .gtb-more + .gtb-exit {
-  margin-left: 8px;
 }
 .gtb-root.gtb-root .gtb-head .gtb-more svg {
   width: 22px;

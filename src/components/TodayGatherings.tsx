@@ -43,7 +43,6 @@ function RoomDialog({
   boardGames,
   onReload,
   onClose,
-  onRate,
   onMine,
   onPickRate,
 }: {
@@ -55,7 +54,6 @@ function RoomDialog({
   boardGames: BoardGame[]
   onReload: () => void
   onClose: () => void
-  onRate: (games: string[]) => void
   onMine: (list: string[]) => void
   onPickRate: () => void
 }) {
@@ -119,7 +117,6 @@ function RoomDialog({
               }))}
               attendees={people.map((person) => person.n)}
               onActiveChange={setTableOpen}
-              onRate={onRate}
               onMineGames={onMine}
             />
 
@@ -318,21 +315,19 @@ export default function TodayGatherings({
   const room = roomIndex >= 0 ? rows[roomIndex] : null
 
   const setMine = useCallback((id: string, list: string[]) => {
-    setMineMap((cur) => (cur[id]?.join('|') === list.join('|') || (!cur[id] && list.length === 0) ? cur : { ...cur, [id]: list }))
+    setMineMap((cur) => (cur[id]?.join('|') === list.join('|') ? cur : { ...cur, [id]: list }))
   }, [])
   // 兩個視窗接力：先關房間視窗，稍等一下再開評分視窗，避免同時改瀏覽紀錄
-  // initial＝評分視窗一開始就勾選的遊戲（封面二選一「去評分」是那一款；「評分今天玩的遊戲」是已進遊戲房間的）
+  // initial＝評分視窗一開始就勾選的遊戲：今天的遊戲全勾，只有管理者沒把我加進去的那款不勾（由 GameTable 回報）
   function openRate(games: string[], initial: string[]) {
     setRoomId(null)
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => setRate({ games, initial }), 350)
   }
-  function startRate(games: string[]) {
-    openRate(games, games)
-  }
   function pickRate(id: string) {
     const list = (details[id]?.games ?? []).map((game) => game.b)
-    openRate(list, mineMap[id] ?? [])
+    // GameTable 還沒回報前（mineMap 沒這場）一律全勾
+    openRate(list, mineMap[id] ?? list)
   }
 
   return (
@@ -384,7 +379,6 @@ export default function TodayGatherings({
               }))}
               attendees={detail.attendees.map((person) => person.n)}
               onActiveChange={noopActive}
-              onRate={startRate}
               onMineGames={(list) => setMine(row.id, list)}
             />
             {detail.games.length > 0 && (
@@ -405,7 +399,6 @@ export default function TodayGatherings({
           boardGames={boardGames}
           onReload={() => void load()}
           onClose={() => setRoomId(null)}
-          onRate={startRate}
           onMine={(list) => setMine(room.id, list)}
           onPickRate={() => pickRate(room.id)}
         />
