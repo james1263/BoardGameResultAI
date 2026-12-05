@@ -235,6 +235,8 @@ export default function TodayGatherings({
   const session = useSession()
   const userId = session?.user?.id ?? null
   const [rows, setRows] = useState<TodayRow[]>([])
+  // 管理者：聚會日已過、還有桌子沒結束也沒打完（分數還沒存）的場次，提醒去結束
+  const [stale, setStale] = useState<Array<{ row: TodayRow; open: number }>>([])
   const [details, setDetails] = useState<Record<string, Detail | null>>({})
   const [roomId, setRoomId] = useState<string | null>(null)
   const [rate, setRate] = useState<{ games: string[]; initial: string[] } | null>(null)
@@ -259,9 +261,8 @@ export default function TodayGatherings({
     const today = todayLocal()
     const res = await supabase.rpc('get_my_gatherings')
     if (res.error) return
-    const list = ((res.data ?? []) as TodayRow[])
-      .filter((row) => row.gathered_on === today && !row.ended_at)
-      .reverse()
+    const all = (res.data ?? []) as TodayRow[]
+    const list = all.filter((row) => row.gathered_on === today && !row.ended_at).reverse()
     const next: Record<string, Detail | null> = {}
     await Promise.all(
       list.map(async (row) => {
@@ -269,9 +270,32 @@ export default function TodayGatherings({
         next[row.id] = d.error ? null : ((d.data as Detail | null) ?? null)
       }),
     )
+    // 忘記按「結束這桌」：過了聚會日、桌子還沒結束也沒打完，管理者打開網站就會看到提醒
+    let staleList: Array<{ row: TodayRow; open: number }> = []
+    if (isAdmin) {
+      const olds = all.filter((row) => row.gathered_on < today && !row.ended_at).slice(0, 10)
+      if (olds.length > 0) {
+        const t = await supabase
+          .from('game_tables')
+          .select('gathering_id, closed, final_at, phase')
+          .in('gathering_id', olds.map((row) => row.id))
+        const open = new Map<string, number>()
+        for (const x of (t.data ?? []) as Array<{ gathering_id: string; closed: boolean; final_at: string | null; phase: string }>) {
+          if (x.phase === 'play' && !x.closed && x.final_at == null) open.set(x.gathering_id, (open.get(x.gathering_id) ?? 0) + 1)
+        }
+        staleList = olds.filter((row) => open.has(row.id)).map((row) => ({ row, open: open.get(row.id) ?? 0 }))
+        await Promise.all(
+          staleList.map(async ({ row }) => {
+            const d = await supabase.rpc('get_gathering_detail', { p_gathering: row.id })
+            next[row.id] = d.error ? null : ((d.data as Detail | null) ?? null)
+          }),
+        )
+      }
+    }
+    setStale(staleList)
     setRows(list)
     setDetails(next)
-  }, [userId])
+  }, [userId, isAdmin])
 
   useEffect(() => {
     void load()
@@ -374,7 +398,8 @@ export default function TodayGatherings({
   }, [autoOpenId, rows, onAutoOpened])
 
   const roomIndex = roomId ? rows.findIndex((row) => row.id === roomId) : -1
-  const room = roomIndex >= 0 ? rows[roomIndex] : null
+  const staleRoom = roomId ? (stale.find((x) => x.row.id === roomId)?.row ?? null) : null
+  const room = roomIndex >= 0 ? rows[roomIndex] : staleRoom
 
   const setMine = useCallback((id: string, list: string[]) => {
     setMineMap((cur) => (cur[id]?.join('|') === list.join('|') ? cur : { ...cur, [id]: list }))
@@ -394,6 +419,24 @@ export default function TodayGatherings({
 
   return (
     <>
+      {isAdmin && stale.length > 0 && (
+        <div className="tr-card tr-card-x">
+          <p className="tr-card-title">還有桌子沒結束</p>
+          <div className="tr-card-list">
+            {stale.map(({ row, open }) => (
+              <button key={row.id} type="button" className="tr-card-item" onClick={() => setRoomId(row.id)}>
+                <span className="tr-card-text">
+                  <b>{row.gathered_on.replaceAll('-', '/')} 的聚會</b>
+                  <span>還有 {open} 桌沒結束，結束後才會存分數</span>
+                </span>
+                <span className="tr-card-go" aria-hidden="true">
+                  進入 ›
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {userId && rows.some((row) => !inlineIds.has(row.id)) && (
         <div className="tr-card tr-card-x">
           <p className="tr-card-title">今日聚會</p>
@@ -454,13 +497,16 @@ export default function TodayGatherings({
       {room && (
         <RoomDialog
           gatheringId={room.id}
-          label={rowLabel(room, roomIndex, rows.length)}
+          label={roomIndex >= 0 ? rowLabel(room, roomIndex, rows.length) : `${room.gathered_on.replaceAll('-', '/')} 的聚會`}
           detail={details[room.id] ?? null}
           isAdmin={isAdmin}
           gameByName={gameByName}
           boardGames={boardGames}
           onReload={() => void load()}
-          onClose={() => setRoomId(null)}
+          onClose={() => {
+            setRoomId(null)
+            void load()
+          }}
           onMine={(list) => setMine(room.id, list)}
           onPickRate={() => pickRate(room.id)}
           onEnded={() => {
