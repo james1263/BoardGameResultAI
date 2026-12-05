@@ -1,0 +1,69 @@
+/* 選遊戲欄位（inline 模式）：欄位本身就是搜尋框，結果清單接在正下方，只有一個框 */
+.gpi-wrap {
+  position: relative;
+  min-width: 0;
+}
+.gpi-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+.gpi-box:focus-within {
+  border-color: color-mix(in srgb, currentColor 60%, transparent);
+}
+.gpi-box svg {
+  flex: none;
+  opacity: 0.7;
+}
+.gpi-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 10px 0;
+}
+.gpi-box input::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+.gpi-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 10px;
+}
+.gpi-item {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.gpi-item:last-child {
+  border-bottom: 0;
+}
+.gpi-main {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gpi-empty {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  opacity: 0.7;
+}
