@@ -534,6 +534,44 @@ export default function NewGatheringWizard({
                     value={gameSearch}
                     onChange={(event) => setGameSearch(event.target.value)}
                   />
+                  {/* 已加入的遊戲放在搜尋框正下面，候選清單接在後面，不用捲到最下面才看到 */}
+                  {games.length === 0 ? (
+                    <p className="ngw-hint">還沒指定遊戲。</p>
+                  ) : (
+                    <ul className="ngw-games">
+                      {games.map((bggName) => {
+                        const list = wanters(bggName)
+                        return (
+                          <li key={bggName} className="ngw-game">
+                            <div className="ngw-game-row">
+                              <b>{gameName.get(bggName) ?? bggName}</b>
+                              <button
+                                type="button"
+                                className="ngw-x"
+                                onClick={() =>
+                                  setGames((current) => current.filter((name) => name !== bggName))
+                                }
+                              >
+                                移除
+                              </button>
+                            </div>
+                            {wantMap && (
+                              <p className="ngw-wanters">
+                                <WantTip label={`${list.length} 人想玩`}>
+                                  {list
+                                    .map(
+                                      (item) =>
+                                        `${item.picked ? '✓ ' : ''}${item.name}${item.contact ? `（${item.contact}）` : ''}`,
+                                    )
+                                    .join('、')}
+                                </WantTip>
+                              </p>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
                   {gameMatches.length > 0 && (
                     <ul className="ngw-results">
                       {gameMatches.map((game) => (
@@ -583,43 +621,6 @@ export default function NewGatheringWizard({
                         })}
                       </ul>
                     </>
-                  )}
-                  {games.length === 0 ? (
-                    <p className="ngw-hint">還沒指定遊戲。</p>
-                  ) : (
-                    <ul className="ngw-games">
-                      {games.map((bggName) => {
-                        const list = wanters(bggName)
-                        return (
-                          <li key={bggName} className="ngw-game">
-                            <div className="ngw-game-row">
-                              <b>{gameName.get(bggName) ?? bggName}</b>
-                              <button
-                                type="button"
-                                className="ngw-x"
-                                onClick={() =>
-                                  setGames((current) => current.filter((name) => name !== bggName))
-                                }
-                              >
-                                移除
-                              </button>
-                            </div>
-                            {wantMap && (
-                              <p className="ngw-wanters">
-                                <WantTip label={`${list.length} 人想玩`}>
-                                  {list
-                                    .map(
-                                      (item) =>
-                                        `${item.picked ? '✓ ' : ''}${item.name}${item.contact ? `（${item.contact}）` : ''}`,
-                                    )
-                                    .join('、')}
-                                </WantTip>
-                              </p>
-                            )}
-                          </li>
-                        )
-                      })}
-                    </ul>
                   )}
                 </section>
               )}
