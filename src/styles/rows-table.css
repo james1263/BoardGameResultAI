@@ -161,6 +161,21 @@
   font-size: 14px;
   line-height: 1.5;
 }
+.rtc-checks p {
+  margin: 0 0 4px;
+  color: inherit;
+}
+.rtc-box .rtc-checks label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: inherit;
+}
+.rtc-checks input {
+  width: 20px;
+  height: 20px;
+}
 .rtc-btns {
   display: flex;
   gap: 8px;

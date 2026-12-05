@@ -149,9 +149,6 @@ const STEP_LABEL: Record<Step, string> = {
 }
 
 function Setup({
-  hasPreset,
-  onSavePreset,
-  onClearPreset,
   draft,
   update,
   members,
@@ -165,9 +162,6 @@ function Setup({
 }: {
   draft: Draft
   update: (fn: (d: Draft) => Draft) => void
-  hasPreset: boolean
-  onSavePreset: () => void
-  onClearPreset: () => void
   members: Member[]
   leftNames: string[]
   busy: boolean
@@ -178,16 +172,7 @@ function Setup({
   locks: SetupLock[]
   onUnlock: (tool: 'resource' | 'score' | 'dice') => void
 }) {
-  const [presetMsg, setPresetMsg] = useState('')
   const lockOf = (tool: 'resource' | 'score' | 'dice') => locks.find((l) => l.tool === tool && !l.mine)
-  function savePreset() {
-    onSavePreset()
-    setPresetMsg('已存成預設，之後每桌都從這組設定開始。')
-  }
-  function clearPreset() {
-    onClearPreset()
-    setPresetMsg('已清除預設；這桌的資源、計分與骰子設定也一併清空。')
-  }
   const steps: Step[] = useMemo(() => {
     const s: Step[] = ['basic', 'tools']
     // 來自預設工具、且已經有內容的項目，跳過設定步驟（按「修改」才會顯示）
@@ -253,13 +238,6 @@ function Setup({
       ...d,
       tools: d.tools.includes(tool) ? d.tools.filter((x) => x !== tool) : [...d.tools, tool],
     }))
-  }
-
-  // 「不使用工具」：清掉所有勾選，直接到確認畫面（沒有工具時步驟只剩 基本資料、選工具、確認）
-  function noTools() {
-    update((d) => ({ ...d, tools: [] }))
-    setMsg('')
-    setIndex(2)
   }
 
   async function openDiceHistory() {
@@ -442,26 +420,6 @@ function Setup({
             </div>
           )}
 
-          {(hasConfig(draft) || hasPreset) && (
-            <div className="gtb-preset">
-              {hasConfig(draft) && (
-                <button type="button" className="gtb-link" onClick={savePreset}>
-                  把這次設定存成預設
-                </button>
-              )}
-              {hasPreset && (
-                <button type="button" className="gtb-link" onClick={clearPreset}>
-                  清除預設
-                </button>
-              )}
-              {presetMsg && <span>{presetMsg}</span>}
-            </div>
-          )}
-          <div className="gtb-preset">
-            <button type="button" className="gtb-link" onClick={noTools}>
-              不使用工具
-            </button>
-          </div>
         </>
       )}
 
@@ -1300,6 +1258,8 @@ export default function GameTable({
   const [intent, setIntent] = useState<{ tool: TableTool; n: number } | null>(null)
   // 全螢幕標題列「⋯」：開＝顯示工具與設定，再按一次回到遊戲畫面
   const [manageOpen, setManageOpen] = useState(false)
+  // 重新開啟這桌：先勾選這次要用的工具（null＝視窗沒開）
+  const [reopenPick, setReopenPick] = useState<TableTool[] | null>(null)
   // 終局記分板：boardOpen＝手動開著；boardSeen＝每桌已經看過（關掉）的終局時間，同一次終局只自動跳出一次
   const [boardOpen, setBoardOpen] = useState(false)
   const [boardSeen, setBoardSeen] = useState<Record<string, number>>({})
@@ -1528,19 +1488,6 @@ export default function GameTable({
               .rpc('game_setup_unlock', { p_gathering: gatheringId, p_bgg: bgg, p_tool: tool })
               .then(() => refreshLocks())
           }}
-          hasPreset={local.preset != null}
-          onSavePreset={() =>
-            setLocal((cur) => (cur.draft ? { ...cur, preset: presetOf(cur.draft) } : cur))
-          }
-          onClearPreset={() =>
-            setLocal((cur) => ({
-              ...cur,
-              preset: null,
-              draft: cur.draft
-                ? { ...cur.draft, resRows: [], scoreRows: [], dice: [], preset: false }
-                : cur.draft,
-            }))
-          }
         />
       </div>
     )
@@ -1558,9 +1505,9 @@ export default function GameTable({
           {full && isAdmin && table.closed && (
             <button
               type="button"
-              className={`ui-iconbtn gtb-reopen${armed === 'reopen' ? ' on' : ''}`}
-              aria-label={armed === 'reopen' ? '再按一次，重新開啟這桌' : '重新開啟這桌'}
-              onClick={() => press('reopen', () => void api.saveSetup(table, { closed: false }))}
+              className="ui-iconbtn gtb-reopen"
+              aria-label="重新開啟這桌"
+              onClick={() => setReopenPick(table.tools.filter((x) => !table.disabled.includes(x)))}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7" />
@@ -1674,6 +1621,34 @@ export default function GameTable({
           />
         )}
         </div>
+        {reopenPick && (
+          <ConfirmPop
+            title="重新開啟這桌"
+            text={
+              <div className="rtc-checks">
+                <p>勾選這次要用的工具；取消勾選的工具會停用，原本的紀錄保留。</p>
+                {ALL_TOOLS.map((tool) => (
+                  <label key={tool}>
+                    <input
+                      type="checkbox"
+                      checked={reopenPick.includes(tool)}
+                      onChange={() =>
+                        setReopenPick(reopenPick.includes(tool) ? reopenPick.filter((x) => x !== tool) : [...reopenPick, tool])
+                      }
+                    />
+                    {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                  </label>
+                ))}
+              </div>
+            }
+            onOk={() => {
+              const tools = ALL_TOOLS.filter((x) => table.tools.includes(x) || reopenPick.includes(x))
+              void api.saveSetup(table, { closed: false, tools, disabled: tools.filter((x) => !reopenPick.includes(x)) })
+              setReopenPick(null)
+            }}
+            onCancel={() => setReopenPick(null)}
+          />
+        )}
         {full && <RoundHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
         {full && <SeatHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
         {full && (

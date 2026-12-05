@@ -35,7 +35,7 @@ export function ConfirmPop({
     <div className="rtc-backdrop" onClick={onCancel}>
       <div className="rtc-box" role="alertdialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <p className="rtc-title">{title}</p>
-        {text && <p className="rtc-text">{text}</p>}
+        {text && <div className="rtc-text">{text}</div>}
         <div className="rtc-btns">
           <button type="button" className="rtc-btn" onClick={onCancel}>
             取消
