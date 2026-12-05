@@ -1,4 +1,4 @@
-/* 選遊戲欄位（inline 模式）：欄位本身就是搜尋框，結果清單接在正下方，只有一個框 */
+/* 選遊戲欄位（inline 模式）：欄位本身就是搜尋框，結果清單浮在欄位正下方（疊在內容上面、不推開下面的畫面），只有一個框 */
 .gpi-wrap {
   position: relative;
   min-width: 0;
@@ -35,13 +35,20 @@
   opacity: 0.6;
 }
 .gpi-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
   list-style: none;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   padding: 0;
   max-height: 30vh;
   overflow-y: auto;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 10px;
+  background: #fbf8ee;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 .gpi-item {
   display: flex;
@@ -63,7 +70,20 @@
   cursor: pointer;
 }
 .gpi-empty {
-  margin: 6px 0 0;
-  padding: 8px 12px;
-  opacity: 0.7;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 10px;
+  background: #fbf8ee;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+:root[data-theme="dark"] .gpi-list,
+:root[data-theme="dark"] .gpi-empty {
+  background: #222c25;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 }

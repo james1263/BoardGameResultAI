@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { PREFIX_TO_BGG, SUFFIX_KIND } from '../data/component/toolCoverage'
 import { FilterIcon } from './ToolIcons'
 import SearchToggle from './SearchToggle'
+import '../styles/tool-coverage.css'
 
 type Game = { bggName: string; name: string; referenceOnly?: boolean }
 type Tpl = { bgg: string; tool: string; official: boolean; shared: boolean }
@@ -21,6 +22,19 @@ type Row = {
 }
 
 const blank = (): Cell => ({ off: 0, shared: 0, file: false })
+
+// 篩選面板：每一列一種專屬資料，三個選項「全部／有／沒有」，後面帶款數
+type FKey = 'cards' | 'resource' | 'score' | 'dice' | 'gallery'
+type Mode = 'all' | 'has' | 'none'
+const FILTER_KINDS: { key: FKey; label: string }[] = [
+    { key: 'cards', label: '卡表' },
+    { key: 'resource', label: '資源' },
+    { key: 'score', label: '計分' },
+    { key: 'dice', label: '骰子' },
+    { key: 'gallery', label: '圖鑑' },
+]
+// 有＝官方專屬或資料檔；只有人分享的算「沒有」（這個分頁的目的是找出還缺官方專屬的遊戲）
+const hasCell = (c: Cell) => c.off > 0 || c.file
 
 // 只看檔名、不載入內容：src\data\component\ 底下的 .ts 檔（lazy，不會被執行）
 const COMPONENT_FILES = Object.keys(import.meta.glob('../data/component/*.ts'))
@@ -61,7 +75,9 @@ export default function ToolCoverageAdmin({
     const [tpls, setTpls] = useState<Tpl[] | null>(null)
     const [error, setError] = useState('')
     const [search, setSearch] = useState('')
-    const [onlyMissing, setOnlyMissing] = useState(true)
+    const [panel, setPanel] = useState(false)
+    const [filters, setFilters] = useState<Record<FKey, Mode>>({ cards: 'all', resource: 'all', score: 'all', dice: 'all', gallery: 'all' })
+    const activeCount = FILTER_KINDS.filter((k) => filters[k.key] !== 'all').length
 
     useEffect(() => {
         let alive = true
@@ -123,7 +139,7 @@ export default function ToolCoverageAdmin({
 
     const keyword = search.trim().toLowerCase()
     const shown = rows
-        .filter((r) => (onlyMissing ? !r.hasOfficial : true))
+        .filter((r) => FILTER_KINDS.every((k) => filters[k.key] === 'all' || (filters[k.key] === 'has') === hasCell(r[k.key])))
         .filter((r) => !keyword || r.game.name.toLowerCase().includes(keyword) || r.game.bggName.toLowerCase().includes(keyword))
         .sort((a, b) => a.game.name.localeCompare(b.game.name, 'zh-Hant'))
 
@@ -135,10 +151,10 @@ export default function ToolCoverageAdmin({
         <>
             <button
                 type="button"
-                className={`ui-iconbtn${onlyMissing ? ' is-on has-dot' : ''}`}
-                aria-label="只顯示還沒有專屬工具資料的遊戲"
-                aria-pressed={onlyMissing}
-                onClick={() => setOnlyMissing((v) => !v)}
+                className={`ui-iconbtn${panel || activeCount > 0 ? ' is-on' : ''}${activeCount > 0 ? ' has-dot' : ''}`}
+                aria-label="篩選"
+                aria-expanded={panel}
+                onClick={() => setPanel((v) => !v)}
             >
                 <FilterIcon />
             </button>
@@ -159,8 +175,39 @@ export default function ToolCoverageAdmin({
                 <>
                     <p style={{ margin: '4px 0 4px', opacity: 0.85 }}>
                         共 {total} 款｜有專屬工具資料 {withOfficial}｜完全沒有 {total - withAny}
-                        {onlyMissing ? '（目前只列還沒有的）' : ''}
+                        {activeCount > 0 ? `（已套用 ${activeCount} 項篩選，列出 ${shown.length} 款）` : ''}
                     </p>
+                    {panel && (
+                        <div className="tc-panel">
+                            {FILTER_KINDS.map((k) => {
+                                const n = rows.filter((r) => hasCell(r[k.key])).length
+                                const opts: [Mode, string, number][] = [
+                                    ['all', '全部', total],
+                                    ['has', '有', n],
+                                    ['none', '沒有', total - n],
+                                ]
+                                return (
+                                    <div className="tc-row" key={k.key}>
+                                        <span className="tc-label">{k.label}</span>
+                                        <div className="tc-chips">
+                                            {opts.map(([m, label, count]) => (
+                                                <button
+                                                    key={m}
+                                                    type="button"
+                                                    className={`tc-chip${filters[k.key] === m ? ' on' : ''}`}
+                                                    aria-pressed={filters[k.key] === m}
+                                                    onClick={() => setFilters((f) => ({ ...f, [k.key]: m }))}
+                                                >
+                                                    {label} <b>{count}</b>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                            <p className="tc-note">有＝官方專屬或資料檔；只有人分享的算「沒有」。</p>
+                        </div>
+                    )}
                     <p style={{ margin: '0 0 10px', opacity: 0.65, fontSize: 12 }}>
                         官＝官方專屬、享＝已分享、檔＝資料檔（卡表、資源、計分預設、圖鑑）；骰子只看資料庫
                     </p>
