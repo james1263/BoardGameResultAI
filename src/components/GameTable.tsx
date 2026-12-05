@@ -2046,6 +2046,12 @@ export default function GameTable({
                 if (!ok) return
               }
               for (const x of [rt, st, dt]) if (x?.id) void useTemplateOnce(x.id)
+              // 再來一局：先把這桌的數字、骰子結果、回合歸零（上一局已存的終局分數會留下來）
+              const rs = await supabase.rpc('game_table_reset_play', { p_table: table.id })
+              if (rs.error) {
+                await askConfirm('再來一局失敗，請稍後再試。', { confirmText: '好', cancelText: '關閉' })
+                return
+              }
               void api.saveSetup(table, {
                 closed: false,
                 tools,
