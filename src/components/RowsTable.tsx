@@ -383,12 +383,12 @@ export default function RowsTable({
               )}
             </span>
 
-            <span className="rt-ops" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <span className="rt-ops">
               {rows.some((x) => x.id === r.id) && rows.length > 1 && (
-                <>
+                <span className="rt-mv">
                   <button
                     type="button"
-                    className="ui-iconbtn"
+                    className="rt-arrow"
                     aria-label={`${r.name || '這一列'}往上移`}
                     disabled={rows[0]?.id === r.id}
                     onClick={() => move(r.id, -1)}
@@ -399,7 +399,7 @@ export default function RowsTable({
                   </button>
                   <button
                     type="button"
-                    className="ui-iconbtn"
+                    className="rt-arrow"
                     aria-label={`${r.name || '這一列'}往下移`}
                     disabled={rows[rows.length - 1]?.id === r.id}
                     onClick={() => move(r.id, 1)}
@@ -408,7 +408,7 @@ export default function RowsTable({
                       <path d="M6 9l6 6 6-6" />
                     </svg>
                   </button>
-                </>
+                </span>
               )}
               <button type="button" className="ui-iconbtn" aria-label={`移除${r.name || '這一列'}`} onClick={() => trash(r)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

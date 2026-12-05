@@ -366,8 +366,12 @@ html.gt-pressing * {
   padding: 8px 0;
   background: #f4f1e6;
 }
+.gt-root.gt-root .tw-navbar {
+  justify-content: space-between;
+}
 .gt-root.gt-root .tw-navbar .gt-primary {
-  flex: 1;
+  margin-left: auto;
+  min-width: 120px;
 }
 :root[data-theme="dark"] .gt-root.gt-root .tw-navbar { background: #222c25; }
 

@@ -4,12 +4,12 @@
 }
 .rt-root.rt-root .rt-grid {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 72px 40px;
+  grid-template-columns: 40px minmax(0, 1fr) 72px 68px;
   align-items: center;
   gap: 6px;
 }
 .rt-root.rt-root .rt-grid.rt-score {
-  grid-template-columns: 40px minmax(0, 1fr) 104px 40px;
+  grid-template-columns: 40px minmax(0, 1fr) 104px 68px;
 }
 .rt-root.rt-root .rt-headrow {
   padding: 4px 0;
@@ -111,6 +111,34 @@
 }
 .rt-root.rt-root .rt-per .rt-numcell {
   border-color: rgba(128, 128, 128, 0.35);
+}
+.rt-root.rt-root .rt-ops {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.rt-root.rt-root .rt-mv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rt-root.rt-root .rt-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 19px;
+  padding: 0;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.rt-root.rt-root .rt-arrow svg {
+  width: 14px;
+  height: 14px;
 }
 .rt-root.rt-root .rt-empty {
   margin: 8px 0 0;

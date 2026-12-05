@@ -52,6 +52,8 @@ export default function GameSheetPicker({
   useBackClose(close, open && !inline)
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  // 按下去那一刻清單是不是開著：開著再點欄位＝收合，沒開＝展開
+  const openBefore = useRef(false)
 
   // inline：點欄位外面就收起清單
   useEffect(() => {
@@ -88,6 +90,17 @@ export default function GameSheetPicker({
             aria-label={title}
             aria-expanded={open}
             autoComplete="off"
+            onPointerDown={() => {
+              openBefore.current = open
+            }}
+            onClick={() => {
+              if (openBefore.current) {
+                close()
+                inputRef.current?.blur()
+              } else {
+                setOpen(true)
+              }
+            }}
             onFocus={() => setOpen(true)}
             onChange={(event) => {
               setQuery(event.target.value)

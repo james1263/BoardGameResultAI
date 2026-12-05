@@ -298,7 +298,7 @@ export function DiceSetup({
             不儲存，{nextLabel}
           </button>
         </div>
-      ) : (
+      ) : onPrev ? null : (
         <div className="gt-actions">
           <button type="button" className="gt-primary" disabled={groups.length === 0} onClick={next}>
             {nextLabel}
@@ -311,6 +311,11 @@ export function DiceSetup({
           <button type="button" className="gt-secondary" disabled={busy} onClick={() => (asking ? setAsking(false) : onPrev())}>
             ‹ 上一步
           </button>
+          {!asking && (
+            <button type="button" className="gt-primary" disabled={groups.length === 0} onClick={next}>
+              {nextLabel}
+            </button>
+          )}
         </div>
       )}
     </div>

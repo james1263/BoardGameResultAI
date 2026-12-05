@@ -271,17 +271,8 @@ export function SheetEditor({
                 不儲存，{useLabel}
               </button>
             </div>
-          ) : isVip ? (
-            <button type="button" className="gt-primary" onClick={startNext}>
-              {useLabel}
-            </button>
-          ) : (
-            <>
-              <button type="button" className="gt-primary" onClick={handleUse}>
-                {useLabel}
-              </button>
-              <HelpNote text="儲存與分享需要 VIP；現在可以直接使用，但關掉後不會保留表單。" />
-            </>
+          ) : isVip ? null : (
+            <HelpNote text="儲存與分享需要 VIP；現在可以直接使用，但關掉後不會保留表單。" />
           )}
         </div>
         {isVip && savedId && initial.mine && (
@@ -290,7 +281,7 @@ export function SheetEditor({
           </button>
         )}
       </div>
-      <div className="ss-prevbar">
+      <div className="ss-prevbar" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         <button
           type="button"
           className="gt-secondary"
@@ -299,6 +290,16 @@ export function SheetEditor({
         >
           ‹ 上一步
         </button>
+        {!(isVip && askSave) && (
+          <button
+            type="button"
+            className="gt-primary"
+            style={{ marginLeft: 'auto', minWidth: 120 }}
+            onClick={isVip ? startNext : handleUse}
+          >
+            {useLabel}
+          </button>
+        )}
       </div>
     </div>
   )
