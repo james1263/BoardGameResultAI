@@ -24,6 +24,8 @@ import RowsTable from './RowsTable'
 import IconView from './IconView'
 import { askConfirm } from '../lib/askConfirm'
 import { HelpNote } from './HelpNote'
+import { useInnerBack, type BackStack } from '../lib/useInnerBack'
+import SaveStep, { newSaveChoice, type SaveChoice } from './ToolSaveStep'
 import '../styles/score-sheet.css'
 
 // 兩個小工具共用這支元件：
@@ -75,6 +77,11 @@ function cleanRows(rows: SheetRow[], tool: ToolKind): SheetRow[] {
     })
 }
 
+// 表單內容指紋：沒有更動任何東西就不問要不要儲存
+function sheetKey(title: string, rows: SheetRow[], tool: ToolKind): string {
+  return JSON.stringify([title.trim(), cleanRows(rows, tool)])
+}
+
 export function SheetEditor({
   initial,
   tool,
@@ -87,6 +94,8 @@ export function SheetEditor({
   gameName,
   all,
   autoBind = false,
+  defaultSave = false,
+  backStack,
 }: {
   initial: SheetTemplate
   tool: ToolKind
@@ -100,6 +109,10 @@ export function SheetEditor({
   all: SheetTemplate[]
   // 小工具已經選了遊戲：存檔直接綁這款，不再問「存成專屬或只存給自己」
   autoBind?: boolean
+  // 歷史工具裡編輯自己存過的表單：「是否儲存」預設「是」（其他地方預設「否」）
+  defaultSave?: boolean
+  // 標題列 ×／手機返回鍵：儲存提問只退一層
+  backStack?: BackStack
 }) {
   const isRes = tool === 'resource'
   const [title, setTitle] = useState(initial.title)
@@ -112,9 +125,19 @@ export function SheetEditor({
   const [busy, setBusy] = useState(false)
   // 按「下一步」後才問要不要儲存（只有 VIP）
   const [askSave, setAskSave] = useState(false)
-  const [customName, setCustomName] = useState(initial.customName ?? '')
-  // 分享給其他 VIP：儲存面板裡一直看得到的開關（預設關）
-  const [shareIt, setShareIt] = useState(initial.isShared)
+  // 是否儲存／是否分享：預設都「否」（名稱沿用上面的名稱欄）
+  const [choice, setChoice] = useState<SaveChoice>(() =>
+    newSaveChoice({ save: defaultSave, share: defaultSave && initial.isShared, customName: initial.customName ?? '' }),
+  )
+  // 一開始的內容：沒改過任何東西就不問要不要儲存
+  const startKey = useRef(sheetKey(initial.title, initial.rows, tool))
+  useInnerBack(backStack, askSave, 2, () => {
+    if (askSave) {
+      setAskSave(false)
+      return true
+    }
+    return false
+  })
 
   function check(): string {
     if (rows.length === 0) return '至少要有一列。'
@@ -126,10 +149,10 @@ export function SheetEditor({
     return {
       id: savedId,
       title: title.trim() || '未命名表單',
-      customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
+      customName: gameBgg ? null : choice.customName.trim().slice(0, 40) || null,
       bggName: initial.bggName,
       isOfficial: initial.isOfficial,
-      isShared: Boolean(gameBgg) || shareIt,
+      isShared: choice.share,
       mine: true,
       rows: cleanRows(rows, tool),
       tool,
@@ -170,6 +193,11 @@ export function SheetEditor({
       return
     }
     setMsg('')
+    // 非 VIP 不能儲存；沒有更動任何東西（例如只是挑一份現成的直接用）就不問
+    if (!isVip || sheetKey(title, rows, tool) === startKey.current) {
+      handleUse()
+      return
+    }
     setAskSave(true)
   }
 
@@ -180,6 +208,12 @@ export function SheetEditor({
       return
     }
     onUse(build())
+  }
+
+  // 「是否儲存」按「是」才存；「否」直接使用
+  function confirmNext() {
+    if (choice.save) void persistAndUse()
+    else handleUse()
   }
 
   async function handleDelete() {
@@ -195,6 +229,46 @@ export function SheetEditor({
     setBusy(false)
     onChanged()
     onBack()
+  }
+
+  // 按「下一步」後的畫面：是否儲存、是否分享（各兩個選項，預設都是「否」）
+  if (isVip && askSave) {
+    return (
+      <div className="ss-root">
+        <div className="ss-bar">
+          <span className="ss-bar-title">{savedId ? '編輯表單' : '新增表單'}</span>
+          <span className="ss-bar-space" />
+        </div>
+        <div className="ss-scroll">
+          <SaveStep
+            what="表單"
+            gameBgg={gameBgg}
+            gameName={gameName}
+            value={{ ...choice, title }}
+            onChange={(c) => {
+              setChoice(c)
+              setTitle(c.title)
+            }}
+            namePlaceholder={isRes ? '表單名稱（例：星河交匯 資源）' : '表單名稱（例：星河交匯 終局）'}
+            msg={msg}
+          />
+        </div>
+        <div className="ss-prevbar" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <button type="button" className="gt-secondary" disabled={busy} onClick={() => setAskSave(false)}>
+            ‹ 上一步
+          </button>
+          <button
+            type="button"
+            className="gt-primary"
+            style={{ marginLeft: 'auto', minWidth: 120 }}
+            disabled={busy}
+            onClick={confirmNext}
+          >
+            {busy ? '儲存中…' : useLabel}
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -238,42 +312,7 @@ export function SheetEditor({
         {msg && <p className="gt-msg ss-msg">{msg}</p>}
 
         <div className="gt-actions ss-actions">
-          {isVip && askSave ? (
-            <div className="ss-savebox">
-              <p className="ss-section">要儲存這份表單嗎？</p>
-              <p className="gt-hint">
-                {gameBgg
-                  ? `儲存後會成為「${gameName || gameBgg}」的專屬工具，下次可以快速套用。`
-                  : '輸入遊戲名稱，下次在小工具右上角的時鐘可以快速套用（自訂名稱最多 5 份）。'}
-              </p>
-              {!gameBgg && (
-                <input
-                  className="gt-input"
-                  value={customName}
-                  maxLength={40}
-                  placeholder="遊戲名稱（選填）"
-                  aria-label="遊戲名稱"
-                  onChange={(event) => setCustomName(event.target.value)}
-                />
-              )}
-              {gameBgg ? (
-                <p className="gt-hint">存起來會分享給其他 VIP（只分享表單，不顯示你的名字）。</p>
-              ) : (
-                <label className="ss-share">
-                  <input type="checkbox" checked={shareIt} onChange={(event) => setShareIt(event.target.checked)} />
-                  分享給其他 VIP（不顯示你的名字）
-                </label>
-              )}
-              <button type="button" className="gt-primary" disabled={busy} onClick={() => void persistAndUse()}>
-                {busy ? '儲存中…' : `儲存並${useLabel}`}
-              </button>
-              <button type="button" className="gt-secondary" disabled={busy} onClick={handleUse}>
-                不儲存，{useLabel}
-              </button>
-            </div>
-          ) : isVip ? null : (
-            <HelpNote text="儲存與分享需要 VIP；現在可以直接使用，但關掉後不會保留表單。" />
-          )}
+          {!isVip && <HelpNote text="儲存與分享需要 VIP；現在可以直接使用，但關掉後不會保留表單。" />}
         </div>
         {isVip && savedId && initial.mine && (
           <button type="button" className="ss-link ss-reset" disabled={busy} onClick={() => void handleDelete()}>
@@ -286,20 +325,18 @@ export function SheetEditor({
           type="button"
           className="gt-secondary"
           disabled={busy}
-          onClick={() => (askSave ? setAskSave(false) : onBack())}
+          onClick={onBack}
         >
           ‹ 上一步
         </button>
-        {!(isVip && askSave) && (
-          <button
-            type="button"
-            className="gt-primary"
-            style={{ marginLeft: 'auto', minWidth: 120 }}
-            onClick={isVip ? startNext : handleUse}
-          >
-            {useLabel}
-          </button>
-        )}
+        <button
+          type="button"
+          className="gt-primary"
+          style={{ marginLeft: 'auto', minWidth: 120 }}
+          onClick={isVip ? startNext : handleUse}
+        >
+          {useLabel}
+        </button>
       </div>
     </div>
   )
@@ -828,6 +865,7 @@ export default function ScoreSheetTool({
   gameBgg,
   gameName,
   compact = false,
+  backStack,
 }: {
   tool?: ToolKind
   // 選好（或剛設定好）表單：交給工作區，由它加進工具並顯示工作畫面
@@ -841,6 +879,8 @@ export default function ScoreSheetTool({
   gameName?: string
   // 小工具工作區用：只列「這款官方專屬＋最常用 5 份」，沒選遊戲就列「我最常用 8 份」；儲存時直接綁選的遊戲
   compact?: boolean
+  // 標題列 ×／手機返回鍵：編輯畫面先退一層（有清單回清單，還沒有任何表單回上一步）
+  backStack?: BackStack
 }) {
   const [mode, setMode] = useState<Mode>({ name: 'list' })
   const [list, setList] = useState<SheetTemplate[]>([])
@@ -903,6 +943,13 @@ export default function ScoreSheetTool({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, list.length])
 
+  useInnerBack(backStack, mode.name === 'edit', 1, () => {
+    if (mode.name !== 'edit') return false
+    if (list.length === 0 && onExit) onExit()
+    else setMode({ name: 'list' })
+    return true
+  })
+
   function copyOf(t: SheetTemplate): SheetTemplate {
     return {
       ...t,
@@ -935,6 +982,7 @@ export default function ScoreSheetTool({
         gameName={gameName ?? ''}
         all={list}
         autoBind={compact && Boolean(gameBgg)}
+        backStack={backStack}
       />
     )
   }

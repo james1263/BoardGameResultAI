@@ -58,6 +58,7 @@ export default function ToolHistory({
   backStack,
   gameBgg,
   gameName,
+  ownBack = true,
 }: {
   // 只顯示目前這種工具的歷史（資源計數器只看資源計數器，計分表只看計分表，骰子只看骰子）
   kind: WsKind
@@ -70,6 +71,8 @@ export default function ToolHistory({
   // 小工具有選遊戲：官方專屬置頂（不占名額）＋這款最常用 5 份；沒選：自己最常用 8 份。搜尋時不受這個上限
   gameBgg?: string | null
   gameName?: string
+  // 手機返回鍵：true＝自己登記一層（獨立使用時）；小工具工作區自己統一處理返回鍵，傳 false
+  ownBack?: boolean
 }) {
   const [ownQuery, setQuery] = useState('')
   const query = extQuery ?? ownQuery
@@ -80,7 +83,7 @@ export default function ToolHistory({
   const alive = useRef(true)
   const supported = kind === 'resource' || kind === 'score' || kind === 'dice' || kind === 'timer'
   // 手機返回鍵只關歷史工具，回到上一個設定階段
-  useBackClose(onClose, true)
+  useBackClose(onClose, ownBack)
   useInnerBack(backStack, editing !== null || pick !== null, 1, () => {
     if (pick) {
       setPick(null)
@@ -186,14 +189,14 @@ export default function ToolHistory({
       }
       return (
         <div className="tw-setup th-root">
-          <DiceSetup askSave nextLabel="完成" seed={seed} backStack={backStack} onNext={done} />
+          <DiceSetup askSave nextLabel="完成" seed={seed} backStack={backStack} onPrev={back} onNext={done} />
         </div>
       )
     }
     if (editing.tool === 'timer') {
       return (
         <div className="tw-setup th-root">
-          <TimerSetup initial={editing.timerConfig ?? null} nextLabel="儲存" onPrev={back} onNext={(cfg) => void saveTimerEdit(cfg)} />
+          <TimerSetup initial={editing.timerConfig ?? null} nextLabel="儲存" onPrev={back} backStack={backStack} onNext={(cfg) => void saveTimerEdit(cfg)} />
         </div>
       )
     }
@@ -209,6 +212,8 @@ export default function ToolHistory({
           onChanged={() => void refresh()}
           gameName=""
           all={list}
+          defaultSave
+          backStack={backStack}
         />
       </div>
     )

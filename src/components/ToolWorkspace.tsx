@@ -40,6 +40,8 @@ type Tool = {
   timer?: TimerConfig | null
   // 骰子有沒有儲存過（資源計數器、計分表看 tpl.id）
   saved?: boolean
+  // 設定頁已經問過（或沒有更動所以不用問）要不要儲存：之後離開不再問
+  decided?: boolean
 }
 
 // 設定到一半離開（× 或關掉視窗）時暫存：只存在記憶體，重新整理網頁就清掉；
@@ -216,7 +218,7 @@ export default function ToolWorkspace({
 
   function finish(tool: Omit<Tool, 'id'>) {
     const id = newToolId()
-    setTools((cur) => [...cur, { ...tool, id }])
+    setTools((cur) => [...cur, { ...tool, id, decided: true }])
     setActiveId(id)
     setQueue(queue.slice(1))
     setHadPlayersPage(false)
@@ -339,6 +341,8 @@ export default function ToolWorkspace({
 
   // 還沒儲存的工具（VIP 才問）：問要不要先儲存；回傳 false＝使用者決定先不移除／不離開
   async function offerSave(target: Tool): Promise<boolean> {
+    // 設定頁已經問過（或完全沒更動）就不再問，避免離開時一直被問
+    if (target.decided) return true
     // 只問「真的填了內容」的工具：空的資源／計分表、沒動過的預設骰子與計時器不問
     const diceFilled = (d: DiceConfig) =>
       groupsOfConfig(d).length > 0 && (Boolean(d.groups?.length) || Boolean(d.group) || d.count !== 2 || d.sides !== 6)
@@ -441,6 +445,11 @@ export default function ToolWorkspace({
       }
       if (historyOpen) {
         closeHistory()
+        return true
+      }
+      // 設定頁：返回鍵＝上一步（回玩家頁、回工作畫面，或回九格）
+      if (setup) {
+        goPrev()
         return true
       }
       return false
@@ -587,6 +596,7 @@ export default function ToolWorkspace({
           gameBgg={game?.key ?? null}
           gameName={game?.label ?? ''}
           compact
+          backStack={backStack}
         />
       )
     }
@@ -598,6 +608,7 @@ export default function ToolWorkspace({
           nextLabel={nextLabel}
           onPrev={goPrev}
           onDirty={markTimerDirty}
+          backStack={backStack}
           gameBgg={game?.key ?? null}
           gameName={game?.label ?? ''}
           onNext={(cfg) => finish({ kind, tpl: null, dice: null, timer: cfg, saved: true })}
@@ -615,8 +626,8 @@ export default function ToolWorkspace({
           gameBgg={game?.key ?? null}
           gameName={game?.label ?? ''}
           backStack={backStack}
-          // 上一步只在要連續設定很多東西時才出現
-          onPrev={hadPlayersPage || stepDone > 0 ? goPrev : undefined}
+          // 上一步一律在左下角、下一步一律在右下角
+          onPrev={goPrev}
           onNext={(cfg) => {
             if (redoDiceId !== null) {
               // 重新設定：換掉原本那個骰子工具，不新增
@@ -774,6 +785,7 @@ export default function ToolWorkspace({
             <ToolHistory
               kind={(setup ? kind : activeTool?.kind) ?? kind}
               backStack={backStack}
+              ownBack={false}
               gameBgg={game?.key ?? null}
               gameName={game?.label ?? ''}
               onApply={applyHistory}

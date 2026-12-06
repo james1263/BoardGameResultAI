@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { checkVip, saveWithGame } from '../lib/scoreSheet'
+import { useInnerBack, type BackStack } from '../lib/useInnerBack'
+import SaveStep, { newSaveChoice, type SaveChoice } from './ToolSaveStep'
 import { DEFAULT_TIMER, type TimerConfig, type TimerMode } from '../lib/toolWorkspace'
 import '../styles/timer-tool.css'
 
@@ -29,6 +31,7 @@ export default function TimerSetup({
   onNext,
   gameBgg,
   gameName,
+  backStack,
 }: {
   initial?: TimerConfig | null
   nextLabel: string
@@ -41,6 +44,8 @@ export default function TimerSetup({
   // 小工具選了遊戲：儲存直接綁這款遊戲（不用再填自訂遊戲名稱）
   gameBgg?: string | null
   gameName?: string
+  // 標題列 ×／手機返回鍵：儲存提問只退一層，由這裡接手
+  backStack?: BackStack
 }) {
   const base = initial ?? DEFAULT_TIMER
   const [mode, setMode] = useState<TimerMode>(base.mode)
@@ -54,10 +59,16 @@ export default function TimerSetup({
   const [asking, setAsking] = useState(false)
   const [pending, setPending] = useState<TimerConfig | null>(null)
   const [isVip, setIsVip] = useState(false)
-  const [title, setTitle] = useState('')
-  const [customName, setCustomName] = useState('')
-  const [shareIt, setShareIt] = useState(false)
+  // 是否儲存／是否分享：預設都「否」
+  const [choice, setChoice] = useState<SaveChoice>(() => newSaveChoice())
   const [busy, setBusy] = useState(false)
+  useInnerBack(backStack, asking, 2, () => {
+    if (asking) {
+      setAsking(false)
+      return true
+    }
+    return false
+  })
 
   const dirty =
     mode !== base.mode ||
@@ -112,7 +123,8 @@ export default function TimerSetup({
       byoSec: Number.isInteger(b) ? b : base.byoSec,
       periods: Number.isInteger(pe) ? pe : base.periods,
     }
-    if (askSave && isVip) {
+    // 沒有更動任何設定就不問要不要儲存
+    if (askSave && isVip && dirty) {
       setPending(cfg)
       setAsking(true)
       return
@@ -127,11 +139,11 @@ export default function TimerSetup({
     const res = await saveWithGame({
       tpl: {
         id: null,
-        title: title.trim() || '倒數計時',
-        customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
+        title: choice.title.trim() || '倒數計時',
+        customName: gameBgg ? null : choice.customName.trim().slice(0, 40) || null,
         bggName: null,
         isOfficial: false,
-        isShared: shareIt,
+        isShared: choice.share,
         mine: true,
         rows: [],
         timerConfig: pending,
@@ -151,104 +163,96 @@ export default function TimerSetup({
     onNext(pending, res.tpl.id)
   }
 
-  return (
-    <div className="tt-root tt-setup">
-      <div className="tt-modes">
-        {MODES.map((m) => (
-          <button key={m.id} type="button" className={mode === m.id ? 'on' : ''} disabled={asking} onClick={() => setMode(m.id)}>
-            {m.label}
+  function confirmSave() {
+    if (!pending) return
+    if (choice.save) void persist()
+    else onNext(pending, null)
+  }
+
+  // 按「下一步」後的畫面：是否儲存、是否分享（各兩個選項，預設都是「否」）
+  if (asking && pending) {
+    return (
+      <div className="tw-setup-body">
+        <SaveStep
+          what="計時器"
+          gameBgg={gameBgg}
+          gameName={gameName}
+          value={choice}
+          onChange={setChoice}
+          namePlaceholder="名稱（例：每回合 60 秒）"
+          msg={error}
+        />
+        <div className="tw-navbar">
+          <button type="button" className="gt-secondary" disabled={busy} onClick={() => setAsking(false)}>
+            ‹ 上一步
           </button>
-        ))}
+          <button type="button" className="gt-primary" disabled={busy} onClick={confirmSave}>
+            {busy ? '儲存中…' : nextLabel}
+          </button>
+        </div>
       </div>
-      <p className="tt-muted">{HINTS[mode]}</p>
+    )
+  }
 
-      {mode === 'single' && (
-        <>
-          <div className="tt-field">
-            <span>分鐘</span>
-            <input inputMode="numeric" value={singleMin} onChange={(e) => setSingleMin(e.target.value)} />
-          </div>
-          <div className="tt-field">
-            <span>秒</span>
-            <input inputMode="numeric" value={singleSec} onChange={(e) => setSingleSec(e.target.value)} />
-          </div>
-        </>
-      )}
-      {mode === 'turn' && (
-        <div className="tt-field">
-          <span>每回合（秒）</span>
-          <input inputMode="numeric" value={turnSec} onChange={(e) => setTurnSec(e.target.value)} />
+  return (
+    <div className="tw-setup-body">
+      <div className="tt-root tt-setup">
+        <div className="tt-modes">
+          {MODES.map((m) => (
+            <button key={m.id} type="button" className={mode === m.id ? 'on' : ''} onClick={() => setMode(m.id)}>
+              {m.label}
+            </button>
+          ))}
         </div>
-      )}
-      {(mode === 'pool' || mode === 'pool_byoyomi') && (
-        <div className="tt-field">
-          <span>每人總時間（分鐘）</span>
-          <input inputMode="numeric" value={poolMin} onChange={(e) => setPoolMin(e.target.value)} />
-        </div>
-      )}
-      {mode === 'pool_byoyomi' && (
-        <>
-          <div className="tt-field">
-            <span>讀秒（每手秒數）</span>
-            <input inputMode="numeric" value={byoSec} onChange={(e) => setByoSec(e.target.value)} />
-          </div>
-          <div className="tt-field">
-            <span>讀秒次數</span>
-            <input inputMode="numeric" value={periods} onChange={(e) => setPeriods(e.target.value)} />
-          </div>
-        </>
-      )}
+        <p className="tt-muted">{HINTS[mode]}</p>
 
-      {error && <p className="tt-error">{error}</p>}
+        {mode === 'single' && (
+          <>
+            <div className="tt-field">
+              <span>分鐘</span>
+              <input inputMode="numeric" value={singleMin} onChange={(e) => setSingleMin(e.target.value)} />
+            </div>
+            <div className="tt-field">
+              <span>秒</span>
+              <input inputMode="numeric" value={singleSec} onChange={(e) => setSingleSec(e.target.value)} />
+            </div>
+          </>
+        )}
+        {mode === 'turn' && (
+          <div className="tt-field">
+            <span>每回合（秒）</span>
+            <input inputMode="numeric" value={turnSec} onChange={(e) => setTurnSec(e.target.value)} />
+          </div>
+        )}
+        {(mode === 'pool' || mode === 'pool_byoyomi') && (
+          <div className="tt-field">
+            <span>每人總時間（分鐘）</span>
+            <input inputMode="numeric" value={poolMin} onChange={(e) => setPoolMin(e.target.value)} />
+          </div>
+        )}
+        {mode === 'pool_byoyomi' && (
+          <>
+            <div className="tt-field">
+              <span>讀秒（每手秒數）</span>
+              <input inputMode="numeric" value={byoSec} onChange={(e) => setByoSec(e.target.value)} />
+            </div>
+            <div className="tt-field">
+              <span>讀秒次數</span>
+              <input inputMode="numeric" value={periods} onChange={(e) => setPeriods(e.target.value)} />
+            </div>
+          </>
+        )}
 
-      {asking && pending && (
-        <div className="ss-savebox">
-          <p className="ss-section">要儲存這個計時器嗎？</p>
-          <p className="gt-hint">
-            {gameBgg
-              ? `儲存後會成為「${gameName || gameBgg}」的歷史設定，下次可以從右上角的時鐘快速帶入。`
-              : '儲存後，下次在小工具右上角的時鐘可以快速帶入（自訂名稱最多 5 份）。'}
-          </p>
-          <input
-            className="gt-input"
-            value={title}
-            maxLength={40}
-            placeholder="名稱（例：每回合 60 秒）"
-            aria-label="名稱"
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          {!gameBgg && (
-            <input
-              className="gt-input"
-              value={customName}
-              maxLength={40}
-              placeholder="遊戲名稱（選填）"
-              aria-label="遊戲名稱"
-              onChange={(e) => setCustomName(e.target.value)}
-            />
-          )}
-          <label className="ss-share">
-            <input type="checkbox" checked={shareIt} onChange={(e) => setShareIt(e.target.checked)} />
-            分享給其他 VIP（不顯示你的名字）
-          </label>
-          <button type="button" className="gt-primary" disabled={busy} onClick={() => void persist()}>
-            {busy ? '儲存中…' : `儲存並${nextLabel}`}
-          </button>
-          <button type="button" className="gt-secondary" disabled={busy} onClick={() => onNext(pending, null)}>
-            不儲存，{nextLabel}
-          </button>
-        </div>
-      )}
+        {error && <p className="tt-error">{error}</p>}
+      </div>
 
       <div className="tw-navbar">
-        <button type="button" className="gt-secondary" disabled={busy} onClick={() => (asking ? setAsking(false) : onPrev())}>
+        <button type="button" className="gt-secondary" disabled={busy} onClick={onPrev}>
           ‹ 上一步
         </button>
-        {!asking && (
-          <button type="button" className="gt-primary" onClick={next}>
-            {nextLabel}
-          </button>
-        )}
+        <button type="button" className="gt-primary" onClick={next}>
+          {nextLabel}
+        </button>
       </div>
     </div>
   )

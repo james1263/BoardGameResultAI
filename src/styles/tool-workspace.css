@@ -27,6 +27,7 @@
 }
 .gt-root.gt-root .tw-setup-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 12px;
 }
@@ -212,13 +213,11 @@ html.gt-pressing * {
   position: sticky;
   bottom: 0;
   display: flex;
+  justify-content: space-between;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: auto;
   padding: 8px 0;
   background: #f4f1e6;
-}
-.gt-root.gt-root .tw-navbar {
-  justify-content: space-between;
 }
 .gt-root.gt-root .tw-navbar .gt-primary {
   margin-left: auto;
@@ -448,3 +447,52 @@ html.gt-pressing * {
 :root[data-theme="dark"] .gt-root.gt-root .tw-menu-tip { color: #b7c4ae; }
 :root[data-theme="dark"] .gt-root.gt-root .tw-menu-x { border-color: #4a5c4e; color: #d6c27a; }
 :root[data-theme="dark"] .gt-root.gt-root .tw-menu-x.danger { border-color: #ff9a86; color: #ff9a86; }
+
+/* ───── 第九版：是否儲存／是否分享（各兩個選項，預設都是「否」） ───── */
+.tw-save {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.tw-yn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tw-yn.off {
+  opacity: 0.5;
+}
+.tw-yn .tw-yn-label {
+  font-weight: 700;
+  text-align: left;
+}
+.tw-yn .tw-yn-btns {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.tw-yn .tw-yn-btns button {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #8fa57a;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tw-yn .tw-yn-btns button.on {
+  border-color: #2f5d3a;
+  background: #2f5d3a;
+  color: #ffffff;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .tw-yn .tw-yn-btns button { border-color: #4a5c4e; }
+:root[data-theme="dark"] .tw-yn .tw-yn-btns button.on {
+  border-color: #4f8a5d;
+  background: #4f8a5d;
+  color: #14201a;
+}

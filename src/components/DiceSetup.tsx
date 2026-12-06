@@ -15,6 +15,7 @@ import {
 } from '../lib/gameTable'
 import { type DiceConfig } from '../lib/toolWorkspace'
 import { useInnerBack, type BackStack } from '../lib/useInnerBack'
+import SaveStep, { newSaveChoice, type SaveChoice } from './ToolSaveStep'
 
 // 擲骰設定頁（小工具工作區、歷史工具編輯、新增聚會精靈共用）。
 // askSave＝按「下一步」後，VIP 會被問要不要儲存（可輸入名稱與自訂遊戲名稱、可分享）。
@@ -43,6 +44,11 @@ export function groupToDiceRow(g: DiceGroup): DiceRow {
 
 export function diceRowToGroup(r: DiceRow): DiceGroup {
   return { ...newDiceGroup(), name: r.name, icon: r.icon, count: r.count, faces: r.faces.map((f) => ({ ...f })) }
+}
+
+// 骰子組的內容指紋：沒有更動任何東西就不問要不要儲存
+function groupsKey(gs: DiceGroup[]): string {
+  return JSON.stringify(gs.map((g) => [g.name.trim(), g.icon ?? '🎲', g.count, g.faces.map((f) => [f.label, f.qty])]))
 }
 
 export type DiceSeed = {
@@ -90,9 +96,17 @@ export function DiceSetup({
   const [fresh, setFresh] = useState(false)
   const [asking, setAsking] = useState(false)
   const [isVip, setIsVip] = useState(false)
-  const [title, setTitle] = useState(seed?.title ?? '')
-  const [customName, setCustomName] = useState(seed?.customName ?? '')
-  const [shareIt, setShareIt] = useState(seed?.shared ?? false)
+  // 是否儲存／是否分享：預設都「否」；編輯歷史工具裡已存的骰組才預設「是」（不然改了等於沒改）
+  const [choice, setChoice] = useState<SaveChoice>(() =>
+    newSaveChoice({
+      save: Boolean(seed?.id),
+      share: Boolean(seed?.id) && (seed?.shared ?? false),
+      title: seed?.title ?? '',
+      customName: seed?.customName ?? '',
+    }),
+  )
+  // 一開始的骰子組
+  const startKey = useRef(groupsKey(groups))
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const editing = groups.find((g) => g.id === editingId) ?? null
@@ -142,7 +156,9 @@ export function DiceSetup({
   }
 
   function next() {
-    if (askSave && isVip) {
+    // 沒有更動任何骰子（顆數、骰面）就不問要不要儲存
+    const changed = groupsKey(groups) !== startKey.current
+    if (askSave && isVip && (changed || Boolean(seed?.id))) {
       setMsg('')
       setAsking(true)
       return
@@ -156,11 +172,11 @@ export function DiceSetup({
     const res = await saveWithGame({
       tpl: {
         id: seed?.id ?? null,
-        title: title.trim() || '骰組',
-        customName: gameBgg ? null : customName.trim().slice(0, 40) || null,
+        title: choice.title.trim() || '骰組',
+        customName: gameBgg ? null : choice.customName.trim().slice(0, 40) || null,
         bggName: seed?.bggName ?? null,
         isOfficial: false,
-        isShared: Boolean(gameBgg) || shareIt,
+        isShared: choice.share,
         mine: true,
         rows: [],
         diceRows: groups.map(groupToDiceRow),
@@ -178,6 +194,12 @@ export function DiceSetup({
       return
     }
     onNext(diceConfigOf(groups), res.tpl.id)
+  }
+
+  // 「是否儲存」按「是」才存；「否」直接往下
+  function confirmSave() {
+    if (choice.save) void persist()
+    else onNext(diceConfigOf(groups), null)
   }
 
   if (editing) {
@@ -198,6 +220,31 @@ export function DiceSetup({
               setFresh(false)
             }}
           />
+        </div>
+      </div>
+    )
+  }
+
+  // 按「下一步」後的畫面：是否儲存、是否分享（各兩個選項，預設都是「否」）
+  if (asking) {
+    return (
+      <div className="tw-setup-body">
+        <SaveStep
+          what="骰組"
+          gameBgg={gameBgg}
+          gameName={gameName}
+          value={choice}
+          onChange={setChoice}
+          namePlaceholder="名稱（例：戰鬥骰組）"
+          msg={msg}
+        />
+        <div className="tw-navbar">
+          <button type="button" className="gt-secondary" disabled={busy} onClick={() => setAsking(false)}>
+            ‹ 上一步
+          </button>
+          <button type="button" className="gt-primary" disabled={busy} onClick={confirmSave}>
+            {busy ? '儲存中…' : nextLabel}
+          </button>
         </div>
       </div>
     )
@@ -257,67 +304,16 @@ export function DiceSetup({
 
       {msg && <p className="gt-msg">{msg}</p>}
 
-      {asking ? (
-        <div className="ss-savebox">
-          <p className="ss-section">要儲存這組骰子嗎？</p>
-          <p className="gt-hint">
-            {gameBgg
-              ? `儲存後會成為「${gameName || gameBgg}」的歷史設定，下次可以從右上角的時鐘快速帶入，也能只挑其中幾組。`
-              : '儲存後，下次在小工具右上角的時鐘可以快速帶入，也能只挑其中幾組（自訂名稱最多 5 份）。'}
-          </p>
-          <input
-            className="gt-input"
-            value={title}
-            maxLength={40}
-            placeholder="名稱（例：戰鬥骰組）"
-            aria-label="名稱"
-            onChange={(event) => setTitle(event.target.value)}
-          />
-          {!gameBgg && (
-            <input
-              className="gt-input"
-              value={customName}
-              maxLength={40}
-              placeholder="遊戲名稱（選填）"
-              aria-label="遊戲名稱"
-              onChange={(event) => setCustomName(event.target.value)}
-            />
-          )}
-          {gameBgg ? (
-            <p className="gt-hint">存起來會分享給其他 VIP（只分享骰組，不顯示你的名字）。</p>
-          ) : (
-            <label className="ss-share">
-              <input type="checkbox" checked={shareIt} onChange={(event) => setShareIt(event.target.checked)} />
-              分享給其他 VIP（不顯示你的名字）
-            </label>
-          )}
-          <button type="button" className="gt-primary" disabled={busy} onClick={() => void persist()}>
-            {busy ? '儲存中…' : `儲存並${nextLabel}`}
-          </button>
-          <button type="button" className="gt-secondary" disabled={busy} onClick={() => onNext(diceConfigOf(groups), null)}>
-            不儲存，{nextLabel}
-          </button>
-        </div>
-      ) : onPrev ? null : (
-        <div className="gt-actions">
-          <button type="button" className="gt-primary" disabled={groups.length === 0} onClick={next}>
-            {nextLabel}
-          </button>
-        </div>
-      )}
-
-      {onPrev && (
-        <div className="tw-navbar">
-          <button type="button" className="gt-secondary" disabled={busy} onClick={() => (asking ? setAsking(false) : onPrev())}>
+      <div className="tw-navbar">
+        {onPrev && (
+          <button type="button" className="gt-secondary" onClick={onPrev}>
             ‹ 上一步
           </button>
-          {!asking && (
-            <button type="button" className="gt-primary" disabled={groups.length === 0} onClick={next}>
-              {nextLabel}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+        <button type="button" className="gt-primary" disabled={groups.length === 0} onClick={next}>
+          {nextLabel}
+        </button>
+      </div>
     </div>
   )
 }
