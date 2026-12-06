@@ -832,7 +832,9 @@ function Play({
 }) {
   const { armed, press } = useArm()
   const [tab, setTab] = useState<Tab>('players')
-  const [openPlayer, setOpenPlayer] = useState<string | null>(null)
+  const [openPlayer, setOpenPlayer] = useState<string | null>(
+    () => (myId === null ? null : table.players.find((x) => x.userId === myId)?.id ?? null),
+  )
   // 工具標題列的「＋」：通知那張表格多開一列
   const [addRow, setAddRow] = useState<{ kind: 'resource' | 'score'; n: number } | null>(null)
   const [askOff, setAskOff] = useState<TableTool | null>(null)
@@ -1046,7 +1048,7 @@ function Play({
               const open = openPlayer === p.id
               const mine = myId !== null && p.userId === myId
               return (
-                <li key={p.id} className={`${p.left ? 'left' : ''}${open ? ' open' : ''}`}>
+                <li key={p.id} className={`${p.left ? 'left' : ''}${open ? ' open' : ''}${mine ? ' mine' : ''}`}>
                   <div className="gtb-phead">
                     <button type="button" className="gtb-pname" onClick={() => setOpenPlayer(open ? null : p.id)} aria-expanded={open}>
                       <b>{p.name}</b>

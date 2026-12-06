@@ -317,8 +317,14 @@ html.gt-pressing * {
   gap: 3px;
 }
 .gt-root.gt-root .tw-pcard.on {
+  min-width: 104px;
+  padding: 10px 14px;
   border-color: #2f5d3a;
   box-shadow: 0 0 0 1px #2f5d3a inset;
+  font-size: 16px;
+}
+.gt-root.gt-root .tw-pcard.on .tw-pres {
+  font-size: 15px;
 }
 .gt-root.gt-root .tw-tabs {
   display: flex;

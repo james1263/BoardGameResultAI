@@ -386,6 +386,28 @@
 .gtb-root.gtb-root .gtb-players > li.open {
   border-color: #2f5d3a;
 }
+.gtb-root.gtb-root .gtb-players > li.mine {
+  padding: 12px 14px;
+  border-width: 2px;
+  border-color: #2f5d3a;
+}
+.gtb-root.gtb-root .gtb-players > li.mine .gtb-pname {
+  font-size: 18px;
+  min-height: 44px;
+}
+.gtb-root.gtb-root .gtb-players > li.mine .gtb-rname {
+  font-size: 17px;
+}
+.gtb-root.gtb-root .gtb-players > li.mine .gtb-sq {
+  width: 48px;
+  height: 48px;
+  font-size: 20px;
+}
+.gtb-root.gtb-root .gtb-players > li.mine .gtb-num {
+  width: 84px;
+  height: 48px;
+  font-size: 20px;
+}
 .gtb-root.gtb-root .gtb-players > li.left {
   opacity: 0.55;
 }
@@ -722,6 +744,12 @@
 }
 .gtb-root.gtb-root .gtb-pcard.me {
   border-color: #2f5d3a;
+  min-width: 128px;
+  padding: 9px 12px;
+  font-size: 16px;
+}
+.gtb-root.gtb-root .gtb-pcard.me .gtb-pres {
+  font-size: 15px;
 }
 .gtb-root.gtb-root .gtb-pcard.left {
   opacity: 0.55;

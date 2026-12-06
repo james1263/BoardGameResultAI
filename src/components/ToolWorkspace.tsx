@@ -853,7 +853,7 @@ export default function ToolWorkspace({
                       <button
                         key={p}
                         type="button"
-                        className={`tw-pcard${resTool !== null && activeTool?.id === resTool.id && p === ap ? ' on' : ''}`}
+                        className={`tw-pcard${p === ap ? ' on' : ''}`}
                         onClick={() => {
                           // 有資源計數器就跳到那位玩家的資源；其他工具只是看名單
                           if (!resTool) return
