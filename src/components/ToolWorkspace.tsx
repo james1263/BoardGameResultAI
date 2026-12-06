@@ -9,10 +9,13 @@ import LadderTool, { LadderIcon } from './LadderTool'
 import PlayersSetup from './PlayersSetup'
 import IconView from './IconView'
 import ToolHistory from './ToolHistory'
+import ToolRoomQr from './ToolRoomQr'
 import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
-import { askConfirm } from '../lib/askConfirm'
+import { askConfirm, showNotice } from '../lib/askConfirm'
+import { closeToolRoom, createToolRoom } from '../lib/toolRoom'
+import { useToolRoomSeats } from '../lib/useToolRoomSeats'
 import { checkVip, clearResourceSnapshot, historyKindOf, saveWithGame, type SheetTemplate } from '../lib/scoreSheet'
 import { MAX_DICE_GROUPS } from '../lib/gameTable'
 import {
@@ -27,6 +30,7 @@ import {
 } from '../lib/toolWorkspace'
 import '../styles/game-table.css'
 import '../styles/tool-workspace.css'
+import '../styles/tool-room.css'
 
 // 小工具工作區：進來先設定工具、按「下一步」才進工作畫面；工作畫面用分頁放所有已加入的工具。
 // 右上「＋」＝再加一個工具（先設定、按下一步才加進來，已有的數字不動）；每個工具都可以移除（按兩次確認）。
@@ -138,6 +142,12 @@ export default function ToolWorkspace({
   const [turnOrder, setTurnOrder] = useState<number[] | null>(null)
   // 資源計數器每位玩家現在的數量（PlayView 回報，上方玩家小卡顯示用）
   const [resValues, setResValues] = useState<Array<Record<string, number>>>([])
+  // 小工具房間（QR 加入）：按標題列 QR 圖示才建房；房間存在時 qrOpen 控制分享視窗
+  const [room, setRoom] = useState<{ id: string; token: string; sig: string } | null>(null)
+  const [qrOpen, setQrOpen] = useState(false)
+  const roomRef = useRef<{ id: string; token: string; sig: string } | null>(null)
+  const roomBusy = useRef(false)
+  const seatTaken = useToolRoomSeats(room?.id ?? null)
   // 設定中的工具（排隊）：第一個就是目前的設定頁；空的就是工作畫面
   const [queue, setQueue] = useState<WsKind[]>(() => d0?.queue ?? [initialKind])
   // stepDone＝已走完的頁數；batchTools＝這一輪連續設定幾個工具（最後一個工具的最後一頁顯示「開始」）
@@ -196,6 +206,8 @@ export default function ToolWorkspace({
       if (confirmTimer.current !== null) window.clearTimeout(confirmTimer.current)
       if (delTimer.current !== null) window.clearTimeout(delTimer.current)
       clearResourceSnapshot()
+      // 關掉小工具就把自己建的房間結束（掃碼的人不能再改）
+      if (roomRef.current) void closeToolRoom(roomRef.current.id)
       // 設定到一半就被關掉：暫存起來，下次打開同一種工具接著設定
       const snap = snapRef.current
       if (snap && snap.queue.length > 0) savedDraft = snap
@@ -506,6 +518,53 @@ export default function ToolWorkspace({
     armConfirm('exit')
   }
 
+  roomRef.current = room
+  // 玩家名單（人數＋名字）的簽名：建房時記下來，之後不一樣就代表名單改過了
+  const playersSig = JSON.stringify(players.map((n) => n.trim()))
+
+  // 標題列 QR 圖示：第一次按建房（用目前的玩家名單），之後只是重新顯示 QR Code
+  async function openRoom() {
+    if (room) {
+      setQrOpen(true)
+      return
+    }
+    if (roomBusy.current) return
+    roomBusy.current = true
+    const res = await createToolRoom(game?.label || '小工具', players.map((n) => n.trim()))
+    roomBusy.current = false
+    if ('error' in res) {
+      await showNotice(res.error)
+      return
+    }
+    setRoom({ ...res, sig: playersSig })
+    setQrOpen(true)
+  }
+
+  // 房主改了玩家人數或名字：停手 1.5 秒後結束舊房間、用新名單建一間新的（新連結與 QR Code，舊的失效、已入座的人要重新掃）
+  async function rebuildRoom() {
+    const old = roomRef.current
+    if (!old || roomBusy.current) return
+    roomBusy.current = true
+    const names = players.map((n) => n.trim())
+    await closeToolRoom(old.id)
+    const res = await createToolRoom(game?.label || '小工具', names)
+    roomBusy.current = false
+    if ('error' in res) {
+      setRoom(null)
+      setQrOpen(false)
+      await showNotice('玩家名單改了，但重建房間失敗：' + res.error + '。舊房間已結束，請再按一次 QR 圖示重新建立。')
+      return
+    }
+    setRoom({ ...res, sig: JSON.stringify(names) })
+  }
+  const rebuildRef = useRef(rebuildRoom)
+  rebuildRef.current = rebuildRoom
+  useEffect(() => {
+    if (!room || room.sig === playersSig) return
+    const t = window.setTimeout(() => void rebuildRef.current(), 1500)
+    return () => window.clearTimeout(t)
+  }, [room, playersSig])
+
   // 可以加的工具：還沒加過、也沒排隊的
   const addable = WS_KINDS.filter((k) => !tools.some((t) => t.kind === k) && !queue.includes(k))
 
@@ -696,6 +755,22 @@ export default function ToolWorkspace({
           )}
         </span>
         <span className="gt-head-actions">
+          {!setup && tools.length > 0 && !historyOpen && (
+            <button
+              type="button"
+              className={`gt-plus${room ? ' on' : ''}`}
+              aria-label="QR Code 邀請朋友加入"
+              title="QR Code 邀請朋友加入"
+              onClick={() => void openRoom()}
+            >
+              <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+                <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" />
+              </svg>
+            </button>
+          )}
           {showHistory && (
           <button
             type="button"
@@ -849,6 +924,7 @@ export default function ToolWorkspace({
                   {hasPlayerTool && (
                     <>
                       <p className="tw-menu-tip">玩家（人數與名字只用在這次）</p>
+                      {room && <p className="tw-menu-tip">已建立 QR 房間：人數或名字改了會自動重建房間，舊 QR Code 失效、已入座的人要重新掃。</p>}
                       <HelpScope api={helpApi}>
                         <PlayersSetup names={players} onChange={setPlayers} />
                       </HelpScope>
@@ -902,6 +978,7 @@ export default function ToolWorkspace({
                         }}
                       >
                         <b>{name.trim() || `玩家${p + 1}`}</b>
+                        {seatTaken.includes(p) && <i className="tr-dot" aria-label="已入座" />}
                         {resTool?.tpl && (
                           <span className="tw-pres">
                             {resTool.tpl.rows
@@ -995,6 +1072,8 @@ export default function ToolWorkspace({
           )}
         </div>
       </div>
+
+      {qrOpen && room && <ToolRoomQr token={room.token} onClose={() => setQrOpen(false)} />}
 
       {plusMenu &&
         createPortal(

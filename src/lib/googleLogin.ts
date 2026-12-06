@@ -7,6 +7,8 @@ export const IN_APP_EVENT = 'boardgame-inapp-browser'
 export const PROFILE_SAVED_EVENT = 'boardgame-profile-saved'
 
 const CHECKIN_KEY = 'boardgame-checkin-token'
+// 小工具房間掃碼連結（?tool=）；和聚會報到碼分開存
+const TOOL_ROOM_KEY = 'boardgame-toolroom-token'
 
 // LINE、Facebook、Instagram 等 App 的內建瀏覽器：Google 不允許在裡面登入
 export function isInAppBrowser(): boolean {
@@ -32,6 +34,8 @@ export function withExternalBrowser(url: string): string {
 export function currentShareLink(): string {
   const origin = window.location.origin
   try {
+    const toolToken = localStorage.getItem(TOOL_ROOM_KEY)
+    if (toolToken) return withExternalBrowser(`${origin}/?tool=${toolToken}`)
     const token = localStorage.getItem(CHECKIN_KEY)
     if (token) return withExternalBrowser(`${origin}/?join=${token}`)
   } catch {

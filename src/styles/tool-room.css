@@ -1,0 +1,28 @@
+/* 小工具房間：掃碼入座視窗（ToolRoomJoin）與房主玩家小卡上的「已入座」點 */
+.tr-backdrop { position: fixed; inset: 0; z-index: 9998; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.tr-box { width: min(420px, 100%); max-height: 90svh; overflow: auto; background: var(--ui-bg, #fffdf6); color: var(--ui-fg, #25301f); border-radius: 14px; padding: 14px 16px 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3); }
+.tr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.tr-title { font-weight: 700; font-size: 1.05rem; text-align: left; }
+.tr-x { border: 0; background: none; font-size: 1.2rem; cursor: pointer; color: inherit; }
+.tr-note { margin: 6px 0 10px; font-size: 0.92rem; text-align: left; opacity: 0.85; }
+.tr-warn { margin: 10px 0 0; font-size: 0.9rem; color: #b3402a; text-align: left; }
+.tr-btn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #2f6b46; color: #fff; font-size: 1rem; cursor: pointer; }
+.tr-btn:disabled { opacity: 0.5; cursor: default; }
+.tr-sub { background: transparent; color: inherit; border: 1px solid currentColor; }
+.tr-actions { display: flex; gap: 8px; margin-top: 12px; }
+.tr-actions .tr-btn { flex: 1; }
+.tr-seats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.tr-seat { min-height: 56px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 6px 12px; border: 1px solid rgba(0, 0, 0, 0.2); border-radius: 10px; background: transparent; color: inherit; cursor: pointer; text-align: left; }
+.tr-seat small { opacity: 0.7; }
+.tr-seat.mine { border-color: #2f6b46; border-width: 2px; }
+.tr-seat:disabled { opacity: 0.45; cursor: default; }
+.tr-mine { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border: 2px solid #2f6b46; border-radius: 14px; background: rgba(47, 107, 70, 0.1); }
+.tr-mine b { font-size: 1.6rem; }
+.tr-mine-tag { font-size: 0.85rem; opacity: 0.75; }
+.tr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tr-list li { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.12); font-size: 0.9rem; }
+.tr-list li.on small { color: #2f6b46; font-weight: 700; }
+.tr-dot { display: inline-block; width: 8px; height: 8px; margin-left: 4px; border-radius: 50%; background: #2f9e5b; vertical-align: middle; }
+:root[data-theme="dark"] .tr-box { background: #1f2923; color: #f5f1e4; }
+:root[data-theme="dark"] .tr-seat, :root[data-theme="dark"] .tr-list li { border-color: rgba(255, 255, 255, 0.25); }
+:root[data-theme="dark"] .tr-mine { background: rgba(74, 122, 88, 0.25); border-color: #4a7a58; }
