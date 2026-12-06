@@ -134,6 +134,8 @@ export default function ToolWorkspace({
   const delTimer = useRef<number | null>(null)
   // 資源計數器：上方玩家小卡點哪位就看哪位（人數變少時用 ap 夾回範圍內）
   const [activePlayer, setActivePlayer] = useState(0)
+  // 計時器輪替順序（玩家索引排列）；null＝照玩家 1、2、3…
+  const [turnOrder, setTurnOrder] = useState<number[] | null>(null)
   // 資源計數器每位玩家現在的數量（PlayView 回報，上方玩家小卡顯示用）
   const [resValues, setResValues] = useState<Array<Record<string, number>>>([])
   // 設定中的工具（排隊）：第一個就是目前的設定頁；空的就是工作畫面
@@ -541,6 +543,15 @@ export default function ToolWorkspace({
     (!needsPlayersPage && (kind === 'dice' || kind === 'timer' || ((kind === 'resource' || kind === 'score') && (formStage === '選表單' || formStage === '新增表單'))))
   const hasPlayerTool = tools.some((t) => WS_INFO[t.kind].needsPlayers)
   const ap = Math.max(0, Math.min(activePlayer, players.length - 1))
+  const turnValid = turnOrder !== null && turnOrder.length === players.length && [...turnOrder].sort((x, y) => x - y).every((v, i) => v === i)
+  const turnList: number[] = turnValid && turnOrder ? turnOrder : players.map((_, i) => i)
+  const moveTurn = (k: number, d: -1 | 1) => {
+    const to = k + d
+    if (to < 0 || to >= turnList.length) return
+    const next = turnList.slice()
+    ;[next[k], next[to]] = [next[to], next[k]]
+    setTurnOrder(next)
+  }
   const resTool = tools.find((t) => t.kind === 'resource' && t.tpl) ?? null
   // 連續設定時，最後一頁顯示「開始」
   const nextLabel = queue.length === 1 && batchTools > 1 ? '開始' : '下一步'
@@ -841,6 +852,34 @@ export default function ToolWorkspace({
                       <HelpScope api={helpApi}>
                         <PlayersSetup names={players} onChange={setPlayers} />
                       </HelpScope>
+                      {tools.some((t) => t.kind === 'timer') && players.length > 1 && (
+                        <>
+                          <p className="tw-menu-tip">計時器輪替順序（預設照玩家順序，可上下調整）</p>
+                          <ul className="tw-menu-tools">
+                            {turnList.map((p, k) => (
+                              <li key={p} data-kind="timer">
+                                <span className="tw-menu-name">
+                                  {k + 1}　{players[p]?.trim() || `玩家${p + 1}`}
+                                </span>
+                                <span style={{ display: 'flex', gap: 6 }}>
+                                  <button type="button" className="tw-menu-x" aria-label="往前" disabled={k === 0} onClick={() => moveTurn(k, -1)}>
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="tw-menu-x"
+                                    aria-label="往後"
+                                    disabled={k === turnList.length - 1}
+                                    onClick={() => moveTurn(k, 1)}
+                                  >
+                                    ↓
+                                  </button>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
                     </>
                   )}
                 </div>
@@ -928,7 +967,7 @@ export default function ToolWorkspace({
                         )}
                         {t.kind === 'timer' && t.timer && (
                           <div className="tw-plain">
-                            <TimerTool config={t.timer} names={players} onTurn={setActivePlayer} />
+                            <TimerTool config={t.timer} names={players} order={turnValid ? turnList : undefined} onTurn={setActivePlayer} />
                           </div>
                         )}
                         {t.kind === 'ladder' && (

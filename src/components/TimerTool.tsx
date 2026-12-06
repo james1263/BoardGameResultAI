@@ -15,10 +15,13 @@ function fmt(sec: number): string {
 export default function TimerTool({
   config,
   names,
+  order,
   onTurn,
 }: {
   config: TimerConfig
   names: string[]
+  // 輪替順序（玩家索引排列，預設照玩家 1、2、3…）；長度對不上人數就退回預設
+  order?: number[]
   // 輪到的玩家換人時回報（上方玩家小卡跟著標示、放大）
   onTurn?: (index: number) => void
 }) {
@@ -40,7 +43,10 @@ export default function TimerTool({
   }, [running, startedAt])
 
   const count = Math.max(1, names.length)
-  const cur = idx % count
+  const valid = !!order && order.length === count && [...order].sort((a, b) => a - b).every((v, i) => v === i)
+  const ord = valid ? (order as number[]) : names.map((_, i) => i)
+  const pos = idx % count
+  const cur = ord[pos] ?? 0
   useEffect(() => {
     if (multi) onTurn?.(cur)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,7 +120,7 @@ export default function TimerTool({
       }
       return out
     })
-    setIdx((cur + 1) % count)
+    setIdx((pos + 1) % count)
     setCarry(0)
     if (running) setStartedAt(Date.now())
   }
@@ -161,7 +167,8 @@ export default function TimerTool({
 
       {multi && (
         <ul className="tt-list">
-          {names.map((name, i) => {
+          {ord.map((i, k) => {
+            const name = names[i] ?? ''
             const isCur = i === cur
             const r = entry(i)
             let val = ''
@@ -170,7 +177,7 @@ export default function TimerTool({
             else if (config.mode === 'pool_byoyomi') val = r.pool > 0 ? fmt(r.pool) : `讀秒 ${r.periods} 次`
             return (
               <li key={i} className={isCur ? 'cur' : ''}>
-                <span className="tt-n">{i + 1}</span>
+                <span className="tt-n">{k + 1}</span>
                 <span className="tt-name">{name}</span>
                 <span className="tt-val">{val}</span>
               </li>
