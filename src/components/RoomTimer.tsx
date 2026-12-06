@@ -286,6 +286,10 @@ export default function RoomTimer({
   const warn = !!cur && !cur.over && cur.left <= 10 && running
   // 計時器跑著時像圍棋鐘（三種模式都一樣）：輪到的人或管理者點一下大區塊 = 結束回合
   const goClock = canAct && running && !!timer
+  // 每個人手機上的大時鐘是「自己的時間」：不是輪到我時，大時鐘顯示我剩多少（輪到誰另外標示）；輪到我才倒數
+  const myUid = players.find((p) => p.out_me)?.out_user_id ?? null
+  const showMine = !!timer && !!myUid && !curIsMe && timer.order_user_ids.includes(myUid)
+  const mineText = !timer || !myUid ? '' : timer.mode === 'turn' ? fmt(timer.turn_seconds) : calc(timer, myUid, false, now).idle
 
   return (
     <div className="rt-root rt-root-x">
@@ -309,18 +313,30 @@ export default function RoomTimer({
       {timer && cur && !editing && (
         <>
           <div
-            className={`rt-clock${cur.over ? ' over' : warn ? ' warn' : ''}${goClock ? ' go' : ''}`}
-            role={goClock ? 'button' : undefined}
-            tabIndex={goClock ? 0 : undefined}
-            onClick={goClock && !busy ? () => void act('next') : undefined}
+            className={showMine ? 'rt-clock' : `rt-clock${cur.over ? ' over' : warn ? ' warn' : ''}${goClock ? ' go' : ''}`}
+            role={!showMine && goClock ? 'button' : undefined}
+            tabIndex={!showMine && goClock ? 0 : undefined}
+            onClick={!showMine && goClock && !busy ? () => void act('next') : undefined}
           >
-            <p className="rt-who">
-              輪到：{curPlayer?.out_name ?? '（已離開）'}
-              {curIsMe ? '（你）' : ''}
-            </p>
-            <p className="rt-time">{cur.over ? '0:00' : fmt(cur.left)}</p>
-            <p className="rt-note">{running ? cur.note : '暫停中，按「開始」繼續'}</p>
-            {goClock && <p className="rt-note rt-gohint">點一下這塊＝結束回合</p>}
+            {showMine ? (
+              <>
+                <p className="rt-who">你的時間</p>
+                <p className="rt-time">{mineText || '—'}</p>
+                <p className="rt-note">
+                  輪到：{curPlayer?.out_name ?? '（已離開）'}，{running ? '等輪到你' : '暫停中'}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="rt-who">
+                  輪到：{curPlayer?.out_name ?? '（已離開）'}
+                  {curIsMe ? '（你）' : ''}
+                </p>
+                <p className="rt-time">{cur.over ? '0:00' : fmt(cur.left)}</p>
+                <p className="rt-note">{running ? cur.note : '暫停中，按「開始」繼續'}</p>
+                {goClock && <p className="rt-note rt-gohint">點一下這塊＝結束回合</p>}
+              </>
+            )}
           </div>
 
           {canAct && (
