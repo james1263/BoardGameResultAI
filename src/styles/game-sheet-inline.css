@@ -87,3 +87,10 @@
   background: #222c25;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 }
+/* 下面放不下時往上展開 */
+.gpi-up .gpi-list,
+.gpi-up .gpi-empty {
+  top: auto;
+  bottom: 100%;
+  margin: 0 0 4px;
+}

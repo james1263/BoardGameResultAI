@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom'
 import type { BoardGame } from '../data/boardGames.generated'
 import { supabase } from '../lib/supabase'
 import { useBackClose } from '../lib/useBackClose'
+import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import SearchToggle from './SearchToggle'
 import '../styles/add-to-gathering.css'
 
 // 今日聚會視窗右上角（管理者）：中途新增遊戲／新增成員
 // 新增遊戲＝gathering_games（被移除過的遊戲清掉 removed_at 就算加回來）；新增成員＝gathering_attendees
 // 新增成員時，聚會連結的人數上限（gathering_checkins.capacity，有設才動）一起 +1
-// 搜尋框一打開就彈鍵盤，輸入後才列出符合的項目（清單不一次全展開）
+// 新增遊戲是「選值」：用 GameSheetPicker 下拉（keepOpen，一次可加好幾款）；
+// 新增成員是「篩選眼前的名單」：用標題列 SearchToggle，輸入後才列出符合的玩家
 
 type Person = { id: string; nickname: string }
 
@@ -67,13 +69,13 @@ export default function AddToGatheringDialog({
 
   const needle = query.trim().toLowerCase()
 
-  const gameMatches = useMemo(() => {
-    if (kind !== 'game' || !gameNames || !needle) return []
+  // 下拉的候選：已在聚會裡的、這次剛加的都拿掉
+  const pickGames = useMemo<PickGame[]>(() => {
+    if (kind !== 'game' || !gameNames) return []
     return boardGames
       .filter((g) => !gameNames.has(g.bggName) && !added.includes(g.bggName))
-      .filter((g) => `${g.name} ${g.bggName}`.toLowerCase().includes(needle))
-      .slice(0, 30)
-  }, [kind, gameNames, boardGames, needle, added])
+      .map((g) => ({ key: g.bggName, label: g.name, search: g.bggName }))
+  }, [kind, gameNames, boardGames, added])
 
   const personMatches = useMemo(() => {
     if (kind !== 'member' || !people || !needle) return []
@@ -83,18 +85,18 @@ export default function AddToGatheringDialog({
       .slice(0, 30)
   }, [kind, people, attendeeIds, needle, added])
 
-  async function addGame(game: BoardGame) {
+  async function addGame(bggName: string) {
     setBusy(true)
     setMessage('')
     const restored = await supabase
       .from('gathering_games')
       .update({ removed_at: null })
       .eq('gathering_id', gatheringId)
-      .eq('bgg_name', game.bggName)
+      .eq('bgg_name', bggName)
       .select('bgg_name')
     let error = restored.error
     if (!error && (restored.data ?? []).length === 0) {
-      const inserted = await supabase.from('gathering_games').insert({ gathering_id: gatheringId, bgg_name: game.bggName })
+      const inserted = await supabase.from('gathering_games').insert({ gathering_id: gatheringId, bgg_name: bggName })
       error = inserted.error
     }
     setBusy(false)
@@ -102,8 +104,7 @@ export default function AddToGatheringDialog({
       setMessage('新增遊戲失敗：' + error.message)
       return
     }
-    setAdded((cur) => [...cur, game.bggName])
-    setQuery('')
+    setAdded((cur) => [...cur, bggName])
     onChanged()
   }
 
@@ -151,11 +152,7 @@ export default function AddToGatheringDialog({
         <div className="tr-sheet-head ui-stog-host">
           <p className="tr-sheet-title">{kind === 'game' ? '新增遊戲' : '新增成員'}</p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <SearchToggle
-              value={query}
-              onChange={setQuery}
-              placeholder={kind === 'game' ? '輸入遊戲名稱' : '輸入玩家暱稱'}
-            />
+            {kind === 'member' && <SearchToggle value={query} onChange={setQuery} placeholder="輸入玩家暱稱" />}
             <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
               ✕
             </button>
@@ -166,11 +163,21 @@ export default function AddToGatheringDialog({
           {message || (loading ? '讀取中…' : '')}
         </p>
 
-        {!loading && needle && kind === 'game' && gameMatches.length === 0 && <p className="tr-muted">找不到可以新增的遊戲。</p>}
-        {!loading && needle && kind === 'member' && personMatches.length === 0 && <p className="tr-muted">找不到可以新增的玩家。</p>}
+        {kind === 'game' && !loading && (
+          <GameSheetPicker
+            games={pickGames}
+            onPick={(key) => void addGame(key)}
+            placeholder="輸入遊戲名稱"
+            title="新增遊戲"
+            disabled={busy}
+            keepOpen
+            autoFocus
+          />
+        )}
 
-        {!loading && !needle && <p className="tr-muted">按右上角的放大鏡搜尋{kind === 'game' ? '遊戲' : '玩家'}。</p>}
-        {(kind === 'game' ? gameMatches.length > 0 : personMatches.length > 0) && (
+        {kind === 'member' && !loading && needle && personMatches.length === 0 && <p className="tr-muted">找不到可以新增的玩家。</p>}
+        {kind === 'member' && !loading && !needle && <p className="tr-muted">按右上角的放大鏡搜尋玩家。</p>}
+        {kind === 'member' && personMatches.length > 0 && (
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 6 }}>
             <colgroup>
               <col />
@@ -178,32 +185,21 @@ export default function AddToGatheringDialog({
             </colgroup>
             <thead>
               <tr style={{ textAlign: 'left', fontSize: 13, opacity: 0.75 }}>
-                <th style={{ padding: '4px 6px', fontWeight: 600 }}>{kind === 'game' ? '遊戲' : '玩家'}</th>
+                <th style={{ padding: '4px 6px', fontWeight: 600 }}>玩家</th>
                 <th style={{ padding: '4px 0 4px 6px' }} />
               </tr>
             </thead>
             <tbody>
-              {kind === 'game'
-                ? gameMatches.map((g) => (
-                    <tr key={g.bggName} style={{ borderTop: '1px solid rgba(127,127,127,0.3)' }}>
-                      <td style={{ padding: '8px 6px', fontWeight: 600, overflowWrap: 'anywhere' }}>{g.name}</td>
-                      <td style={{ padding: '8px 0 8px 6px', textAlign: 'right' }}>
-                        <button type="button" className="loy-mini-btn" disabled={busy} onClick={() => void addGame(g)}>
-                          ＋ 加入
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                : personMatches.map((p) => (
-                    <tr key={p.id} style={{ borderTop: '1px solid rgba(127,127,127,0.3)' }}>
-                      <td style={{ padding: '8px 6px', fontWeight: 600, overflowWrap: 'anywhere' }}>{p.nickname}</td>
-                      <td style={{ padding: '8px 0 8px 6px', textAlign: 'right' }}>
-                        <button type="button" className="loy-mini-btn" disabled={busy} onClick={() => void addMember(p)}>
-                          ＋ 加入
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+              {personMatches.map((p) => (
+                <tr key={p.id} style={{ borderTop: '1px solid rgba(127,127,127,0.3)' }}>
+                  <td style={{ padding: '8px 6px', fontWeight: 600, overflowWrap: 'anywhere' }}>{p.nickname}</td>
+                  <td style={{ padding: '8px 0 8px 6px', textAlign: 'right' }}>
+                    <button type="button" className="loy-mini-btn" disabled={busy} onClick={() => void addMember(p)}>
+                      ＋ 加入
+                    </button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}

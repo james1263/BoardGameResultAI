@@ -8,6 +8,7 @@ import { useBackClose } from '../lib/useBackClose'
 import WantTip from './WantTip'
 import SectionHelp from './SectionHelp'
 import SearchToggle from './SearchToggle'
+import GameSheetPicker from './GameSheetPicker'
 import QrCodeButton from './QrCodeButton'
 import '../styles/new-gathering.css'
 import '../styles/new-gathering-steps.css'
@@ -44,7 +45,6 @@ export default function NewGatheringWizard({
   const [title, setTitle] = useState('')
   const [note, setNote] = useState('')
   const [games, setGames] = useState<string[]>([])
-  const [gameSearch, setGameSearch] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [exempt, setExempt] = useState<string[]>([])
   const [playerSearch, setPlayerSearch] = useState('')
@@ -64,7 +64,6 @@ export default function NewGatheringWizard({
   // 管理員自己玩過的遊戲（讀不到就維持 null＝列出全部）
   const [playedSet, setPlayedSet] = useState<Set<string> | null>(null)
   const adminInit = useRef(false)
-  const gameInputRef = useRef<HTMLInputElement | null>(null)
 
   // 管理者（目前登入者）預設在出席名單並免評分；之後可自行取消勾選
   useEffect(() => {
@@ -128,18 +127,14 @@ export default function NewGatheringWizard({
   const STEP_NAMES = [...BASE_STEPS, '確認']
   const LAST_STEP = STEP_NAMES.length
 
-  const gameMatches = useMemo(() => {
-    const query = normalize(gameSearch)
-    if (!query) return []
-    return allGames
-      .filter(
-        (game) =>
-          !game.referenceOnly &&
-          !games.includes(game.bggName) &&
-          (normalize(game.name).includes(query) || normalize(game.bggName).includes(query)),
-      )
-      .slice(0, 8)
-  }, [allGames, games, gameSearch])
+  // 選遊戲的下拉：已經指定的不再出現
+  const pickOptions = useMemo(
+    () =>
+      allGames
+        .filter((game) => !game.referenceOnly && !games.includes(game.bggName))
+        .map((game) => ({ key: game.bggName, label: game.name, search: game.bggName })),
+    [allGames, games],
+  )
 
   // 第 2 步下方的清單：管理員還沒玩過的遊戲，想玩人數多的排前面；已勾的也留在清單裡
   const unplayed = useMemo(() => {
@@ -150,11 +145,6 @@ export default function NewGatheringWizard({
       .sort((a, b) => b.n - a.n || a.game.name.localeCompare(b.game.name, 'zh-Hant'))
       .slice(0, 80)
   }, [allGames, wantMap, playedSet])
-
-  // 進到第 2 步就直接彈出鍵盤（在按「下一步」的同一次點擊裡 focus，iPhone 才會接受）
-  useEffect(() => {
-    if (step === 2) gameInputRef.current?.focus()
-  }, [step])
 
   const shownPlayers = useMemo(() => {
     const query = normalize(playerSearch)
@@ -523,16 +513,16 @@ export default function NewGatheringWizard({
                     help="沒有指定遊戲就不能建立聚會連結，也沒有評分得點。"
                   />
                   {attempted && stepErrors[2] && <p className="ngw-error">{stepErrors[2]}</p>}
-                  <input
-                    ref={gameInputRef}
-                    type="search"
-                    className="ngw-search"
-                    autoFocus
-                    enterKeyHint="search"
+                  <GameSheetPicker
+                    keepOpen
+                    games={pickOptions}
                     placeholder="輸入遊戲名稱，找到就點選加入"
-                    aria-label="搜尋遊戲"
-                    value={gameSearch}
-                    onChange={(event) => setGameSearch(event.target.value)}
+                    title="指定遊戲"
+                    renderExtra={(key) => {
+                      const count = wantMap ? [...wantMap.values()].filter((s) => s.has(key)).length : 0
+                      return count > 0 ? <small className="ngw-un-want">{count} 人想玩</small> : null
+                    }}
+                    onPick={(key) => setGames((current) => (current.includes(key) ? current : [...current, key]))}
                   />
                   {/* 已加入的遊戲放在搜尋框正下面，候選清單接在後面，不用捲到最下面才看到 */}
                   {games.length === 0 ? (
@@ -572,27 +562,7 @@ export default function NewGatheringWizard({
                       })}
                     </ul>
                   )}
-                  {gameMatches.length > 0 && (
-                    <ul className="ngw-results">
-                      {gameMatches.map((game) => (
-                        <li key={game.bggName}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setGames((current) => [...current, game.bggName])
-                              setGameSearch('')
-                            }}
-                          >
-                            ＋ {game.name}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {gameSearch.trim() !== '' && gameMatches.length === 0 && (
-                    <p className="ngw-hint">找不到符合的遊戲。</p>
-                  )}
-                  {gameSearch.trim() === '' && unplayed.length > 0 && (
+                  {unplayed.length > 0 && (
                     <>
                       <p className="ngw-count">管理員還沒玩過的遊戲（點一下勾選）</p>
                       <ul className="ngw-results ngw-unplayed">

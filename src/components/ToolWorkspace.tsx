@@ -755,7 +755,6 @@ export default function ToolWorkspace({
           {games && games.length > 0 && showHistory && (setup || historyOpen) && (
             <div style={{ display: 'grid', gridTemplateColumns: game ? '1fr auto' : '1fr', gap: 8, alignItems: 'start', margin: '0 0 8px' }}>
               <GameSheetPicker
-                inline
                 games={games}
                 title="設定遊戲"
                 placeholder={game ? game.label : '設定遊戲（選填）：顯示這款的歷史設定'}
