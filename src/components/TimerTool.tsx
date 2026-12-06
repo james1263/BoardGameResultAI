@@ -12,7 +12,16 @@ function fmt(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export default function TimerTool({ config, names }: { config: TimerConfig; names: string[] }) {
+export default function TimerTool({
+  config,
+  names,
+  onTurn,
+}: {
+  config: TimerConfig
+  names: string[]
+  // 輪到的玩家換人時回報（上方玩家小卡跟著標示、放大）
+  onTurn?: (index: number) => void
+}) {
   const multi = config.mode !== 'single'
   const fresh = (): Remain => ({ pool: config.poolSec, periods: config.periods })
   const [running, setRunning] = useState(false)
@@ -32,6 +41,10 @@ export default function TimerTool({ config, names }: { config: TimerConfig; name
 
   const count = Math.max(1, names.length)
   const cur = idx % count
+  useEffect(() => {
+    if (multi) onTurn?.(cur)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur, multi])
   const el = carry + (running && startedAt !== null ? Math.max(0, (now - startedAt) / 1000) : 0)
   const entry = (i: number): Remain => remain[i] ?? fresh()
 

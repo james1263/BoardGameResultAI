@@ -66,7 +66,7 @@ import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, ty
 import SetupHelp, { LockBanner } from './SetupHelp'
 import { FullShell, GameFullNav } from './GameFullScreen'
 import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost, TimerEndButton } from './GameFinal'
-import { SeatButton, SeatHost } from './GameSeats'
+import { SEAT_EVENT, SeatButton, SeatHost } from './GameSeats'
 import InviteMembersSheet from './InviteMembersSheet'
 import '../styles/game-table.css'
 import '../styles/game-table-sync.css'
@@ -1248,6 +1248,19 @@ function Play({
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                               <path d="M12 5v14M5 12h14" />
                             </svg>
+                          </button>
+                        )}
+                        {isAdmin && !off && (tool === 'round' || tool === 'timer') && (
+                          <button
+                            type="button"
+                            className="gtb-btn"
+                            onClick={() =>
+                              window.dispatchEvent(
+                                new CustomEvent(tool === 'round' ? ROUND_SETUP_EVENT : SEAT_EVENT, { detail: { tableId: table.id } }),
+                              )
+                            }
+                          >
+                            調整順位
                           </button>
                         )}
                         {off ? (

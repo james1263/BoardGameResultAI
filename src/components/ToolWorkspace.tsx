@@ -928,7 +928,7 @@ export default function ToolWorkspace({
                         )}
                         {t.kind === 'timer' && t.timer && (
                           <div className="tw-plain">
-                            <TimerTool config={t.timer} names={players} />
+                            <TimerTool config={t.timer} names={players} onTurn={setActivePlayer} />
                           </div>
                         )}
                         {t.kind === 'ladder' && (

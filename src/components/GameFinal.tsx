@@ -494,12 +494,12 @@ export function RoundHost({
 
   // 勾了回合計數器卻還沒設定：管理者進全螢幕時自動跳出設定，每桌只跳一次
   useEffect(() => {
-    // 6-2：要先把「起始玩家與順位」確定（seatInfo.done），才跳出回合設定
-    if (!isAdmin || !tool || set || final || table.closed || !table.seatInfo?.done) return
+    // 順位是選填：沒設順位也直接跳出回合設定，預設照玩家順序排好，可在視窗裡調
+    if (!isAdmin || !tool || set || final || table.closed) return
     if (prompted.current.has(table.id)) return
     prompted.current.add(table.id)
     setOpen(true)
-  }, [isAdmin, tool, set, final, table.closed, table.id, table.seatInfo?.done])
+  }, [isAdmin, tool, set, final, table.closed, table.id])
 
   // 終局分數自動存：只有管理者的手機送出；終局記分板出現（finalAt）或「結束這桌」（closed）之後，
   // 分數有變就重存（debounce 1.5 秒），所以事後有人補填、結束這桌時都會再存一次。只有勾了計分表的桌才存。

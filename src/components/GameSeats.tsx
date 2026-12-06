@@ -44,7 +44,6 @@ export function SeatHost({ table, api, gatheringId, isAdmin, myId }: Props) {
   const info = table.seatInfo ?? null
   const mine = isMine(table, myId)
   const [open, setOpen] = useState(false)
-  const prompted = useRef(new Set<string>())
   const shownKey = useRef('')
   useBackClose(() => setOpen(false), open)
 
@@ -57,12 +56,7 @@ export function SeatHost({ table, api, gatheringId, isAdmin, myId }: Props) {
     return () => window.removeEventListener(SEAT_EVENT, handler)
   }, [table.id])
 
-  // 管理者：勾了回合計數器或計時器、還沒開始選順位，進全螢幕時自動跳出一次
-  useEffect(() => {
-    if (!isAdmin || !need || info || prompted.current.has(table.id)) return
-    prompted.current.add(table.id)
-    setOpen(true)
-  }, [isAdmin, need, info, table.id])
+  // 順位是選填（規則 66）：管理者不再自動跳出；沒設順位時照玩家順序輪，要設從底部「順位」或設定畫面的「調整順位」進來
 
   // 玩家：管理者開始選順位時自動跳出（同一次開始只跳一次）
   const key = info?.open && !info.done ? `${table.id}|${info.start ?? ''}` : ''
