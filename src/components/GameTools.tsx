@@ -6,6 +6,7 @@ import type { PickGame } from './GameSheetPicker'
 import { LadderIcon } from './LadderTool'
 import { clearResourceSnapshot } from '../lib/scoreSheet'
 import { kindOfView } from '../lib/toolWorkspace'
+import { useHasToolDraft } from '../lib/toolDraft'
 import '../styles/game-tools.css'
 import '../styles/tools-float.css'
 import '../styles/home-toolbar.css'
@@ -104,6 +105,8 @@ export function ToolsButton({
   const slideRef = useRef(false)
   const startRef = useRef({ x: 0, y: 0 })
   const btnRef = useRef<HTMLButtonElement>(null)
+  // 有關掉但還沒結束的小工具：圖示右上角顯示紅點
+  const hasDraft = useHasToolDraft()
 
   function clearTimer() {
     if (timerRef.current !== null) {
@@ -218,6 +221,7 @@ export function ToolsButton({
         }}
       >
         <ToolboxIcon />
+        {hasDraft && <span className="gt-dot" aria-label="有還沒結束的小工具" />}
       </button>
       {menu &&
         createPortal(
@@ -498,7 +502,10 @@ export default function GameTools({
   }
 
   return (
-    <div className={`gt-root gt-backdrop${full && kind !== null ? ' gt-backdrop-full' : ''}`} onClick={() => void requestClose()}>
+    <div className={`gt-root gt-backdrop${full && kind !== null ? ' gt-backdrop-full' : ''}`} onClick={() => {
+      // 工作區裡（設定中或使用中）點視窗外面不關閉，避免誤觸就整個消失；只有九格才點外面關閉
+      if (kind === null) void requestClose()
+    }}>
       <div
         className={kind === null ? 'gt-sheet' : `gt-sheet tw-sheet${full ? ' tw-full' : ''}`}
         role="dialog"

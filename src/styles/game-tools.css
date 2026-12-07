@@ -655,3 +655,16 @@
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* 首頁小工具圖示：有暫存的小工具時右上角的紅點 */
+.gt-launch-icon .gt-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--c-paper);
+  border-radius: 50%;
+  background: #d64545;
+  pointer-events: none;
+}

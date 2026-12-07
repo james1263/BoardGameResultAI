@@ -4,20 +4,46 @@
 }
 .rt-root.rt-root .rt-grid {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 72px 68px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'icon name ops'
+    '. value value';
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
 }
-.rt-root.rt-root .rt-grid.rt-score {
-  grid-template-columns: 40px minmax(0, 1fr) 104px 68px;
+.rt-root.rt-root .rt-grid > .rt-icon {
+  grid-area: icon;
+}
+.rt-root.rt-root .rt-grid > .rt-cell,
+.rt-root.rt-root .rt-grid > .rt-in {
+  grid-area: name;
+}
+.rt-root.rt-root .rt-grid > .rt-value {
+  grid-area: value;
+}
+.rt-root.rt-root .rt-grid > .rt-ops {
+  grid-area: ops;
+}
+.rt-root.rt-root .rt-grid .rt-value::before {
+  flex: none;
+  margin-right: 4px;
+  font-size: 13px;
+  opacity: 0.7;
+  content: '起始';
+}
+.rt-root.rt-root .rt-grid.rt-score .rt-value::before {
+  content: '每個幾分';
 }
 .rt-root.rt-root .rt-headrow {
+  display: block;
   padding: 4px 0;
   font-size: 13px;
   opacity: 0.7;
 }
+.rt-root.rt-root .rt-headrow > span:not(.rt-headname) {
+  display: none;
+}
 .rt-root.rt-root .rt-headname {
-  grid-column: 1 / 3;
   padding-left: 6px;
 }
 .rt-root.rt-root .rt-item {
@@ -65,6 +91,7 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+  max-width: 220px;
 }
 .rt-root.rt-root .rt-sign {
   flex: none;

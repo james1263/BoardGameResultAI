@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useHasToolDraft } from '../lib/toolDraft'
 import PlayerPanel from '../PlayerPanel'
 import AdminCenter from './AdminCenter'
 import VipJoinDialog from './VipJoinDialog'
@@ -51,6 +52,8 @@ export default function TopBar({
   const vip = useVip()
   const pendingCount = useAdminPending(isAdmin)
   const errataUnseen = useErrataUnseen(canUseRules && !isAdmin)
+  // 有關掉但還沒結束的小工具：收起圖示列時，右上「⋯」也要有紅點
+  const toolDraft = useHasToolDraft()
   const [isVipDialogOpen, setIsVipDialogOpen] = useState(false)
 
   const showJoinVip = vip.loggedIn && vip.checked && !vip.isVip && !isAdmin
@@ -188,7 +191,7 @@ export default function TopBar({
               <circle cx="12" cy="12" r="1.8" />
               <circle cx="19" cy="12" r="1.8" />
             </svg>
-            {moreDot && !moreOpen && <span className="sb-more-dot" aria-hidden="true" />}
+            {(moreDot || toolDraft) && !moreOpen && <span className="sb-more-dot" aria-hidden="true" />}
           </button>
         )}
       </div>

@@ -357,28 +357,34 @@ function defaultRun(tpl: SheetTemplate, np: number): Run {
 }
 
 // 只讀回每位玩家的數字；玩家名單由工作區共用，不存在這裡
-function loadRun(tpl: SheetTemplate, np: number): Run {
+// 還沒儲存的表單（沒有 id）：數字只暫存在記憶體，用工具 id 當鑰匙，關掉小工具再打開才接得回來
+const memRuns = new Map<string, Run>()
+
+function loadRun(tpl: SheetTemplate, np: number, runKey?: string): Run {
   const run = defaultRun(tpl, np)
-  if (!tpl.id) return run
-  try {
-    const raw = localStorage.getItem(RUN_KEY + tpl.id)
-    if (!raw) return run
-    const p = JSON.parse(raw) as Partial<Run>
-    if (!Array.isArray(p.values)) return run
-    for (let i = 0; i < np; i += 1) {
-      const saved = p.values[i] as Record<string, unknown> | undefined
-      const target = run.values[i]
-      if (saved && typeof saved === 'object' && target) {
-        for (const r of tpl.rows) {
-          const x = saved[r.id]
-          if (typeof x === 'number' && Number.isFinite(x)) target[r.id] = x
-        }
+  let p: Partial<Run> | null = null
+  if (tpl.id) {
+    try {
+      const raw = localStorage.getItem(RUN_KEY + tpl.id)
+      if (raw) p = JSON.parse(raw) as Partial<Run>
+    } catch {
+      return run
+    }
+  } else if (runKey) {
+    p = memRuns.get(runKey) ?? null
+  }
+  if (!p || !Array.isArray(p.values)) return run
+  for (let i = 0; i < np; i += 1) {
+    const saved = p.values[i] as Record<string, unknown> | undefined
+    const target = run.values[i]
+    if (saved && typeof saved === 'object' && target) {
+      for (const r of tpl.rows) {
+        const x = saved[r.id]
+        if (typeof x === 'number' && Number.isFinite(x)) target[r.id] = x
       }
     }
-    return run
-  } catch {
-    return run
   }
+  return run
 }
 
 export function PlayView({
@@ -389,6 +395,7 @@ export function PlayView({
   onPlayer,
   onValues,
   remoteRef,
+  runKey,
 }: {
   tpl: SheetTemplate
   names: string[]
@@ -401,13 +408,15 @@ export function PlayView({
   onPlayer?: (p: number) => void
   // 小工具房間：工作區給一個 ref，這裡登記「寫入別人改的數字」的函式（資源計數器才用）
   remoteRef?: { current: ((seat: number, row: string, value: number) => void) | null }
+  // 還沒儲存的表單用這把鑰匙把數字暫存在記憶體（工作區傳工具 id）
+  runKey?: string
 }) {
   const rows = tpl.rows
   // 資源計數器不計分：沒有總分分頁、沒有每列分數
   const isRes = toolOf(tpl) === 'resource'
   const np = names.length
   const byTabs = player !== undefined
-  const [run, setRun] = useState<Run>(() => loadRun(tpl, np))
+  const [run, setRun] = useState<Run>(() => loadRun(tpl, np, runKey))
   const [tab, setTab] = useState<'input' | 'total'>('input')
   const [sel, setSel] = useState({ p: 0, i: 0 })
   const [open, setOpen] = useState<number | null>(null)
@@ -424,13 +433,16 @@ export function PlayView({
   useEffect(() => subscribeResourceSnapshot(() => setTick((n) => n + 1)), [])
 
   useEffect(() => {
-    if (!tpl.id) return
+    if (!tpl.id) {
+      if (runKey) memRuns.set(runKey, run)
+      return
+    }
     try {
       localStorage.setItem(RUN_KEY + tpl.id, JSON.stringify(run))
     } catch {
       // 存不了就算了
     }
-  }, [run, tpl.id])
+  }, [run, tpl.id, runKey])
 
   // 玩家人數（工作區共用）變了：這個表的數字跟著補齊或截掉
   useEffect(() => {

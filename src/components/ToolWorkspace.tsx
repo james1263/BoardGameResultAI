@@ -17,6 +17,7 @@ import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { askConfirm, showNotice } from '../lib/askConfirm'
+import { deleteToolDraft, getToolDraft, setToolDraft } from '../lib/toolDraft'
 import {
   closeToolRoom,
   createToolRoom,
@@ -61,8 +62,9 @@ type Tool = {
   decided?: boolean
 }
 
-// 設定到一半離開（× 或關掉視窗）時暫存：只存在記憶體，重新整理網頁就清掉；
-// 暫存的是「已加進來的工具、玩家名單、排隊中的設定」，各工具內填到一半的欄位與數字不保留。
+// 離開（× 或關掉視窗）時暫存：只存在記憶體，重新整理網頁就清掉；每一種工具各存一份（存在 toolDraft.ts）。
+// 暫存的是「已加進來的工具、玩家名單、排隊中的設定」，還沒儲存的計分表／資源數字另存在 ScoreSheetTool 的記憶體；
+// 設定頁填到一半的欄位、骰子紀錄、計時器剩餘時間不保留。
 type Draft = {
   initialKind: WsKind
   tools: Tool[]
@@ -75,7 +77,6 @@ type Draft = {
   hadPlayersPage: boolean
   game?: { key: string; label: string } | null
 }
-let savedDraft: Draft | null = null
 
 // 還要走幾頁：需要玩家的工具先有一頁玩家（只有第一次，爬梯子每次都有），再有一頁表單／骰子（爬梯子只有玩家頁）
 function remainingPages(queue: WsKind[], confirmed: boolean): number {
@@ -138,7 +139,7 @@ export default function ToolWorkspace({
   // 「設定遊戲」可選的遊戲（選填）：選了才依這款列歷史設定，儲存時綁這款；沒選就列自己最常用的
   games?: PickGame[]
 }) {
-  const draft = useRef<Draft | null>(savedDraft && savedDraft.initialKind === initialKind ? savedDraft : null)
+  const draft = useRef<Draft | null>(getToolDraft<Draft>(initialKind))
   const d0 = draft.current
   const [tools, setTools] = useState<Tool[]>(() => d0?.tools ?? [])
   const [activeId, setActiveId] = useState<string | null>(() => d0?.activeId ?? null)
@@ -236,17 +237,20 @@ export default function ToolWorkspace({
   snapRef.current = { initialKind, tools, activeId, players, playersConfirmed, queue, stepDone, batchTools, hadPlayersPage, game }
 
   useEffect(() => {
-    savedDraft = null
+    // 暫存已經讀進畫面了，先清掉（關掉時再依現況重存），首頁小工具的紅點才會對
+    deleteToolDraft(initialKind)
     return () => {
       if (confirmTimer.current !== null) window.clearTimeout(confirmTimer.current)
       if (delTimer.current !== null) window.clearTimeout(delTimer.current)
       clearResourceSnapshot()
       // 關掉小工具就把自己建的房間結束（掃碼的人不能再改）
       if (roomRef.current) void closeToolRoom(roomRef.current.id)
-      // 設定到一半就被關掉：暫存起來，下次打開同一種工具接著設定
+      // 關掉小工具：有加進來的工具、或設定走過第一頁，就暫存起來，下次打開同一種工具接著用（首頁小工具圖示會有紅點）
       const snap = snapRef.current
-      if (snap && snap.queue.length > 0) savedDraft = snap
+      if (snap && (snap.tools.length > 0 || snap.stepDone > 0 || snap.playersConfirmed)) setToolDraft(snap.initialKind, snap)
+      else deleteToolDraft(initialKind)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function armConfirm(what: 'del' | 'exit') {
@@ -1203,6 +1207,7 @@ export default function ToolWorkspace({
                         {(t.kind === 'resource' || t.kind === 'score') && t.tpl && (
                           <PlayView
                             tpl={t.tpl}
+                            runKey={t.id}
                             names={players}
                             onNames={setPlayers}
                             active={show}
