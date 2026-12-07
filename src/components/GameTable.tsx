@@ -1623,6 +1623,20 @@ export default function GameTable({
     [api.tables, local.left],
   )
   const shown = tables.filter((t) => isAdmin || t.phase === 'play')
+  // 成員看著「管理者還在設定」的預覽時，一旦管理者開桌並把自己加進這款的桌，就自動關掉預覽、進房（不必重新整理）
+  useEffect(() => {
+    if (isAdmin || !preview || !myId) return
+    const mine = shown.filter(
+      (t) => t.bggName === preview.b && t.players.some((p) => p.userId === myId),
+    )
+    if (mine.length === 0) return
+    const active = mine.filter((t) => t.phase === 'play' && !t.closed)
+    const pool = active.length > 0 ? active : mine
+    const pick = pool.reduce((a, b) => (b.createdAt > a.createdAt ? b : a))
+    setPreview(null)
+    setHint('')
+    setView({ kind: 'table', id: pick.id })
+  }, [isAdmin, preview, myId, shown])
   const table = view.kind === 'table' ? (tables.find((t) => t.id === view.id) ?? null) : null
 
   // 這桌已經打完（終局記分板看過、分數已存）但還沒結束：管理者打開房間時自動問要不要結束這桌
