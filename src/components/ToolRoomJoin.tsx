@@ -292,8 +292,11 @@ export default function ToolRoomJoin() {
         )}
         {roomId && (resTool || diceTool) && <ToolRoomRolls roomId={roomId} />}
         <ul className="tr-list">
-          {info.names.map((_, s) =>
-            s === mine ? null : (
+          {/* 規則 70：自己置頂，下面從自己的下一位開始、環狀排列（例如 4 人、自己是玩家 3 → 4、1、2）；沒有順位資料時照玩家 N 編號 */}
+          {info.names
+            .map((_, k) => (mine + 1 + k) % info.names.length)
+            .filter((s) => s !== mine)
+            .map((s) => (
               <li key={s} className={info.taken.includes(s) ? 'on' : ''}>
                 <span>{seatLabel(info.names, s)}</span>
                 {resTool && (
@@ -308,8 +311,7 @@ export default function ToolRoomJoin() {
                 )}
                 <small>{info.taken.includes(s) ? '已入座' : '還沒人'}</small>
               </li>
-            ),
-          )}
+            ))}
         </ul>
         <div className="tr-actions">
           <button type="button" className="tr-btn tr-sub" disabled={busy} onClick={() => setChanging(true)}>
