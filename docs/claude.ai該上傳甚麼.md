@@ -1,12 +1,13 @@
 # claude.ai該上傳甚麼.md — 「做什麼要傳哪份」對照（第四十二次重生更新）
+> 2026-12-07 更新：claude.ai 專案「Boardgame」多放第六份 `網站商業模式與產品設計筆記_Toys_Under.md`（通用產品設計原則，做商業規劃、推薦、問答引導、紀錄功能時用）；專案現在放六份。`商業模式.md` 加第 12 節、`未來目標_產品路線.md` 加 13.10；`QUICKSTART.md` 第 0 節要同步改成六份（下次更新時改）。`App.tsx` 掛載 `<ToolRoomJoin />` 已在 2026-12-07 交付、待 push。
 > 2026-12-06 第四十二次重生更新：`架構與資料庫.md` 加「10 補 5」（小工具房間四張表與九個函式）；`架構_聚會房間與小工具.md` 25.9 補與 25.10、`連帶關係圖_近期新增.md` 第 26 節、`畫面清單.md` 第 9 節要等使用者貼入 `docs\第四十二次重生_貼入段落.md` 後才有；新增小工具房間第 2 批的「做小工具 QR 加入」更新版。專案放的五份沒變。
 > 2026-12-06 第四十一次重生更新：`連帶關係圖_近期新增.md` 第 9～26 節（第 26 節要貼入後才有）；`架構_聚會房間與小工具.md` 加 25.8（增補）、25.9（小工具 QR 加入提案）、`架構與資料庫.md` 加「10 補 4」、`畫面清單.md` 加第 8 節；新增「小工具 QR 加入」與「全站選遊戲下拉」兩條對照。`QUICKSTART_教訓與陷阱.md` 這次沒動，項數仍 1～175。
 > 2026-12-05 深夜第四十次重生更新：`教訓與陷阱` 項數 1～139 → 1～175；`連帶關係圖_近期新增.md` 第 9～23 → 9～24 節；`架構_聚會房間與小工具.md` 加 25.7、`架構與資料庫.md` 加「10 補 3」、`畫面清單.md` 加第 7 節；新增「管理中心工具分頁」與「小工具歷史設定」兩條對照。
 
 > 2026-12-04 第三十九次重生更新：專案檔案列表補上 `QUICKSTART.md`（原本漏寫）、新增兩個存檔檔、更新各檔章節範圍。2026-12-04 第三十八次重建：先前電腦與專案裡的同名檔，內容其實是 `架構_聚會房間與小工具.md` 的完整複本（兩份位元組完全相同），傳錯了；請用這份覆蓋 `docs\claude.ai該上傳甚麼.md` 與 claude.ai 專案裡的副本。內容來自 `QUICKSTART.md` 第 0 節，之後兩邊要同步更新。
-> claude.ai 專案「Boardgame」只放：`QUICKSTART.md`、`生成後.md`、`bggName清單.md`、`商業模式.md`、本檔；其餘在 `D:\BoardGameResultAI\docs\`，需要時才拖進聊天室。
+> claude.ai 專案「Boardgame」只放：`QUICKSTART.md`、`生成後.md`、`bggName清單.md`、`商業模式.md`、`網站商業模式與產品設計筆記_Toys_Under.md`、本檔；其餘在 `D:\BoardGameResultAI\docs\`，需要時才拖進聊天室。
 
-專案檔案（claude.ai 專案「Boardgame」）只放：`QUICKSTART.md`、`生成後.md`、`bggName清單.md`、`商業模式.md`、本檔（共五份，改完重傳覆蓋；`商業模式.md` 是 2026-11-30 起每個功能決策的依據，所以放專案）。其餘檔案在使用者電腦 `D:\BoardGameResultAI\docs\`（2026-11-30 起搬進 docs，搬移結果待回報〔未驗證〕；以前在根目錄），需要時由使用者拖進聊天室；完整對照見 `claude.ai該上傳甚麼.md`。動手改程式、改 .md 或改資料庫前，請使用者另傳 `QUICKSTART_教訓與陷阱.md`（通用教訓、技術陷阱）。
+專案檔案（claude.ai 專案「Boardgame」）只放：`QUICKSTART.md`、`生成後.md`、`bggName清單.md`、`商業模式.md`、`網站商業模式與產品設計筆記_Toys_Under.md`、本檔（共六份，改完重傳覆蓋；`商業模式.md` 是 2026-11-30 起每個功能決策的依據，所以放專案）。其餘檔案在使用者電腦 `D:\BoardGameResultAI\docs\`（2026-11-30 起搬進 docs，搬移結果待回報〔未驗證〕；以前在根目錄），需要時由使用者拖進聊天室；完整對照見 `claude.ai該上傳甚麼.md`。動手改程式、改 .md 或改資料庫前，請使用者另傳 `QUICKSTART_教訓與陷阱.md`（通用教訓、技術陷阱）。
 
 檔案拆分對照（2026-11-30 第二十九次重生；章節編號沒變、只是搬檔，下面各處「第 N 節」照這張表找檔）：
 - `QUICKSTART.md`（本檔）：第 0～5 節、第 6 節前九條、第 8 節。`QUICKSTART_教訓與陷阱.md`：第 6 節「通用教訓」1～175 項、第 7 節技術陷阱 1～32 項、第 8 節歷次重生紀錄。
@@ -42,9 +43,10 @@ AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告�
 - 改小工具歷史設定、「設定遊戲」欄位、資源／計分表單編輯（2026-12-05）：傳 `架構_聚會房間與小工具.md`（25.7）、`連帶關係圖_近期新增.md`（第 24～25 節）、`ToolHistory.tsx`、`ToolWorkspace.tsx`、`ScoreSheetTool.tsx`、`RowsTable.tsx`、`GameTools.tsx`、`DiceSetup.tsx`、`TimerSetup.tsx`、`GameTable.tsx`、`scoreSheet.ts`（在 `src\lib\`）、`score-sheet.css`，`App.tsx` 只貼 `<GameTools` 附近。
 - 做 BGG 討論（非官方 FAQ，新款或更新）：傳 `BGG討論整理規則.md`（固定流程、撰寫規則、分類表）、該款現有 `src\data\faq\unofficial\<款>Unofficial.ts`、官方 FAQ 檔與快速複習檔（有的話）、本次要整理的 BGG 討論串文字；登記只在 `unofficialRegistry.ts` 一處。改 BGG 討論畫面（篩選、卡片）：傳 `畫面改版.md` 第 10 節、`GameFaq.tsx`、`GameQa.tsx`、`gqa-filter.css`（兩個聊天室都改過，先 `Select-String -Pattern "PAGE_SIZE|SPLIT_META"` 確認版本）。
 - 做圖鑑／名詞圖片（新增一款的圖鑑、長按看圖、就地修改）：傳 `架構與資料庫.md` 第 15、18 節、`卡表與資源資料蒐集清單.md` 第 9 節、`連帶關係圖.md` 第 12 節，並請他傳 `galleries.ts`、`TermGallery.tsx`、`TermText.tsx`、`termImage.ts`、`termRegistry.ts`、`term-image.css`、該款快速複習資料檔；圖片放私有 bucket `term-images/<遊戲資料夾>/`，zip 不進 repo。
-- 做小工具 QR 加入第 2 批收尾、第 3 批資源與計分骰子即時同步、順位（規則 64、66、68、69；資料庫與第 2 批前端已 push，`App.tsx` 還沒掛 `<ToolRoomJoin />`）：傳 `架構與資料庫.md`（10 補 5）、`架構_聚會房間與小工具.md`（25.2、25.8～25.10）、`連帶關係圖_近期新增.md`（第 25、26 節）、`商業模式.md`，並傳 `toolRoom.ts`、`useToolRoomSeats.ts`（在 `src\lib\`）、`ToolRoomJoin.tsx`、`ToolRoomQr.tsx`、`ToolWorkspace.tsx`、`GameTools.tsx`、`PlayersSetup.tsx`、`ScoreSheetTool.tsx`、`DiceTool.tsx`、`DiceTray.tsx`、`QrCodeButton.tsx`、`tool-room.css`、`scoreSheet.ts`；掛載另貼 `App.tsx` 處理 `useCheckinLink` 與 `<GameTools` 的附近；請他貼 `tool_rooms.sql` 現在那份或 `tool_room_*` 的 `pg_proc` 定義；順位另傳 `GameSeats.tsx`、`gameTable.ts`、`gameTableSync.ts`。
+- 做小工具 QR 加入第 2 批收尾、第 3 批資源與計分骰子即時同步、順位（規則 64、66、68、69；資料庫與第 2 批前端已 push，`App.tsx` 掛 `<ToolRoomJoin />` 已於 2026-12-07 交付、待 push 與手機實測）：傳 `架構與資料庫.md`（10 補 5）、`架構_聚會房間與小工具.md`（25.2、25.8～25.10）、`連帶關係圖_近期新增.md`（第 25、26 節）、`商業模式.md`，並傳 `toolRoom.ts`、`useToolRoomSeats.ts`（在 `src\lib\`）、`ToolRoomJoin.tsx`、`ToolRoomQr.tsx`、`ToolWorkspace.tsx`、`GameTools.tsx`、`PlayersSetup.tsx`、`ScoreSheetTool.tsx`、`DiceTool.tsx`、`DiceTray.tsx`、`QrCodeButton.tsx`、`tool-room.css`、`scoreSheet.ts`；掛載另貼 `App.tsx` 處理 `useCheckinLink` 與 `<GameTools` 的附近；請他貼 `tool_rooms.sql` 現在那份或 `tool_room_*` 的 `pg_proc` 定義；順位另傳 `GameSeats.tsx`、`gameTable.ts`、`gameTableSync.ts`。
 - 改全站選遊戲欄位（`GameSheetPicker.tsx`、`game-sheet-inline.css`）：傳 `畫面清單.md`（第 8 節）、`連帶關係圖_近期新增.md`（第 25 節）、七個呼叫端（`ToolWorkspace`、`NewGatheringWizard`、`AddToGatheringDialog`、`MySubmissions`、`NoteForm`、`PlannedGatheringsAdmin`、`RulebookBatchUpload`）；改外觀要逐一手機測。
 - 規劃新功能、問「還有什麼沒做」、募資、APP、產品路線：傳 `未來目標.md`。
+- 做情境式找桌遊、推薦、問答式引導、紀錄／回饋設計、導購：專案已放 `網站商業模式與產品設計筆記_Toys_Under.md`，另傳 `未來目標_產品路線.md`（13.9、13.10）與 `商業模式.md`（第 12 節）。
 - 做商業規劃、收費功能、定價、桌遊店版、授權問題：`商業模式.md`（專案已放）＋`未來目標.md` 第 0 節。〔使用者決定 2026-11-30〕開發方式改成與 AI 討論「對商業模式有什麼用」，不再只照使用者想要的功能做；使用者明確要求的修 bug、收尾照做。
 - 動手改共用元件、hook、觸發器前：傳 `連帶關係圖.md`。
 - 一般小修、問使用者決定或合作規則：本檔就夠。

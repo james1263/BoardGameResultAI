@@ -93,6 +93,7 @@ import { updateDescription } from './lib/saveDescription'
 import PostGatheringNotes from './components/PostGatheringNotes'
 import ThemeHint from './components/ThemeHint'
 import GameTools, { ToolsButton, type ToolChoice, type ToolView } from './components/GameTools'
+import ToolRoomJoin from './components/ToolRoomJoin'
 import NewTagAdmin from './components/NewTagAdmin'
 import { usePlannedUnseen } from './lib/usePlannedUnseen'
 import { useLoyaltyAlerts } from './lib/useLoyaltyAlerts'
@@ -1260,6 +1261,7 @@ function Library({
           onClose={clearCheckin}
         />
       )}
+      <ToolRoomJoin />
       {invitePrompt && (
         <GameInviteDialog
           invite={invitePrompt}
