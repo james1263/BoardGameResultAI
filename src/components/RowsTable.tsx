@@ -1,3 +1,4 @@
+import { SwipeRow } from './SwipeRow'
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import IconPresetPicker from './IconPresetPicker'
@@ -332,7 +333,9 @@ export default function RowsTable({
       {list.length === 0 && <p className="rt-empty">還沒有{isRes ? '資源' : '計分項目'}。</p>}
 
       {list.map((r) => (
-        <div key={r.id} className="rt-item">
+        // 手機：整列往右滑出「刪除」，點一下就刪（不再跳確認）；電腦：右邊垃圾桶鈕，跳確認視窗
+        <SwipeRow key={r.id} onDelete={() => (rows.some((x) => x.id === r.id) ? remove(r.id) : trash(r))}>
+        <div className="rt-item">
           <div className={`rt-grid${isRes ? '' : ' rt-score'}`}>
             <button
               type="button"
@@ -410,7 +413,7 @@ export default function RowsTable({
                   </button>
                 </span>
               )}
-              <button type="button" className="ui-iconbtn" aria-label={`移除${r.name || '這一列'}`} onClick={() => trash(r)}>
+              <button type="button" className="ui-iconbtn sw-desk-only" aria-label={`移除${r.name || '這一列'}`} onClick={() => trash(r)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3" />
                 </svg>
@@ -459,6 +462,7 @@ export default function RowsTable({
             />
           )}
         </div>
+        </SwipeRow>
       ))}
 
       {msg && <p className="rt-error">{msg}</p>}

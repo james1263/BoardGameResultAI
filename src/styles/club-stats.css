@@ -304,7 +304,7 @@
   font-size: 13px;
   color: var(--cs-ink);
 }
-.mylist-drawer.club-stats .ppd-item:last-child {
+.mylist-drawer.club-stats .ppd-list .sw:last-child .ppd-item {
   border-bottom: 0;
 }
 .mylist-drawer.club-stats .ppd-who {
@@ -332,6 +332,13 @@
 }
 .mylist-drawer.club-stats .ppd-btn.danger {
   color: var(--cs-warn);
+}
+.mylist-drawer.club-stats .ppd-btn.ppd-trash {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  padding: 0;
 }
 .mylist-drawer.club-stats .ppd-btn.solid {
   margin-left: 0;
@@ -442,13 +449,13 @@ body .mylist-drawer:not(.club-stats):not(.club-home):not(.club-leaderboard) .lb-
 /* ---------- 2026-11-30 第一批畫面統一（第 1、4 項）：「!」說明鈕與輸入控制項同高 ---------- */
 body .mrh-titlegroup .mrh-helpbtn.ui-help {
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   min-width: 0;
   padding: 0;
   border: 1.5px solid rgba(128, 128, 128, 0.35);
   border-radius: 50%;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
 }

@@ -18,6 +18,7 @@ import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { askConfirm, showNotice } from '../lib/askConfirm'
 import { deleteToolDraft, getToolDraft, setToolDraft } from '../lib/toolDraft'
+import { DeleteButton, SwipeRow } from './SwipeRow'
 import {
   closeToolRoom,
   createToolRoom,
@@ -47,7 +48,7 @@ import '../styles/tool-workspace.css'
 import '../styles/tool-room.css'
 
 // 小工具工作區：進來先設定工具、按「下一步」才進工作畫面；工作畫面用分頁放所有已加入的工具。
-// 右上「＋」＝再加一個工具（先設定、按下一步才加進來，已有的數字不動）；每個工具都可以移除（按兩次確認）。
+// 右上「＋」＝再加一個工具（先設定、按下一步才加進來，已有的數字不動）；每個工具都可以移除（手機往右滑、電腦按垃圾桶）。
 // 玩家名單共用：第一個需要玩家的工具設定一次，後面的工具沿用。
 
 type Tool = {
@@ -151,9 +152,6 @@ export default function ToolWorkspace({
   const vipInfo = useVip()
   const adminInfo = useIsAdmin()
   const canVip = vipInfo.isVip || adminInfo
-  // 設定畫面裡按過一次「✕」、等第二次確認移除的工具 id
-  const [delArm, setDelArm] = useState<string | null>(null)
-  const delTimer = useRef<number | null>(null)
   // 資源計數器：上方玩家小卡點哪位就看哪位（人數變少時用 ap 夾回範圍內）
   const [activePlayer, setActivePlayer] = useState(0)
   // 計時器輪替順序（玩家索引排列）；null＝照玩家 1、2、3…
@@ -241,7 +239,6 @@ export default function ToolWorkspace({
     deleteToolDraft(initialKind)
     return () => {
       if (confirmTimer.current !== null) window.clearTimeout(confirmTimer.current)
-      if (delTimer.current !== null) window.clearTimeout(delTimer.current)
       clearResourceSnapshot()
       // 關掉小工具就把自己建的房間結束（掃碼的人不能再改）
       if (roomRef.current) void closeToolRoom(roomRef.current.id)
@@ -257,12 +254,6 @@ export default function ToolWorkspace({
     setConfirm(what)
     if (confirmTimer.current !== null) window.clearTimeout(confirmTimer.current)
     confirmTimer.current = window.setTimeout(() => setConfirm(null), 3000)
-  }
-
-  function armDel(id: string) {
-    setDelArm(id)
-    if (delTimer.current !== null) window.clearTimeout(delTimer.current)
-    delTimer.current = window.setTimeout(() => setDelArm(null), 3000)
   }
 
   // 小工具房間：房主擲的骰子送進房間，掃碼的人也看得到
@@ -459,7 +450,6 @@ export default function ToolWorkspace({
   async function removeTool(id: string) {
     const target = tools.find((t) => t.id === id)
     setConfirm(null)
-    setDelArm(null)
     if (target && !(await offerSave(target))) return
     const rest = tools.filter((t) => t.id !== id)
     // 移除資源計數器：計分表連動的列會變成「資源已不存在」，改手動輸入
@@ -1054,34 +1044,26 @@ export default function ToolWorkspace({
 
           {tools.length > 0 && (
             <div className="tw-work" style={setup || historyOpen ? { display: 'none' } : undefined}>
-              {/* 右上「…」的設定畫面：目前的工具（✕ 移除）與玩家名單 */}
+              {/* 右上「…」的設定畫面：目前的工具（手機往右滑、電腦垃圾桶移除）與玩家名單 */}
               {menuOpen && (
                 <div className="tw-menu">
-                  <p className="tw-menu-tip">目前的工具（按 ✕ 移除，再按一次確認）</p>
-                  <ul className="tw-menu-tools">
+                  <p className="tw-menu-tip">目前的工具（手機往右滑刪除，電腦按垃圾桶）</p>
+                  <div className="tw-menu-tools" role="list">
                     {tools.map((t) => {
                       // 只有骰子一個工具時不放「✕」：按上面的 × 就回骰子設定頁
                       const locked = t.kind === 'dice' && tools.length === 1
-                      const armed = delArm === t.id
                       return (
-                        <li key={t.id} data-kind={t.kind}>
-                          <span className="tw-menu-name">
-                            <KindIcon kind={t.kind} /> {WS_INFO[t.kind].name}
-                          </span>
-                          {!locked && (
-                            <button
-                              type="button"
-                              className={`tw-menu-x${armed ? ' danger' : ''}`}
-                              aria-label={`移除${WS_INFO[t.kind].name}`}
-                              onClick={() => (armed ? void removeTool(t.id) : armDel(t.id))}
-                            >
-                              {armed ? '再按一次移除' : '✕'}
-                            </button>
-                          )}
-                        </li>
+                        <SwipeRow key={t.id} onDelete={() => void removeTool(t.id)} disabled={locked}>
+                          <li data-kind={t.kind}>
+                            <span className="tw-menu-name">
+                              <KindIcon kind={t.kind} /> {WS_INFO[t.kind].name}
+                            </span>
+                            {!locked && <DeleteButton className="tw-menu-x" onDelete={() => void removeTool(t.id)} />}
+                          </li>
+                        </SwipeRow>
                       )
                     })}
-                  </ul>
+                  </div>
                   {hasPlayerTool && (
                     <>
                       <p className="tw-menu-tip">玩家（人數與名字只用在這次）</p>

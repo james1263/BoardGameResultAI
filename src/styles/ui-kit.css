@@ -220,22 +220,29 @@
 
 /* ---------- 「!」說明：說明文字收在標題右側，點一下或長按才出現 ---------- */
 .ui-help {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: 1.5px solid var(--ui-line);
   border-radius: 50%;
   background: transparent;
   color: inherit;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
   opacity: 0.7;
   cursor: pointer;
+}
+/* 圖示縮小後，點擊範圍用透明外圈補回來（約 30px） */
+.ui-help::after {
+  position: absolute;
+  inset: -6px;
+  content: '';
 }
 
 /* ---------- 標籤列：左右可滑，滑到底就停，右邊不留空白 ---------- */

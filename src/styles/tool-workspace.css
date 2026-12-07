@@ -102,19 +102,25 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  position: relative;
+  width: 18px;
+  height: 18px;
   margin-left: 8px;
   padding: 0;
   border: 1.5px solid rgba(255, 255, 255, 0.85);
   border-radius: 50%;
   background: transparent;
   color: #ffffff;
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   vertical-align: 2px;
   cursor: pointer;
+}
+.gt-root.gt-root .tw-info::after {
+  position: absolute;
+  inset: -6px;
+  content: '';
 }
 .gt-root.gt-root .tw-info.on {
   background: #ffffff;
@@ -195,10 +201,10 @@ html.gt-pressing * {
   color: rgba(255, 255, 255, 0.88);
 }
 .gt-root.gt-root .tw-title2 .tw-info {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 10px;
   vertical-align: baseline;
 }
 .gt-root.gt-root .gt-head.tw-head {
@@ -385,11 +391,6 @@ html.gt-pressing * {
   color: #7a6a3a;
   font-size: 14px;
   cursor: pointer;
-}
-.gt-root.gt-root .tw-menu-x.danger {
-  border-color: #a8321f;
-  color: #a8321f;
-  font-weight: 600;
 }
 .gt-root.gt-root .gt-plus.on {
   background: rgba(255, 255, 255, 0.22);
