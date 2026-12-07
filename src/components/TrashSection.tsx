@@ -3,7 +3,6 @@ import type { LibraryGame } from '../lib/libraryTypes'
 import CoverImage from './CoverImage'
 import { askConfirm } from '../lib/askConfirm'
 import { cleanupGameData } from '../lib/gameCleanup'
-import SearchToggle from './SearchToggle'
 
 export default function TrashSection({
   games,
@@ -13,6 +12,7 @@ export default function TrashSection({
   onRestore,
   onDelete,
   onEditReason,
+  searchText = '',
 }: {
   games: LibraryGame[]
   isAdmin: boolean
@@ -21,9 +21,10 @@ export default function TrashSection({
   onRestore: (game: LibraryGame) => void
   onDelete: (game: LibraryGame) => void
   onEditReason: (game: LibraryGame) => void
+  // 首頁工具列的搜尋字：有字時，垃圾桶只列符合的遊戲並自動展開，每筆標「已移除」
+  searchText?: string
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const [query, setQuery] = useState('')
   const [cleaning, setCleaning] = useState(false)
   const [cleanMsg, setCleanMsg] = useState('')
   const [progress, setProgress] = useState(0)
@@ -31,9 +32,10 @@ export default function TrashSection({
   if (games.length === 0) return null
 
   const norm = (text: string) =>
-    text.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '')
-  const q = norm(query)
-  const shown = q
+    text.toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff]+/g, '')
+  const q = norm(searchText)
+  const searching = searchText.trim() !== ''
+  const shown = searching
     ? games.filter(
         (game) =>
           norm(game.name).includes(q) ||
@@ -41,6 +43,7 @@ export default function TrashSection({
           norm(game.removedReason ?? '').includes(q),
       )
     : games
+  const open = searching || isOpen
 
   // 以前丟進垃圾桶的遊戲，附屬資料（規則書、擴充、背景、詞庫）可能還在，一次清掉
   async function cleanAll() {
@@ -73,30 +76,24 @@ export default function TrashSection({
       new Date(a.removedAt ?? 0).getTime(),
   )
 
+  // 搜尋中而且垃圾桶裡沒有符合的：整個區塊不顯示
+  if (searching && sorted.length === 0) return null
+
   return (
     <section className="trash-section" aria-label="垃圾桶">
       <button
         className="trash-toggle"
         type="button"
-        aria-expanded={isOpen}
+        aria-expanded={open}
         onClick={() => setIsOpen((current) => !current)}
       >
         <span>
-          {isOpen ? '▾' : '▸'} 垃圾桶（{games.length}）
+          {open ? '▾' : '▸'} 垃圾桶（{searching ? `符合 ${sorted.length} 款` : games.length}）
         </span>
         <small>{isAdmin ? '可還原或永久刪除' : '已從收藏移除的遊戲'}</small>
       </button>
 
-      {isOpen && (
-        <div className="ui-toolrow ui-stog-host" style={{ margin: '8px 0' }}>
-          <SearchToggle
-            value={query}
-            onChange={setQuery}
-            placeholder="搜尋垃圾桶裡的遊戲（名稱、英文名或原因）"
-          />
-        </div>
-      )}
-      {isOpen && isAdmin && (
+      {open && isAdmin && !searching && (
         <p style={{ fontSize: 13, margin: '4px 0 8px' }}>
           <button
             type="button"
@@ -115,10 +112,7 @@ export default function TrashSection({
           )}
         </p>
       )}
-      {isOpen && q && sorted.length === 0 && (
-        <p style={{ fontSize: 13, margin: '8px 0' }}>垃圾桶裡沒有符合的遊戲。</p>
-      )}
-      {isOpen && (
+      {open && (
         <ul className="trash-list">
           {sorted.map((game) => {
             const busy = busyName === game.bggName
@@ -135,7 +129,10 @@ export default function TrashSection({
                   />
                 </div>
                 <div className="trash-info">
-                  <span className="trash-name">{game.name}</span>
+                  <span className="trash-name">
+                    {game.name}
+                    {searching && <em className="trash-badge">已移除</em>}
+                  </span>
                   <small>
                     移除於{' '}
                     {game.removedAt

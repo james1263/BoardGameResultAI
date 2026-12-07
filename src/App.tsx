@@ -1468,6 +1468,7 @@ function Library({
 
         <TrashSection
           games={trashedGames}
+          searchText={searchText}
           isAdmin={isAdmin}
           coverVersions={coverVersions}
           busyName={trash.busyName}
