@@ -630,6 +630,10 @@ export default function ToolWorkspace({
   const ap = Math.max(0, Math.min(activePlayer, players.length - 1))
   const turnValid = turnOrder !== null && turnOrder.length === players.length && [...turnOrder].sort((x, y) => x - y).every((v, i) => v === i)
   const turnList: number[] = turnValid && turnOrder ? turnOrder : players.map((_, i) => i)
+  // 畫面顯示順序（規則 70）：目前被點選／輪到的玩家置頂，接著是他的下一順位、再下一順位（環狀）。
+  // 沒設順位就照玩家 N 編號；只換顯示順序，資料仍依玩家位置存
+  const apAt = turnList.indexOf(ap)
+  const viewList: number[] = apAt > 0 ? [...turnList.slice(apAt), ...turnList.slice(0, apAt)] : turnList
   const moveTurn = (k: number, d: -1 | 1) => {
     const to = k + d
     if (to < 0 || to >= turnList.length) return
@@ -1059,7 +1063,9 @@ export default function ToolWorkspace({
               <div className="tw-main" style={menuOpen ? { display: 'none' } : undefined}>
                 {hasPlayerTool && (
                   <div className="tw-strip">
-                    {players.map((name, p) => (
+                    {viewList.map((p) => {
+                      const name = players[p] ?? ''
+                      return (
                       <button
                         key={p}
                         type="button"
@@ -1088,7 +1094,8 @@ export default function ToolWorkspace({
                           </span>
                         )}
                       </button>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
 
@@ -1126,6 +1133,7 @@ export default function ToolWorkspace({
                             tpl={t.tpl}
                             names={players}
                             onNames={setPlayers}
+                            viewOrder={viewList}
                             active={show}
                             player={t.kind === 'resource' ? ap : undefined}
                             onPlayer={t.kind === 'resource' ? setActivePlayer : undefined}

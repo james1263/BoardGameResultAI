@@ -59,6 +59,7 @@ import {
   type LocalStore,
   type TablePlayer,
   type TableTool,
+  tableViewOrder,
 } from '../lib/gameTable'
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
 import { useDiceRolls, type RollPart } from '../lib/diceRollSync'
@@ -948,8 +949,8 @@ function Play({
   }, [table])
 
   // 玩家管理（管理者）
-  // 「你」固定排第一（玩家列表與計分表欄位）
-  const ordered = [...table.players].sort((a, b) => Number(myId !== null && b.userId === myId) - Number(myId !== null && a.userId === myId))
+  // 「你」固定排第一，接著是你的下一順位、再下一順位（玩家小卡、玩家列表、計分表欄位）
+  const ordered = tableViewOrder(table, myId)
   const boundIds = new Set(table.players.map((p) => p.userId).filter((x): x is string => !!x))
   const takenNames = new Set(table.players.map((p) => p.name.trim()))
   const freeMembers = members.filter((m) => !takenNames.has(m.name) && !(m.userId && boundIds.has(m.userId)))
@@ -991,9 +992,7 @@ function Play({
 
       {table.players.length > 0 && (
         <div className="gtb-strip">
-          {[...table.players]
-            .sort((a, b) => Number(myId !== null && b.userId === myId) - Number(myId !== null && a.userId === myId))
-            .map((p) => {
+          {ordered.map((p) => {
               const mine = myId !== null && p.userId === myId
               return (
                 <button

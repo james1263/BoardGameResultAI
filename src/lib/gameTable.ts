@@ -227,6 +227,29 @@ export function seatOrderIds(t: GameTableData): string[] {
     .map((p) => p.id)
 }
 
+// 畫面顯示順序（規則 70）：自己置頂，接著是自己的下一順位、再下一順位（環狀）。
+// 順位已確定用順位；否則用回合計數器的順序；都沒有就照玩家格順序。沒綁帳號、不在順序裡的玩家接在最後。
+// 只換畫面顯示順序，資料仍依玩家格 id 存。
+export function tableViewOrder(t: GameTableData, myId: string | null): TablePlayer[] {
+  const seatIds = seatOrderIds(t)
+  const baseIds = seatIds.length > 0 ? seatIds : (t.turnOrder ?? [])
+  const byId = new Map(t.players.map((p) => [p.id, p]))
+  const ringed = baseIds.map((id) => byId.get(id)).filter((p): p is TablePlayer => !!p)
+  const inRing = new Set(ringed.map((p) => p.id))
+  const rest = t.players.filter((p) => !inRing.has(p.id))
+  const ring = ringed.length > 0 ? ringed : rest
+  const tail = ringed.length > 0 ? rest : []
+  const at = myId === null ? -1 : ring.findIndex((p) => p.userId === myId)
+  const rotated = at > 0 ? [...ring.slice(at), ...ring.slice(0, at)] : ring
+  const list = [...rotated, ...tail]
+  const mi = myId === null ? -1 : list.findIndex((p) => p.userId === myId)
+  if (mi > 0) {
+    const me = list[mi] as TablePlayer
+    return [me, ...list.slice(0, mi), ...list.slice(mi + 1)]
+  }
+  return list
+}
+
 // 同上，但換成帳號 id（計時器的順序用帳號）
 export function seatOrderUserIds(t: GameTableData): string[] {
   const ids = seatOrderIds(t)

@@ -384,6 +384,7 @@ function loadRun(tpl: SheetTemplate, np: number): Run {
 export function PlayView({
   tpl,
   names,
+  viewOrder,
   active,
   player,
   onPlayer,
@@ -392,6 +393,8 @@ export function PlayView({
 }: {
   tpl: SheetTemplate
   names: string[]
+  // 玩家顯示順序（玩家位置排列，規則 70）：只換畫面上的排列，資料仍依玩家位置存；長度對不上人數就照原順序
+  viewOrder?: number[]
   onNames?: (names: string[]) => void
   // 每次數字變動時回報（工作區上方玩家小卡用來顯示資源數字）
   onValues?: (values: Array<Record<string, number>>) => void
@@ -688,14 +691,14 @@ export function PlayView({
         <>
           {!byTabs && (
             <div className="ss-chips">
-              {names.map((name, p) => (
+              {(viewOrder && viewOrder.length === np ? viewOrder : names.map((_, i) => i)).map((p) => (
                 <button
                   key={p}
                   type="button"
                   className={`ss-chip${p === sel.p ? ' on' : ''}`}
                   onClick={() => goto(p, 0)}
                 >
-                  <span>{name}</span>
+                  <span>{names[p] ?? ''}</span>
                   {!isRes && <b>{fmt(totalOf(p))}</b>}
                 </button>
               ))}
