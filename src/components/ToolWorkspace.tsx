@@ -14,8 +14,9 @@ import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { askConfirm, showNotice } from '../lib/askConfirm'
-import { closeToolRoom, createToolRoom } from '../lib/toolRoom'
+import { closeToolRoom, createToolRoom, setToolRoomConfig, setToolRoomValue, type ToolRoomConfig } from '../lib/toolRoom'
 import { useToolRoomSeats } from '../lib/useToolRoomSeats'
+import { useToolRoomValues } from '../lib/useToolRoomValues'
 import { checkVip, clearResourceSnapshot, historyKindOf, saveWithGame, type SheetTemplate } from '../lib/scoreSheet'
 import { MAX_DICE_GROUPS } from '../lib/gameTable'
 import {
@@ -148,6 +149,15 @@ export default function ToolWorkspace({
   const roomRef = useRef<{ id: string; token: string; sig: string } | null>(null)
   const roomBusy = useRef(false)
   const seatTaken = useToolRoomSeats(room?.id ?? null)
+  // 房間數字同步（資源計數器）：remoteRef 由 PlayView 登記，收到別人改的數字就寫進去；
+  // pushedRef 記錄「已經和房間一致」的值（key＝座位|列 id），之後只送有差異的格子
+  const remoteRef = useRef<((seat: number, row: string, value: number) => void) | null>(null)
+  const pushedRef = useRef<Map<string, number>>(new Map())
+  useToolRoomValues(room?.id ?? null, (e) => {
+    if (e.tool !== 'res') return
+    pushedRef.current.set(`${e.seat}|${e.row}`, e.value)
+    remoteRef.current?.(e.seat, e.row, e.value)
+  })
   // 設定中的工具（排隊）：第一個就是目前的設定頁；空的就是工作畫面
   const [queue, setQueue] = useState<WsKind[]>(() => d0?.queue ?? [initialKind])
   // stepDone＝已走完的頁數；batchTools＝這一輪連續設定幾個工具（最後一個工具的最後一頁顯示「開始」）
@@ -612,6 +622,60 @@ export default function ToolWorkspace({
     setTurnOrder(next)
   }
   const resTool = tools.find((t) => t.kind === 'resource' && t.tpl) ?? null
+
+  // 房間數字同步：房間換了（第一次建或重建）就把「已送過」的紀錄作廢，之後從和起始值有差異的格子送起
+  const roomId = room?.id ?? null
+  useEffect(() => {
+    pushedRef.current = new Map()
+  }, [roomId])
+
+  // 房主的數字有變 → 停手 0.3 秒後，只把和房間不一樣的格子送上去（reset、改名單後也一樣處理）
+  useEffect(() => {
+    if (!roomId || !resTool?.tpl) return
+    const rows = resTool.tpl.rows.filter((r) => r.kind === 'count')
+    const timer = window.setTimeout(() => {
+      resValues.forEach((vals, seat) => {
+        for (const r of rows) {
+          const v = vals?.[r.id]
+          if (typeof v !== 'number') continue
+          const key = `${seat}|${r.id}`
+          if (v === (pushedRef.current.get(key) ?? r.init)) continue
+          pushedRef.current.set(key, v)
+          // 沒送成功就記成 NaN，下次數字有變動時會再送一次
+          void setToolRoomValue(roomId, seat, 'res', r.id, v).then((ok) => {
+            if (!ok) pushedRef.current.set(key, Number.NaN)
+          })
+        }
+      })
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [roomId, resValues, resTool])
+
+  // 房主把資源列的定義（名稱、圖示、起始值）寫進房間，掃碼的人才有表格可以顯示
+  const roomCfg: ToolRoomConfig = {
+    v: 1,
+    tools: resTool?.tpl
+      ? [
+          {
+            key: 'res',
+            kind: 'resource',
+            title: resTool.tpl.title,
+            rows: resTool.tpl.rows
+              .filter((r) => r.kind === 'count')
+              .slice(0, 40)
+              .map((r) => ({ id: r.id, name: r.name, icon: r.icon, init: r.init })),
+          },
+        ]
+      : [],
+  }
+  const roomCfgJson = JSON.stringify(roomCfg)
+  useEffect(() => {
+    if (!roomId) return
+    const timer = window.setTimeout(() => {
+      void setToolRoomConfig(roomId, JSON.parse(roomCfgJson) as ToolRoomConfig)
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [roomId, roomCfgJson])
   // 連續設定時，最後一頁顯示「開始」
   const nextLabel = queue.length === 1 && batchTools > 1 ? '開始' : '下一步'
 
@@ -1035,6 +1099,7 @@ export default function ToolWorkspace({
                             player={t.kind === 'resource' ? ap : undefined}
                             onPlayer={t.kind === 'resource' ? setActivePlayer : undefined}
                             onValues={t.kind === 'resource' ? setResValues : undefined}
+                            remoteRef={t.kind === 'resource' ? remoteRef : undefined}
                           />
                         )}
                         {t.kind === 'dice' && t.dice && (

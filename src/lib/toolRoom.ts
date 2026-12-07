@@ -5,6 +5,37 @@ import { supabase } from './supabase'
 
 export const TOOL_ROOM_KEY = 'boardgame-toolroom-token'
 
+// 房主寫進房間的工具清單（資料庫只檢查大小與型別，形狀由前端決定）；目前只有資源計數器
+export type ToolRoomRow = { id: string; name: string; icon: string; init: number }
+export type ToolRoomTool = { key: string; kind: 'resource'; title: string; rows: ToolRoomRow[] }
+export type ToolRoomConfig = { v: 1; tools: ToolRoomTool[] }
+
+function parseConfig(raw: unknown): ToolRoomConfig | null {
+  if (!raw || typeof raw !== 'object') return null
+  const list = (raw as { tools?: unknown }).tools
+  if (!Array.isArray(list)) return null
+  const tools: ToolRoomTool[] = []
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue
+    const o = item as { key?: unknown; kind?: unknown; title?: unknown; rows?: unknown }
+    if (o.kind !== 'resource' || typeof o.key !== 'string' || !Array.isArray(o.rows)) continue
+    const rows: ToolRoomRow[] = []
+    for (const r of o.rows) {
+      if (!r || typeof r !== 'object') continue
+      const x = r as { id?: unknown; name?: unknown; icon?: unknown; init?: unknown }
+      if (typeof x.id !== 'string' || !x.id) continue
+      rows.push({
+        id: x.id,
+        name: typeof x.name === 'string' ? x.name : '',
+        icon: typeof x.icon === 'string' ? x.icon : '',
+        init: typeof x.init === 'number' && Number.isFinite(x.init) ? x.init : 0,
+      })
+    }
+    tools.push({ key: o.key, kind: 'resource', title: typeof o.title === 'string' ? o.title : '', rows })
+  }
+  return { v: 1, tools }
+}
+
 export type ToolRoomInfo = {
   title: string
   names: string[]
@@ -14,6 +45,7 @@ export type ToolRoomInfo = {
   open: boolean
   closed: boolean
   isOwner: boolean
+  config: ToolRoomConfig | null
 }
 
 export function toolRoomLink(token: string): string {
@@ -63,6 +95,7 @@ function errText(message: string): string {
   if (message.includes('not logged in')) return '請先登入。'
   if (message.includes('too many rooms')) return '進行中的房間已經 10 間，請先關掉舊的。'
   if (message.includes('bad player count')) return '玩家要 2～15 人。'
+  if (message.includes('config too large')) return '工具內容太大，無法同步。'
   return message
 }
 
@@ -100,6 +133,7 @@ export async function fetchToolRoomInfo(room: string): Promise<ToolRoomInfo | { 
       out_open: boolean
       out_closed: boolean
       out_is_owner: boolean
+      out_config: unknown
     }> | null
   )?.[0]
   if (!row) return { error: '找不到這個房間。' }
@@ -114,6 +148,7 @@ export async function fetchToolRoomInfo(room: string): Promise<ToolRoomInfo | { 
     open: row.out_open,
     closed: row.out_closed,
     isOwner: row.out_is_owner,
+    config: parseConfig(row.out_config),
   }
 }
 
@@ -137,4 +172,28 @@ export async function closeToolRoom(room: string): Promise<void> {
 export function seatLabel(names: string[], seat: number): string {
   const n = (names[seat] ?? '').trim()
   return n ? n : `玩家${seat + 1}`
+}
+
+// 房主：把工具清單（資源列的名稱、圖示、起始值）寫進房間，掃碼的人才有表格可以顯示
+export async function setToolRoomConfig(room: string, config: ToolRoomConfig): Promise<boolean> {
+  const { error } = await supabase.rpc('tool_room_set_config', { p_room: room, p_config: config })
+  return !error
+}
+
+// 改一格數字：只能改自己那位；房主可改全部。回 false＝沒寫進去（房間已結束、座位不對、網路等）
+export async function setToolRoomValue(
+  room: string,
+  seat: number,
+  tool: string,
+  row: string,
+  value: number,
+): Promise<boolean> {
+  const { error } = await supabase.rpc('tool_room_set_value', {
+    p_room: room,
+    p_seat: seat,
+    p_tool: tool,
+    p_row: row,
+    p_value: value,
+  })
+  return !error
 }

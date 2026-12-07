@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { signInWithGoogle } from '../lib/googleLogin'
 import { useBackClose } from '../lib/useBackClose'
+import { useToolRoomValues } from '../lib/useToolRoomValues'
+import IconView from './IconView'
 import {
   claimToolSeat,
   clearToolToken,
@@ -11,12 +13,15 @@ import {
   readToolToken,
   releaseToolSeat,
   seatLabel,
+  setToolRoomValue,
   type ToolRoomInfo,
+  type ToolRoomRow,
 } from '../lib/toolRoom'
 import '../styles/tool-room.css'
 
 // 掃小工具房間 QR Code 進來的人：登入 → 選「玩家 N」入座 → 自己那位置頂放大。
-// 這一批只做入座；數字、骰子的即時同步是下一批。App.tsx 掛一個 <ToolRoomJoin /> 就好。
+// 入座後可以改自己那位的資源數字（即時同步）；骰子、計分表的同步是之後的批次。App.tsx 掛一個 <ToolRoomJoin /> 就好。
+const MAX_ROOM_VALUE = 9999
 type Phase =
   | { kind: 'checking' }
   | { kind: 'login' }
@@ -33,6 +38,10 @@ export default function ToolRoomJoin() {
   const [changing, setChanging] = useState(false)
   // 已經進到房間就不要因為登入狀態事件（換分頁回來也會觸發）重跑加入檢查
   const inRoomRef = useRef(false)
+  // 資源數字（key＝座位|列 id）：進房讀回來的、別人改的、自己剛改的；沒有就用起始值
+  const [served, setServed] = useState<Record<string, number>>({})
+  // 自己改的數字照順序送，避免快速連點時先後順序亂掉
+  const chain = useRef<Promise<unknown>>(Promise.resolve())
 
   const close = useCallback(() => {
     clearToolToken()
@@ -40,6 +49,7 @@ export default function ToolRoomJoin() {
     setInfo(null)
     setNote('')
     setChanging(false)
+    setServed({})
   }, [])
 
   useBackClose(close, token !== null)
@@ -108,6 +118,31 @@ export default function ToolRoomJoin() {
     return () => window.clearInterval(timer)
   }, [roomId, refresh])
 
+  // 入座後才讀得到數字；Realtime 只轉送別人改的
+  const seatedRoom = info && info.mySeat !== null ? roomId : null
+  useToolRoomValues(seatedRoom, (e) => {
+    if (e.tool !== 'res') return
+    setServed((cur) => ({ ...cur, [`${e.seat}|${e.row}`]: e.value }))
+  })
+
+  const resTool = info?.config?.tools.find((t) => t.kind === 'resource') ?? null
+
+  function shown(seat: number, row: ToolRoomRow): number {
+    return served[`${seat}|${row.id}`] ?? row.init
+  }
+
+  // 只能改自己那位：先改畫面，再依序送到房間
+  function bump(row: ToolRoomRow, delta: number) {
+    if (!roomId || !info || info.mySeat === null) return
+    const seat = info.mySeat
+    const next = Math.max(0, Math.min(MAX_ROOM_VALUE, shown(seat, row) + delta))
+    setServed((cur) => ({ ...cur, [`${seat}|${row.id}`]: next }))
+    chain.current = chain.current.then(async () => {
+      const ok = await setToolRoomValue(roomId, seat, 'res', row.id, next)
+      if (!ok) setNote('數字沒有同步成功，請確認網路，或房間是否已經結束。')
+    })
+  }
+
   async function pick(seat: number) {
     if (!roomId || busy) return
     setBusy(true)
@@ -172,12 +207,44 @@ export default function ToolRoomJoin() {
           <b>{seatLabel(info.names, mine)}</b>
           <small>玩家 {mine + 1}</small>
         </div>
-        <p className="tr-note">數字與骰子的即時同步下一批才會加進來；現在可以先看大家的座位。</p>
+        {resTool ? (
+          <>
+            <ul className="tr-res">
+              {resTool.rows.map((row) => (
+                <li key={row.id} className="tr-rrow">
+                  <span className="tr-rname">
+                    <IconView icon={row.icon} /> {row.name}
+                  </span>
+                  <button type="button" className="tr-step" aria-label={`${row.name} 減一`} onClick={() => bump(row, -1)}>
+                    −
+                  </button>
+                  <b className="tr-val">{shown(mine, row)}</b>
+                  <button type="button" className="tr-step" aria-label={`${row.name} 加一`} onClick={() => bump(row, 1)}>
+                    ＋
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="tr-note">只能改自己那位的數字；骰子的同步之後才會加進來。</p>
+          </>
+        ) : (
+          <p className="tr-note">房主還沒有加資源計數器；加了就會出現在這裡。骰子的同步之後才會加進來。</p>
+        )}
         <ul className="tr-list">
           {info.names.map((_, s) =>
             s === mine ? null : (
               <li key={s} className={info.taken.includes(s) ? 'on' : ''}>
                 <span>{seatLabel(info.names, s)}</span>
+                {resTool && (
+                  <span className="tr-others">
+                    {resTool.rows.slice(0, 4).map((row) => (
+                      <span key={row.id}>
+                        <IconView icon={row.icon} />
+                        {shown(s, row)}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 <small>{info.taken.includes(s) ? '已入座' : '還沒人'}</small>
               </li>
             ),

@@ -388,6 +388,7 @@ export function PlayView({
   player,
   onPlayer,
   onValues,
+  remoteRef,
 }: {
   tpl: SheetTemplate
   names: string[]
@@ -398,6 +399,8 @@ export function PlayView({
   // 資源計數器：由工作區左邊的玩家標籤決定現在看哪位（有傳 player 就不顯示上方玩家膠囊）
   player?: number
   onPlayer?: (p: number) => void
+  // 小工具房間：工作區給一個 ref，這裡登記「寫入別人改的數字」的函式（資源計數器才用）
+  remoteRef?: { current: ((seat: number, row: string, value: number) => void) | null }
 }) {
   const rows = tpl.rows
   // 資源計數器不計分：沒有總分分頁、沒有每列分數
@@ -499,6 +502,18 @@ export function PlayView({
       ...prev,
       values: prev.values.map((v, k) => (k === p ? { ...v, [id]: n } : v)),
     }))
+  }
+
+  // 小工具房間：別人改的數字從這裡寫進來（不走 setVal，工作區會先記下它，所以不會被當成自己改的再送回去）
+  if (remoteRef) {
+    remoteRef.current = (p, id, n) => {
+      const row = rows.find((r) => r.id === id)
+      if (!row || row.kind !== 'count') return
+      const v = Math.max(0, Math.min(MAX_VALUE, Math.round(n)))
+      setRun((prev) =>
+        prev.values[p] ? { ...prev, values: prev.values.map((x, k) => (k === p ? { ...x, [id]: v } : x)) } : prev,
+      )
+    }
   }
 
   function goto(p: number, i: number) {
