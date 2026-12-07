@@ -5,6 +5,7 @@ import type { PersonalApi } from '../lib/personalApi'
 import { todayLocal, type PlaySessionsApi } from '../lib/useGamePlaySessions'
 import { useAllMyNotes, useMyGatheringNotes, useNoteStatus } from '../lib/useGatheringNotes'
 import { useMyGatheringGames } from '../lib/useMyGatheringGames'
+import { useMyGatheringScores } from '../lib/useMyGatheringScores'
 import type { RatingsApi } from '../lib/useGameRatings'
 import {
   useGatheringDetail,
@@ -136,6 +137,8 @@ export default function MyGatherings({
   const noteStatus = useNoteStatus()
   // 每場聚會的全部指定遊戲、我在每款遊戲寫過的心得（卡片用）
   const gamesByGathering = useMyGatheringGames()
+  // 我在每場、每款遊戲的終局分數（只有在遊戲桌按過「結束這桌」才有；測試聚會不存）
+  const finalScores = useMyGatheringScores()
   const allNotes = useAllMyNotes()
   const noteByKey = useMemo(() => {
     const map = new Map<string, { privateNote: string; publicNote: string }>()
@@ -363,6 +366,12 @@ export default function MyGatherings({
                                                 <span className="mgc-info">
                                                   <b>{game?.name ?? bggName}</b>
                                                   {trashed && <small>已從收藏移除</small>}
+                                                  {(finalScores.scores.get(`${row.id}|${bggName}`) ?? []).map((sc, k) => (
+                                                    <small key={k} className="mgc-score">
+                                                      得分 {sc.score}
+                                                      {sc.rank !== null && sc.players > 1 ? `・第 ${sc.rank} 名／${sc.players} 人` : ''}
+                                                    </small>
+                                                  ))}
                                                   {showChip && (
                                                     <small>
                                                       私人心得：{privateDone ? '已填寫' : '尚未填寫'}

@@ -34,6 +34,7 @@
 .mgc-info { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
 .mgc-info b { color: #34463c; font-size: 14px; }
 .mgc-info small { color: #6b6450; font-size: 12px; }
+.mgc-info small.mgc-score { color: #2d6a3e; font-weight: 700; }
 .mgc-chip {
   flex: 0 0 auto;
   padding: 2px 8px;
