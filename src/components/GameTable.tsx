@@ -842,6 +842,10 @@ function Play({
   const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
   const [guest, setGuest] = useState('')
   const [manageMsg, setManageMsg] = useState('')
+  // 成員改自己的玩家名：沒有玩家分頁時點上方自己的小卡開輸入列
+  const [renameId, setRenameId] = useState<string | null>(null)
+  const [renameVal, setRenameVal] = useState('')
+  const [renameMsg, setRenameMsg] = useState('')
   const dr = useDiceRolls(table.id)
 
   const resOn = toolActive(table, 'resource')
@@ -975,6 +979,20 @@ function Play({
     void api.updatePlayer(p, { name: n })
   }
 
+  // 改自己這一格的名字（成員用；管理者改別人的仍走上面的 rename）
+  async function renameSelf(p: TablePlayer, value: string): Promise<boolean> {
+    const n = value.trim().slice(0, 12)
+    if (!n || n === p.name) return true
+    if (table.players.some((x) => x.id !== p.id && x.name.trim() === n)) {
+      setRenameMsg('這桌已經有同名的玩家。')
+      return false
+    }
+    setRenameMsg('')
+    return api.renameSelf(p.id, n)
+  }
+
+  const renameP = renameId !== null && !table.closed ? table.players.find((x) => x.id === renameId && myId !== null && x.userId === myId) ?? null : null
+
   const settings = isAdmin && manageOpen
 
   return (
@@ -1000,7 +1018,14 @@ function Play({
                   type="button"
                   className={`gtb-pcard${mine ? ' me' : ''}${p.left ? ' left' : ''}${roundOn(table) && currentTurnPlayer(table)?.id === p.id ? ' cur' : ''}`}
                   onClick={() => {
-                    if (!resOn) return
+                    if (!resOn) {
+                      if (mine && !table.closed) {
+                        setRenameId(p.id)
+                        setRenameVal(p.name)
+                        setRenameMsg('')
+                      }
+                      return
+                    }
                     setTab('players')
                     setOpenPlayer(p.id)
                   }}
@@ -1026,6 +1051,34 @@ function Play({
             })}
         </div>
       )}
+
+      {renameP && (
+        <div className="gtb-line gtb-wrap">
+          <input
+            className="gtb-in gtb-grow"
+            value={renameVal}
+            maxLength={12}
+            autoFocus
+            aria-label="玩家名"
+            onChange={(e) => setRenameVal(e.target.value)}
+          />
+          <button
+            type="button"
+            className="gtb-btn main"
+            onClick={() => {
+              void renameSelf(renameP, renameVal).then((ok) => {
+                if (ok) setRenameId(null)
+              })
+            }}
+          >
+            確定
+          </button>
+          <button type="button" className="gtb-btn" onClick={() => setRenameId(null)}>
+            取消
+          </button>
+        </div>
+      )}
+      {renameMsg && <p className="gtb-muted">{renameMsg}</p>}
 
       <div className="gtb-tabs">
         {tabs.map((k) => (
@@ -1055,6 +1108,18 @@ function Play({
                       {p.left && <small>已離場</small>}
                     </button>
                   </div>
+                  {open && mine && !table.closed && (
+                    <div className="gtb-line gtb-wrap">
+                      <input
+                        key={p.name}
+                        className="gtb-in gtb-grow"
+                        defaultValue={p.name}
+                        maxLength={12}
+                        aria-label="玩家名"
+                        onBlur={(e) => void renameSelf(p, e.target.value)}
+                      />
+                    </div>
+                  )}
                   {resOn && !open && (
                     <p className="gtb-sumline">
                       {table.resRows.map((r) => (

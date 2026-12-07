@@ -64,6 +64,8 @@ export type RoomTablesApi = {
   saveSetup: (t: GameTableData, patch: SetupPatch) => Promise<boolean>
   addPlayer: (tableId: string, name: string, userId: string | null) => Promise<boolean>
   updatePlayer: (p: TablePlayer, patch: { name?: string; userId?: string | null }) => Promise<boolean>
+  // 成員改自己那一格的玩家名（只改名字，資料庫只允許綁定自己帳號的那一格）
+  renameSelf: (playerId: string, name: string) => Promise<boolean>
   removePlayer: (playerId: string) => Promise<boolean>
   deleteTable: (tableId: string) => Promise<boolean>
   // 回合計數器：order＝玩家格 id 依輪流順序、current＝現在輪到第幾位（0 起算）、rounds＝倒數回合（null＝不倒數、0＝馬上終局）
@@ -101,6 +103,8 @@ function explain(message: string): string {
   if (message.includes('user not in gathering')) return '這位不在這場聚會的出席名單上。'
   if (message.includes('bad title')) return '遊戲名稱要 1～40 個字。'
   if (message.includes('bad name')) return '玩家名稱要 1～20 個字。'
+  if (message.includes('not your seat')) return '這不是你的玩家格，只有本人能改自己的名字。'
+  if (message.includes('vip only')) return '只有 VIP 可以改玩家名稱。'
   if (message.includes('duplicate key')) return '這個帳號已經綁在這桌的另一格了。'
   return '操作失敗，請稍後再試。'
 }
@@ -510,6 +514,20 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     [load],
   )
 
+  const renameSelf = useCallback(
+    async (playerId: string, name: string): Promise<boolean> => {
+      const r = await supabase.rpc('game_table_rename_self', { p_player: playerId, p_name: name.trim() })
+      if (r.error) {
+        setError(explain(r.error.message))
+        await load()
+        return false
+      }
+      await load()
+      return true
+    },
+    [load],
+  )
+
   const removePlayer = useCallback(
     async (playerId: string): Promise<boolean> => {
       const r = await supabase.rpc('game_table_remove_player', { p_player: playerId })
@@ -594,6 +612,7 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     saveSetup,
     addPlayer,
     updatePlayer,
+    renameSelf,
     removePlayer,
     deleteTable,
     roundSetup,
