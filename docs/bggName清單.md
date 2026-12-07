@@ -118,10 +118,10 @@ Telestrations
 Living Forest
 Eternal Sevens
 Modern Art
-Love Letter
 Mascarade
 Guess Club
 Lost Legacy
+異世界ラブレター Love Letter
 ```
 
 > 轉錄自使用者貼的截圖；少數字（如 `Don't Get Got!`、`Bable`、`Heart of Crown`）請對照截圖確認拼法，若不同以資料庫為準。
