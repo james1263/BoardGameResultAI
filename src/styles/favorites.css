@@ -133,17 +133,6 @@
   cursor: pointer;
 }
 .fv-slot .fv-pod-plus { color: #8a8270; }
-.fv-search {
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0 0 6px;
-  padding: 10px 14px;
-  border: 1px solid #d8cdb5;
-  border-radius: 12px;
-  background: #fffdf7;
-  color: #34463c;
-  font-size: 16px;
-}
 .fv-list { margin: 0 0 6px; padding: 0; list-style: none; border: 1px solid #e3d9c4; border-radius: 12px; background: #fffdf7; overflow: hidden; }
 .fv-list li + li { border-top: 1px solid #efe6d2; }
 .fv-row {
@@ -208,7 +197,7 @@
 :root[data-theme="dark"] .fv-sheet { background: #18211c; color: #e8e2d0; }
 :root[data-theme="dark"] .fv-head, :root[data-theme="dark"] .fv-foot { border-color: #34463c; }
 :root[data-theme="dark"] .fv-x, :root[data-theme="dark"] .fv-sub, :root[data-theme="dark"] .fv-ref-title { color: #a9b3a8; }
-:root[data-theme="dark"] .fv-slot, :root[data-theme="dark"] .fv-list, :root[data-theme="dark"] .fv-search, :root[data-theme="dark"] .fv-open-btn {
+:root[data-theme="dark"] .fv-slot, :root[data-theme="dark"] .fv-list, :root[data-theme="dark"] .fv-open-btn {
   background: #202b25;
   border-color: #34463c;
   color: #e8e2d0;

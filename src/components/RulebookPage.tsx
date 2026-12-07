@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { LibraryGame } from '../lib/libraryTypes'
 import RulebookAssistant from './RulebookAssistant'
+import GameSheetPicker from './GameSheetPicker'
 import GameErrata from './GameErrata'
 import { getIndexedGames } from '../lib/useRulebookSearch'
 import { errataTag, useErrataFeed } from '../lib/useGameErrata'
@@ -67,7 +68,6 @@ export default function RulebookPage({
   const session = useSession()
   const uid = session?.user?.id
   const [indexed, setIndexed] = useState<string[] | null>(null)
-  const [search, setSearch] = useState('')
   const [picked, setPicked] = useState<LibraryGame | null>(null)
   // 宣告在 useBackClose(onClose) 之後：選了遊戲時，返回鍵與 ESC 先回到搜尋畫面
   useBackClose(() => setPicked(null), picked !== null)
@@ -94,18 +94,14 @@ export default function RulebookPage({
     markErrataSeen(uid)
   }, [uid])
 
-  const candidates = useMemo(() => {
-    const text = search.trim().toLocaleLowerCase()
-    if (!text) return []
-    return boardGames
-      .filter((game) => !game.referenceOnly)
-      .filter(
-        (game) =>
-          game.name.toLocaleLowerCase().includes(text) ||
-          game.bggName.toLocaleLowerCase().includes(text),
-      )
-      .slice(0, 8)
-  }, [boardGames, search])
+  // 選遊戲欄位（全站統一的 GameSheetPicker）
+  const pickGames = useMemo(
+    () =>
+      boardGames
+        .filter((game) => !game.referenceOnly)
+        .map((game) => ({ key: game.bggName, label: game.name, search: game.bggName })),
+    [boardGames],
+  )
 
   const hasIndex = picked && indexed ? indexed.includes(picked.bggName) : false
   const faqData = picked ? getGameFaq(picked.bggName) : null
@@ -116,7 +112,6 @@ export default function RulebookPage({
     const game = boardGames.find((g) => g.bggName === bggName)
     if (game) {
       setPicked(game)
-      setSearch('')
     }
   }
 
@@ -193,30 +188,19 @@ export default function RulebookPage({
             </>
           ) : (
             <>
-              <input
-                className="ra-search"
-                type="search"
+              <GameSheetPicker
+                games={pickGames}
+                onPick={pick}
                 placeholder="搜尋桌遊名稱，例如：旭日戰魂"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                title="搜尋桌遊名稱"
+                renderExtra={(key) =>
+                  indexed && !indexed.includes(key) ? (
+                    <small className="ra-game-list-meta">（無規則書搜尋）</small>
+                  ) : null
+                }
               />
-              {search.trim() && candidates.length === 0 && <p className="ra-notice">沒有符合的遊戲。</p>}
-              {candidates.length > 0 && (
-                <ul className="ra-game-list">
-                  {candidates.map((game) => (
-                    <li key={game.bggName}>
-                      <button type="button" onClick={() => setPicked(game)}>
-                        {game.name}
-                        {indexed && !indexed.includes(game.bggName) && (
-                          <small className="ra-game-list-meta">（無規則書搜尋）</small>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
 
-              {!search.trim() && (
+              {(
                 <>
                   <details className="ov-fold er-fold ra-feed" open={newCount > 0 || undefined}>
                     <summary>

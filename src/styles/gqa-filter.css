@@ -252,7 +252,7 @@ body .gfaq.gfaq-u > .gfaq-group:first-child .gfaq-group-title { margin-top: 0; }
 
 /* 2026-11-29：BGG 討論改成官方 FAQ 的細線列表（取代 61b9190 的卡片外觀） */
 body .gfaq.gfaq-u { gap: 0; }
-body .gfaq-u .gfaq-group { gap: 0; margin-top: 8px; }
+body .gfaq.gfaq-u .gfaq-group { gap: 0; margin-top: 8px; }
 body .gfaq.gfaq-u .gfaq-tag {
   padding: 0;
   background: transparent;
@@ -270,7 +270,7 @@ body .gfaq.gfaq-u .gfaq-tc {
 }
 body .gfaq.gfaq-u .gfaq-tc-head {
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: var(--ui-row-h, 48px);
   padding: 0 2px;
 }
 body .gfaq.gfaq-u .gfaq-tc-name { font-size: 15px; font-weight: 650; }
@@ -308,6 +308,10 @@ body .gqa .ge-embedded .er-list > li {
   border-bottom: 1px solid var(--gm-line, rgba(128, 128, 128, 0.3));
   border-radius: 0;
   background: transparent;
+}
+/* 可展開的列（含 .er-row）高度全由列標題決定，外層不再加上下內距 */
+body .gqa .ge-embedded .er-list > li:has(> .er-row) {
+  padding: 0;
 }
 body .gqa .ge-embedded .er-list > li .er-title {
   margin-bottom: 4px;
@@ -349,7 +353,7 @@ body .ht-backdrop.gqa-fsheet-bd { z-index: 2950; }
   gap: 12px;
   width: 100%;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: var(--ui-row-h, 48px);
   padding: 0 2px;
   border: 0;
   background: transparent;
@@ -361,7 +365,9 @@ body .ht-backdrop.gqa-fsheet-bd { z-index: 2950; }
 .er-list .er-row-title {
   flex: 1;
   min-width: 0;
+  font-size: 15px;
   font-weight: 650;
+  line-height: 1.4;
 }
 .er-list .er-row-sign {
   flex: none;

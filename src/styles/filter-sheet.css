@@ -4,6 +4,10 @@
   min-height: 60vh;
 }
 
+.fs-head {
+  gap: 8px;
+}
+
 .fs-head strong {
   flex: 1;
   text-align: center;

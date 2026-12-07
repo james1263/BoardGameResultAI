@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import type { LibraryGame } from './libraryTypes'
 
-type BoardGameRow = {
+export type BoardGameRow = {
   bgg_name: string
   created_at?: string | null
   removed_at?: string | null
@@ -46,7 +46,7 @@ type BoardGameRow = {
   change_emoji: string
 }
 
-function rowToGame(row: BoardGameRow, index: number): LibraryGame {
+export function rowToGame(row: BoardGameRow, index: number): LibraryGame {
   return {
     id: index + 1,
     name: row.name,

@@ -843,7 +843,6 @@
   background: var(--ra-bg);
   color: var(--ra-ink);
 }
-:root[data-theme="dark"] body .ra-backdrop.ra-v2 .ra-search,
 :root[data-theme="dark"] body .ra-backdrop.ra-v2 .ra2 .ra2-row input.ra2-input,
 :root[data-theme="dark"] body .ra-backdrop.ra-v2 .ra2-fb-text {
   background: var(--ra-surface);

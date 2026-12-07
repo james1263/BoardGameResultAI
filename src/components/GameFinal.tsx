@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackClose } from '../lib/useBackClose'
-import { cellValue, currentTurnPlayer, roundOn, seatOrderIds, toolActive, totalOf, type GameTableData } from '../lib/gameTable'
+import { cellValue, currentTurnPlayer, linkedResource, roundOn, seatOrderIds, toolActive, totalOf, type GameTableData } from '../lib/gameTable'
 import { supabase } from '../lib/supabase'
 import '../styles/round-counter.css'
 import { rowPoints } from '../lib/scoreSheet'
 import type { RoomTablesApi } from '../lib/gameTableSync'
 import { calc, fmt, type TimerRow } from './RoomTimer'
+import ScoreRace, { type RaceLane } from './ScoreRace'
 
 // 回合計數器與終局記分板（Let's start 6-3＋6-4）。
 // 回合計數器是一個小工具（TableTool 'round'）：管理者設定玩家順序、現在輪到誰、要不要倒數 N 回合（N 含正在進行的這一回合）。
@@ -588,6 +589,19 @@ export function FinalBoard({
     .filter((p) => p.id !== me?.id)
     .sort((a, b) => (totals.get(b.id) ?? 0) - (totals.get(a.id) ?? 0) || a.sort - b.sort)
   const ordered = me ? [me, ...others] : others
+  // 賽馬：每位還在桌上的玩家目前淨分、已填格數（有紀錄＝填過，含 0；取自資源的列算已填）、還沒填的扣分列
+  const raceLanes: RaceLane[] = hasScore
+    ? ordered.filter((p) => !p.left).map((p) => {
+        let filled = 0
+        let pendingPen = 0
+        for (const row of table.scoreRows) {
+          const has = !!linkedResource(table, row) || table.scores[p.id]?.[row.id] !== undefined
+          if (has) filled += 1
+          else if (row.sign === -1) pendingPen += 1
+        }
+        return { p: p.id, name: p.name, net: totals.get(p.id) ?? 0, filled, total: table.scoreRows.length, pendingPen }
+      })
+    : []
   const n = Math.round(Number(again))
   const hasTie = hasScore && new Set(totals.values()).size < totals.size
   const againOk = again.trim() !== '' && Number.isFinite(n) && n >= 1 && n <= MAX_ROUNDS
@@ -620,6 +634,7 @@ export function FinalBoard({
           <p className="gfb-hint">遊戲結束！這桌沒有計分表，所以沒有記分板。</p>
         )}
         {hasScore && hasTie && <p className="gfb-hint">有同分的玩家，名次相同；同分怎麼判定，請參閱規則書。</p>}
+        {hasScore && <ScoreRace lanes={raceLanes} selP={me?.id ?? null} />}
         {hasScore && <ScoreChart table={table} meId={me?.id} />}
         {isAdmin && !table.closed && (
           <div className="gfb-again">

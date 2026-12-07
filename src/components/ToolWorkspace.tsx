@@ -10,6 +10,8 @@ import PlayersSetup from './PlayersSetup'
 import IconView from './IconView'
 import ToolHistory from './ToolHistory'
 import ToolRoomQr from './ToolRoomQr'
+import { useVip } from '../lib/useVip'
+import { useIsAdmin } from '../lib/useIsAdmin'
 import ToolRoomRolls from './ToolRoomRolls'
 import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
@@ -144,6 +146,10 @@ export default function ToolWorkspace({
   const [playersConfirmed, setPlayersConfirmed] = useState(() => d0?.playersConfirmed ?? false)
   // 右上「…」：工具與玩家設定畫面（開著時工作畫面只是藏起來，數字不會掉）
   const [menuOpen, setMenuOpen] = useState(false)
+  // QR Code 邀請、歷史工具、「＋」加入其他工具只有 VIP／管理者才有；一般登入是單機版，標題列只留全螢幕與「…」設定（2026-12-07 使用者決定）
+  const vipInfo = useVip()
+  const adminInfo = useIsAdmin()
+  const canVip = vipInfo.isVip || adminInfo
   // 設定畫面裡按過一次「✕」、等第二次確認移除的工具 id
   const [delArm, setDelArm] = useState<string | null>(null)
   const delTimer = useRef<number | null>(null)
@@ -624,8 +630,9 @@ export default function ToolWorkspace({
   const stepText = totalPages > 1 ? `第 ${stepDone + 1}／${totalPages} 步・${pageLabel}` : pageLabel
   // 歷史工具（時鐘）：設定時只在「選表單」那一頁出現
   const showHistory =
-    !setup ||
-    (!needsPlayersPage && (kind === 'dice' || kind === 'timer' || ((kind === 'resource' || kind === 'score') && (formStage === '選表單' || formStage === '新增表單'))))
+    canVip &&
+    (!setup ||
+    (!needsPlayersPage && (kind === 'dice' || kind === 'timer' || ((kind === 'resource' || kind === 'score') && (formStage === '選表單' || formStage === '新增表單')))))
   const hasPlayerTool = tools.some((t) => WS_INFO[t.kind].needsPlayers)
   const ap = Math.max(0, Math.min(activePlayer, players.length - 1))
   const turnValid = turnOrder !== null && turnOrder.length === players.length && [...turnOrder].sort((x, y) => x - y).every((v, i) => v === i)
@@ -854,7 +861,7 @@ export default function ToolWorkspace({
           )}
         </span>
         <span className="gt-head-actions">
-          {!setup && tools.length > 0 && !historyOpen && (
+          {canVip && !setup && tools.length > 0 && !historyOpen && (
             <button
               type="button"
               className={`gt-plus${room ? ' on' : ''}`}
@@ -885,7 +892,7 @@ export default function ToolWorkspace({
             </svg>
           </button>
           )}
-          {!setup && addable.length > 0 && (
+          {canVip && !setup && addable.length > 0 && (
             <button
               ref={plusRef}
               type="button"

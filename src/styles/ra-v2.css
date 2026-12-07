@@ -107,54 +107,6 @@ body .ra-hold-tip-pop {
 }
 
 /* ---------- 首頁：搜尋與候選 ---------- */
-body .ra-backdrop.ra-v2 .ra-search {
-  height: 48px;
-  margin-bottom: 12px;
-  padding: 0 14px;
-  border: 1px solid var(--ra-line);
-  border-radius: 14px;
-  background: var(--ra-surface);
-  color: var(--ra-ink);
-  font-size: 16px;
-}
-
-body .ra-backdrop.ra-v2 .ra-search:focus {
-  outline: none;
-  border-color: var(--ra-accent);
-  box-shadow: 0 0 0 3px var(--ra-focus);
-}
-
-body .ra-backdrop.ra-v2 .ra-game-list {
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--ra-line);
-  border-radius: 14px;
-  background: var(--ra-surface);
-}
-
-body .ra-backdrop.ra-v2 .ra-game-list li + li {
-  border-top: 1px solid var(--ra-line);
-}
-
-body .ra-backdrop.ra-v2 .ra-game-list button {
-  display: block;
-  width: 100%;
-  padding: 13px 14px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ra-ink);
-  font-size: 15px;
-  text-align: left;
-}
-
-body .ra-backdrop.ra-v2 .ra-game-list button:hover,
-body .ra-backdrop.ra-v2 .ra-game-list button:focus-visible,
-body .ra-backdrop.ra-v2 .ra-game-list button:active {
-  background: var(--ra-accent-bg);
-  outline: none;
-}
-
 body .ra-backdrop.ra-v2 .ra-game-list-meta {
   margin-left: 8px;
   color: var(--ra-soft);

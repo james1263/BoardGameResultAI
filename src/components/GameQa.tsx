@@ -1,4 +1,5 @@
 import { FilterIcon } from './ToolIcons'
+import SearchToggle from './SearchToggle'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import GameErrata from './GameErrata'
@@ -138,7 +139,6 @@ export default function GameQa({
   const [pickGroup, setPickGroup] = useState<string | null>(null)
   const [pickTopic, setPickTopic] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
   // 按「我要投稿」時，就算玩錯紀錄還是 0 筆也要出現這個分頁（投稿視窗掛在裡面）
   const [forceErrata, setForceErrata] = useState(false)
@@ -194,7 +194,6 @@ export default function GameQa({
     if (!openRequest) return
     setForceErrata(true)
     setTab('errata')
-    setSearching(false)
     setQuery('')
     setSubmitNow(true)
     onOpenHandled?.()
@@ -251,16 +250,13 @@ export default function GameQa({
 
   function changeTab(next: Tab) {
     setTab(next)
-    setSearching(false)
     setQuery('')
     clearFilter()
     hideTip()
   }
 
-  function closeSearch() {
-    setSearching(false)
-    setQuery('')
-  }
+  const searchPlaceholder =
+    active === 'bgg' ? '搜尋 BGG 討論（例如：太陽能板、維護費）' : '搜尋官方 FAQ（例如：忠誠、切腹）'
 
   const toolButtons = (
     <>
@@ -274,24 +270,9 @@ export default function GameQa({
       >
         <FilterIcon />
       </button>
-      <button
-        type="button"
-        className={`ui-iconbtn${searching && canSearch ? ' is-on' : ''}`}
-        aria-label="搜尋"
-        aria-expanded={searching && canSearch}
-        disabled={!canSearch}
-        onClick={() => (searching ? closeSearch() : setSearching(true))}
-      >
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </button>
+      <SearchToggle value={query} onChange={setQuery} placeholder={searchPlaceholder} disabled={!canSearch} />
     </>
   )
-
-  const searchPlaceholder =
-    active === 'bgg' ? '搜尋 BGG 討論（例如：太陽能板、維護費）' : '搜尋官方 FAQ（例如：忠誠、切腹）'
 
   return (
     <div className="gqa" ref={rootRef}>
@@ -302,29 +283,7 @@ export default function GameQa({
             : '這款還沒有資料。'}
         </p>
       ) : (
-        <div className="gqa-bar">
-          {searching && canSearch ? (
-            <div className="gqa-searchbox">
-              <svg className="gqa-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-                <path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              <input
-                type="search"
-                className="gqa-search"
-                autoFocus
-                placeholder={searchPlaceholder}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label={searchPlaceholder}
-              />
-              <button type="button" className="gqa-cancel" onClick={closeSearch}>
-                取消
-              </button>
-            </div>
-          ) : (
-            <>
-              {toolSlot === undefined && toolButtons}
+        <div className={`gqa-bar${toolSlot === undefined ? ' ui-stog-host' : ''}`}>
               <div className="gqa-tabs ui-pilltabs" role="tablist" aria-label="資料類型">
                 {tabs.map((t) => (
                   <button
@@ -363,9 +322,8 @@ export default function GameQa({
                   </button>
                 ))}
               </div>
-            </>
-          )}
-                    {(false as boolean) && filterOpen && canFilter && !(searching && canSearch) && (
+              {toolSlot === undefined && toolButtons}
+                    {(false as boolean) && filterOpen && canFilter && (
             <div className="gqa-fpanel">
               {!singleGroup && (
                 <div className="gqa-chips" role="group" aria-label="大類">
@@ -424,7 +382,7 @@ export default function GameQa({
         </div>
       )}
       {toolSlot ? createPortal(toolButtons, toolSlot) : null}
-      {filterOpen && canFilter && !(searching && canSearch) && (
+      {filterOpen && canFilter && (
         <FilterSheet
           groups={filterGroups}
           singleGroup={singleGroup}

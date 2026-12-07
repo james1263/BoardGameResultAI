@@ -255,33 +255,6 @@ html.gt-pressing * {
 }
 /* ───── 第七版：歷史工具標題與搜尋列放在內容裡，不再蓋住標題列 ───── */
 .gt-root.gt-root .th-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.gt-root.gt-root .th-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border: 1px solid #b9c0a6;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #26331f;
-}
-.gt-root.gt-root .th-search input {
-  flex: 1;
-  min-width: 0;
-  min-height: 40px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-:root[data-theme="dark"] .gt-root.gt-root .th-search {
-  border-color: #4a5c4e;
-  background: #1b251e;
-  color: #e8efe0;
-}
-
-
 /* ───── 第八版：工作畫面外觀仿聚會房間（上方玩家小卡、橫向工具分頁、右上「…」設定畫面） ───── */
 .gt-root.gt-root .tw-strip {
   display: flex;

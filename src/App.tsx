@@ -1475,6 +1475,7 @@ function Library({
           onRestore={trash.restoreGame}
           onDelete={trash.deleteForever}
           onEditReason={trash.editReason}
+          onAdd={trash.addTrashedGame}
         />
       </main>
 

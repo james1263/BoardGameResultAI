@@ -115,8 +115,8 @@
   display: flex;
   align-items: center;
   gap: var(--ui-gap);
-  min-height: 44px;
-  padding: 6px 2px;
+  min-height: var(--ui-row-h, 48px);
+  padding: 0 2px;
   list-style: none;
   cursor: pointer;
 }
@@ -128,4 +128,3 @@
   color: var(--ui-accent);
 }
 :root .rb details.ov-fold[open] > summary::after { content: '－'; }
-:root .rb details.ov-fold[open] > summary { padding-bottom: 5px; }

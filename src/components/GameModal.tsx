@@ -310,8 +310,8 @@ export default function GameModal({
   const aiCount = approvedErrata.filter((item) => item.kind === 'ai_answer').length
   const errataCount = approvedErrata.length - aiCount
   const faq = getGameFaq(game.bggName)
-  // BGG 討論・非官方 FAQ：玩家整理的設計師回覆／討論，和官方 FAQ 分開標示
-  const unofficial = getUnofficialFaq(game.bggName)
+  // BGG 討論・非官方 FAQ：玩家整理的設計師回覆／討論，和官方 FAQ 分開標示；只有 VIP／管理者看得到（2026-12-07 使用者決定）
+  const unofficial = vip.isVip || isAdmin ? getUnofficialFaq(game.bggName) : null
   const canSeeErrata = (vip.isVip || isAdmin) && !game.referenceOnly
   // 規則連結與影片的「我要投稿」：VIP 投稿、管理者直接新增（和 GameDocuments 原本的條件相同）
   const canSubmitLink = (vip.isVip || isAdmin) && !game.referenceOnly
@@ -950,7 +950,7 @@ export default function GameModal({
                 isAdmin={isAdmin}
                 errataApi={errataApi}
                 showErrata={canSeeErrata}
-                includeUnofficial
+                includeUnofficial={vip.isVip || isAdmin}
                 toolSlot={qaSlot}
                 openRequest={sheet === 'errata' && submitReq}
                 onOpenHandled={clearSubmitReq}

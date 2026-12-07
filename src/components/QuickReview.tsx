@@ -4,6 +4,7 @@ import { getCachedQuickReview, loadQuickReview, type QuickReviewData } from '../
 import type { ReviewSection } from '../data/quickReview/risingSun'
 import '../styles/quick-review.css'
 import TermText, { TermViewProvider, stripTerms } from './TermText'
+import SearchToggle from './SearchToggle'
 import TermGallery from './TermGallery'
 import { getQuickReviewGalleries } from '../data/quickReview/galleries'
 import { useVip } from '../lib/useVip'
@@ -183,8 +184,9 @@ export default function QuickReview({
                 aria-label="篩選快速複習"
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="qrs-head">
+                <div className="qrs-head ui-stog-host">
                   <strong>篩選</strong>
+                  <SearchToggle value={draftQuery} onChange={setDraftQuery} placeholder="搜尋關鍵字（例如：計分、戰鬥）" />
                   <button
                     type="button"
                     className="ui-iconbtn"
@@ -196,14 +198,6 @@ export default function QuickReview({
                     </svg>
                   </button>
                 </div>
-                <input
-                  type="search"
-                  className="qrs-search"
-                  placeholder="搜尋關鍵字（例如：計分、戰鬥）"
-                  value={draftQuery}
-                  onChange={(event) => setDraftQuery(event.target.value)}
-                  aria-label="搜尋快速複習"
-                />
                 <p className="qrs-hint">勾選要看的標題（可複選）；都不勾＝全部顯示。</p>
                 <ul className="qrs-pick">
                   {sections.map((section) => (

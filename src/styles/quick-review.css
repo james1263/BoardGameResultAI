@@ -169,17 +169,6 @@ body .qrs-head {
   min-height: 48px;
 }
 body .qrs-head strong { flex: 1; font-size: 16px; }
-body .qrs-search {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--qrs-line);
-  border-radius: 10px;
-  background: transparent;
-  color: inherit;
-  font-size: 16px;
-}
 body .qrs-hint { margin: 8px 0 4px; font-size: 12px; opacity: 0.7; }
 body .qrs-pick {
   flex: 1;

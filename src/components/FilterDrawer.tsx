@@ -11,6 +11,7 @@ import {
   type MineGroup,
   type NumericFilter,
 } from '../lib/libraryTypes'
+import SearchToggle from './SearchToggle'
 import '../styles/home-toolbar.css'
 import '../styles/filter-sheet.css'
 
@@ -270,13 +271,6 @@ export default function FilterDrawer(props: FilterDrawerProps) {
                 包含全部
               </button>
             </div>
-            <input
-              type="search"
-              className="fs-search"
-              placeholder="搜尋一或多個選項…"
-              value={catQuery}
-              onChange={(event) => setCatQuery(event.target.value)}
-            />
             <div className="fs-list">
               {shown.length === 0 ? (
                 <p className="fs-empty">找不到這個類型。</p>
@@ -368,13 +362,6 @@ export default function FilterDrawer(props: FilterDrawerProps) {
     const keyword = propQuery.trim()
     body = (
       <>
-        <input
-          type="search"
-          className="fs-search"
-          placeholder="搜尋屬性…"
-          value={propQuery}
-          onChange={(event) => setPropQuery(event.target.value)}
-        />
         <div className="fs-list">
           {PROPS.filter((p) => keyword === '' || p.label.includes(keyword)).map((p) => (
             <div className="fs-rule" key={p.key}>
@@ -453,7 +440,7 @@ export default function FilterDrawer(props: FilterDrawerProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <div className="ht-grip" aria-hidden="true" />
-        <div className="ht-sheet-head fs-head">
+        <div className="ht-sheet-head fs-head ui-stog-host">
           {showBack ? (
             <button
               type="button"
@@ -467,6 +454,11 @@ export default function FilterDrawer(props: FilterDrawerProps) {
             <span className="fs-back" />
           )}
           <strong>{title}</strong>
+          {page.kind === 'pick' ? (
+            <SearchToggle key="prop" value={propQuery} onChange={setPropQuery} placeholder="搜尋屬性…" />
+          ) : page.prop === 'cat' ? (
+            <SearchToggle key="cat" value={catQuery} onChange={setCatQuery} placeholder="搜尋一或多個選項…" />
+          ) : null}
           <button type="button" className="ht-done" onClick={onClose}>
             完成
           </button>

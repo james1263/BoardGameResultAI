@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { supabase } from './supabase'
 import type { LibraryGame } from './libraryTypes'
 import { cleanupGameData, cleanupMessage } from './gameCleanup'
+import { makeCoverSlug } from './parseCsv'
+import { rowToGame, type BoardGameRow } from './fetchBoardGames'
 
 type GameRef = Pick<LibraryGame, 'bggName' | 'name'>
+export type TrashAddInput = { name: string; bggName: string; reason: string; date: string }
 type GamesUpdater = (updater: (games: LibraryGame[]) => LibraryGame[]) => void
 
 export function useTrashActions(
@@ -120,6 +123,42 @@ export function useTrashActions(
     return true
   }
 
+  // 直接新增一款「已移除」的遊戲（只有管理者）；回傳 null＝成功，字串＝要顯示給使用者的錯誤
+  async function addTrashedGame(input: TrashAddInput): Promise<string | null> {
+    const name = input.name.trim()
+    const bggName = input.bggName.trim()
+    const reason = input.reason.trim().slice(0, 200)
+    if (!name || !bggName) return '遊戲名稱與 bggName 都要填。'
+    if (allGames.some((item) => item.bggName.toLowerCase() === bggName.toLowerCase())) {
+      return '收藏或垃圾桶裡已經有相同的 bggName。'
+    }
+    const when = new Date(`${input.date}T12:00:00`)
+    const removedAt = (Number.isNaN(when.getTime()) ? new Date() : when).toISOString()
+
+    setBusyName(bggName)
+    const { data, error } = await supabase.rpc('admin_add_trashed_game', {
+      p_name: name,
+      p_bgg_name: bggName,
+      p_cover_slug: makeCoverSlug(bggName),
+      p_reason: reason || null,
+      p_removed_at: removedAt,
+    })
+    setBusyName(null)
+
+    if (error || !data) {
+      const message = error?.message ?? ''
+      if (message.includes('duplicate bgg_name')) return '資料庫已經有相同的 bggName。'
+      if (message.includes('duplicate cover_slug')) return '封面代號和別款重複，請確認 bggName。'
+      if (message.includes('admin only')) return '只有管理者可以新增。'
+      return '新增失敗：' + (message || '沒有收到資料。')
+    }
+
+    const nextId = allGames.reduce((max, item) => Math.max(max, item.id), 0) + 1
+    const game = rowToGame(data as BoardGameRow, nextId - 1)
+    onGamesChange((list) => [...list, game])
+    return null
+  }
+
   async function editReason(game: LibraryGame): Promise<boolean> {
     const input = window.prompt(
       `修改「${game.name}」的移除原因（留空表示清除原因）：`,
@@ -154,5 +193,5 @@ export function useTrashActions(
     return true
   }
 
-  return { busyName, trashGame, restoreGame, deleteForever, editReason }
+  return { busyName, trashGame, restoreGame, deleteForever, editReason, addTrashedGame }
 }

@@ -115,6 +115,23 @@ export default function GameSheetPicker({
             }
           }}
         />
+        {query !== '' && !disabled && (
+          <button
+            type="button"
+            className="ui-stog-x"
+            aria-label="清除文字"
+            onClick={(event) => {
+              event.preventDefault()
+              setQuery('')
+              setOpen(true)
+              inputRef.current?.focus()
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
       </label>
       {open &&
         (shown.length === 0 ? (

@@ -26,12 +26,6 @@ body .gqa .gfaq:not(.gfaq-u) .gfaq-group {
   margin-top: 8px;
 }
 
-body .gqa .gfaq:not(.gfaq-u) .gfaq-topic > summary {
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 0 2px;
-}
-
 body .gqa .gfaq:not(.gfaq-u) .gfaq-body {
   padding: 2px 2px 10px;
 }

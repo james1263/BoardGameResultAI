@@ -438,7 +438,14 @@ export default function HomeToolbar({
               className={`ht-btn ${searching ? 'on' : ''}`}
               aria-label="搜尋"
               aria-expanded={searching}
-              onClick={() => setSearchOpen((v) => !v)}
+              onClick={() => {
+                if (searching) {
+                  onSearchChange('')
+                  setSearchOpen(false)
+                } else {
+                  setSearchOpen(true)
+                }
+              }}
             >
               <SearchIcon />
             </button>
@@ -532,17 +539,22 @@ export default function HomeToolbar({
               onChange={(event) => onSearchChange(event.target.value)}
               aria-label="搜尋桌遊名稱"
             />
-            <button
-              type="button"
-              className="ht-search-x"
-              aria-label="清除並收起搜尋"
-              onClick={() => {
-                onSearchChange('')
-                setSearchOpen(false)
-              }}
-            >
-              ×
-            </button>
+            {searchText !== '' && (
+              <button
+                type="button"
+                className="ui-stog-x"
+                aria-label="清除文字"
+                onClick={(event) => {
+                  event.preventDefault()
+                  onSearchChange('')
+                  inputRef.current?.focus()
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            )}
           </label>
         )}
       </div>

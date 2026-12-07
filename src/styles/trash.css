@@ -9,7 +9,8 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 10px 14px;
   border: 1px dashed rgba(0, 0, 0, 0.18);
   border-radius: 12px;
@@ -186,4 +187,101 @@
 .trash-section .trash-reason {
   align-items: flex-start;
   text-align: left !important;
+}
+
+/* 垃圾桶標題列：展開鈕＋管理者的「＋」 */
+.trash-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 直接新增到垃圾桶的視窗 */
+.tad-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(30, 40, 34, 0.45);
+}
+
+.tad-card {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 380px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 18px 16px 14px;
+  border-radius: 16px;
+  background: #fbf7ec;
+  color: #34463c;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  text-align: left;
+}
+
+:root[data-theme="dark"] .tad-card {
+  background: #202a24;
+  color: #e6efe8;
+}
+
+.tad-title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.tad-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.tad-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.tad-error {
+  margin: 0;
+  color: #b43232;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.tad-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tad-foot button {
+  padding: 8px 18px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tad-foot .tad-ok {
+  border-color: transparent;
+  background: #456b50;
+  color: #fbf7ec;
+}
+
+.tad-foot button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

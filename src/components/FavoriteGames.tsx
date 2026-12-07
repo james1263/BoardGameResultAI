@@ -6,6 +6,7 @@ import { useBackClose } from '../lib/useBackClose'
 import type { RatingsApi } from '../lib/useGameRatings'
 import type { AdminScores } from '../lib/libraryTypes'
 import { buildMyScoreRows } from './MyRatingsPanel'
+import GameSheetPicker from './GameSheetPicker'
 import '../styles/favorites.css'
 
 // 「僅供參考」的遊戲不能當本命桌遊（資料庫也會擋）；欄位名稱兩種寫法都認
@@ -139,7 +140,6 @@ export function FavoritePicker({
     const empty = [current[0], current[1], current[2]].findIndex((v) => !v)
     return empty === -1 ? 0 : empty
   })
-  const [query, setQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -149,17 +149,14 @@ export function FavoritePicker({
     return map
   }, [boardGames])
 
-  const keyword = query.trim().toLowerCase()
-  const matches = useMemo(() => {
-    if (!keyword) return []
-    return boardGames
-      .filter(
-        (game) =>
-          !isReferenceGame(game) &&
-          (game.name.toLowerCase().includes(keyword) || game.bggName.toLowerCase().includes(keyword)),
-      )
-      .slice(0, 8)
-  }, [boardGames, keyword])
+  // 選遊戲欄位（全站統一的 GameSheetPicker）：「僅供參考」的遊戲不能當本命桌遊
+  const pickGames = useMemo(
+    () =>
+      boardGames
+        .filter((game) => !isReferenceGame(game))
+        .map((game) => ({ key: game.bggName, label: game.name, search: game.bggName })),
+    [boardGames],
+  )
 
   const boards = useMemo(() => {
     const useCsv = isAdmin && !!adminScores
@@ -193,7 +190,6 @@ export function FavoritePicker({
     setSlots(next)
     const empty = next.findIndex((v) => !v)
     setActive(empty === -1 ? active : empty)
-    setQuery('')
     setError('')
   }
 
@@ -271,29 +267,12 @@ export function FavoritePicker({
             })}
           </div>
 
-          <input
-            type="search"
-            className="fv-search"
+          <GameSheetPicker
+            games={pickGames}
+            onPick={assign}
             placeholder={`搜尋遊戲，放進${SLOT_LABELS[active]}`}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            title="搜尋本命桌遊"
           />
-          {keyword && (
-            <ul className="fv-list">
-              {matches.length === 0 ? (
-                <li className="fv-empty">找不到「{query.trim()}」</li>
-              ) : (
-                matches.map((game) => (
-                  <li key={game.bggName}>
-                    <button type="button" className="fv-row" onClick={() => assign(game.bggName)}>
-                      <span className="fv-thumb">{renderCover(game)}</span>
-                      <span className="fv-row-name">{game.name}</span>
-                    </button>
-                  </li>
-                ))
-              )}
-            </ul>
-          )}
 
           {boards.length > 0 && (
             <div className="fv-ref">

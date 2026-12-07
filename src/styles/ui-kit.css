@@ -10,6 +10,8 @@
   --ui-gap: 8px;
   --ui-line: rgba(128, 128, 128, 0.3);
   --ui-accent: #b8864b;
+  /* 全站「一列一列、右邊＋／－」列表的標準高度；以後要調整列高，只改這一個數字 */
+  --ui-row-h: 48px;
 }
 
 @media (max-width: 760px) {
@@ -123,8 +125,9 @@
   display: flex;
   align-items: center;
   gap: var(--ui-gap);
-  min-height: 44px;
-  padding: 6px 2px;
+  box-sizing: border-box;
+  min-height: var(--ui-row-h);
+  padding: 4px 2px;
   font-size: 15px;
   font-weight: 650;
   text-align: left;
@@ -281,7 +284,7 @@
   align-items: center;
   gap: 4px;
   box-sizing: border-box;
-  padding: 0 4px 0 0;
+  padding: 0 4px 0 12px;
   border: 1px solid var(--ui-line);
   border-radius: var(--ui-radius);
   background: var(--c-paper, #fffefa);
@@ -290,16 +293,24 @@
 :root[data-theme="dark"] .ui-stog-box {
   background: #202a24;
 }
-:root .ui-stog-box input.ui-search.ui-search {
+:root .ui-stog-box input.ui-stog-input.ui-stog-input {
   flex: 1;
   min-width: 0;
   height: 100%;
+  padding: 0 4px !important;
   border: 0 !important;
   outline: 0;
   box-shadow: none;
-  background-color: transparent !important;
+  background: transparent !important;
   color: inherit;
   font-size: 16px;
+}
+/* 自己畫了 ✕ 的搜尋框：隱藏瀏覽器內建的清除鈕，避免兩顆 ✕；沒自己畫 ✕ 的搜尋框保留內建那顆 */
+.ui-stog-box input[type='search']::-webkit-search-cancel-button,
+.ht-search input[type='search']::-webkit-search-cancel-button {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
 .ui-stog-x {
   display: inline-flex;

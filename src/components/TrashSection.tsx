@@ -3,6 +3,8 @@ import type { LibraryGame } from '../lib/libraryTypes'
 import CoverImage from './CoverImage'
 import { askConfirm } from '../lib/askConfirm'
 import { cleanupGameData } from '../lib/gameCleanup'
+import type { TrashAddInput } from '../lib/useTrashActions'
+import TrashAddDialog from './TrashAddDialog'
 
 export default function TrashSection({
   games,
@@ -12,6 +14,7 @@ export default function TrashSection({
   onRestore,
   onDelete,
   onEditReason,
+  onAdd,
   searchText = '',
 }: {
   games: LibraryGame[]
@@ -21,6 +24,8 @@ export default function TrashSection({
   onRestore: (game: LibraryGame) => void
   onDelete: (game: LibraryGame) => void
   onEditReason: (game: LibraryGame) => void
+  // 管理者直接新增一款已移除的遊戲；回傳 null＝成功，字串＝錯誤訊息（視窗不關）
+  onAdd?: (input: TrashAddInput) => Promise<string | null>
   // 首頁工具列的搜尋字：有字時，垃圾桶只列符合的遊戲並自動展開，每筆標「已移除」
   searchText?: string
 }) {
@@ -28,8 +33,10 @@ export default function TrashSection({
   const [cleaning, setCleaning] = useState(false)
   const [cleanMsg, setCleanMsg] = useState('')
   const [progress, setProgress] = useState(0)
+  const [adding, setAdding] = useState(false)
+  const canAdd = isAdmin && !!onAdd
 
-  if (games.length === 0) return null
+  if (games.length === 0 && !canAdd) return null
 
   const norm = (text: string) =>
     text.toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff]+/g, '')
@@ -81,17 +88,31 @@ export default function TrashSection({
 
   return (
     <section className="trash-section" aria-label="垃圾桶">
-      <button
-        className="trash-toggle"
-        type="button"
-        aria-expanded={open}
-        onClick={() => setIsOpen((current) => !current)}
-      >
-        <span>
-          {open ? '▾' : '▸'} 垃圾桶（{searching ? `符合 ${sorted.length} 款` : games.length}）
-        </span>
-        <small>{isAdmin ? '可還原或永久刪除' : '已從收藏移除的遊戲'}</small>
-      </button>
+      <div className="trash-head">
+        <button
+          className="trash-toggle"
+          type="button"
+          aria-expanded={open}
+          onClick={() => setIsOpen((current) => !current)}
+        >
+          <span>
+            {open ? '▾' : '▸'} 垃圾桶（{searching ? `符合 ${sorted.length} 款` : games.length}）
+          </span>
+          <small>{isAdmin ? '可還原或永久刪除' : '已從收藏移除的遊戲'}</small>
+        </button>
+        {canAdd && !searching && (
+          <button
+            type="button"
+            className="ui-iconbtn trash-add"
+            aria-label="直接新增到垃圾桶"
+            onClick={() => setAdding(true)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        )}
+      </div>
 
       {open && isAdmin && !searching && (
         <p style={{ fontSize: 13, margin: '4px 0 8px' }}>
@@ -178,6 +199,7 @@ export default function TrashSection({
           })}
         </ul>
       )}
+      {adding && onAdd && <TrashAddDialog onSubmit={onAdd} onClose={() => setAdding(false)} />}
     </section>
   )
 }

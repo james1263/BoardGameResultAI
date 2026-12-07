@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import RoomTimer from './RoomTimer'
+import ScoreRace, { type RaceLane } from './ScoreRace'
 import TableHoldings from './TableHoldings'
 import DiceEditor from './DiceEditor'
 import DiceTray from './DiceTray'
@@ -955,6 +956,19 @@ function Play({
   // 玩家管理（管理者）
   // 「你」固定排第一，接著是你的下一順位、再下一順位（玩家小卡、玩家列表、計分表欄位）
   const ordered = tableViewOrder(table, myId)
+
+  // 終局賽馬：每位還在桌上的玩家目前淨分、已填格數（有紀錄＝填過，含 0；取自資源的列算已填）、還沒填的扣分列
+  const raceLanes: RaceLane[] = ordered.filter((p) => !p.left).map((p) => {
+    let filled = 0
+    let pendingPen = 0
+    for (const row of table.scoreRows) {
+      const has = !!linkedResource(table, row) || table.scores[p.id]?.[row.id] !== undefined
+      if (has) filled += 1
+      else if (row.sign === -1) pendingPen += 1
+    }
+    return { p: p.id, name: p.name, net: totalOf(table, p.id), filled, total: table.scoreRows.length, pendingPen }
+  })
+  const myPlayerId = myId === null ? null : table.players.find((x) => x.userId === myId)?.id ?? null
   const boundIds = new Set(table.players.map((p) => p.userId).filter((x): x is string => !!x))
   const takenNames = new Set(table.players.map((p) => p.name.trim()))
   const freeMembers = members.filter((m) => !takenNames.has(m.name) && !(m.userId && boundIds.has(m.userId)))
@@ -1240,6 +1254,9 @@ function Play({
                                 min={0}
                                 value={table.scores[p.id]?.[row.id] ?? 0}
                                 onChange={(e) => api.setValue(p.id, 'score', row.id, Number(e.target.value))}
+                                onBlur={() => {
+                                  if (table.scores[p.id]?.[row.id] === undefined) api.setValue(p.id, 'score', row.id, 0)
+                                }}
                               />
                             )}
                           </td>
@@ -1263,6 +1280,7 @@ function Play({
               </table>
             </div>
           )}
+          {table.scoreRows.length > 0 && <ScoreRace lanes={raceLanes} selP={myPlayerId} />}
           <NoteBang
             text={`每項分數＝數字 × 每個算幾分（${table.scoreRows.length > 0 ? `例：${table.scoreRows[0].name} ${rowPoints(table.scoreRows[0], 3) >= 0 ? '＋' : ''}${fmt(rowPoints(table.scoreRows[0], 3))}／3 個` : '尚無項目'}）。`}
           />

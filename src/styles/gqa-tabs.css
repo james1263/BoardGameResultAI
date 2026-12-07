@@ -28,21 +28,6 @@ body .gqa .gqa-bar {
   background: var(--gm-bg, var(--gm-card, #1b2620));
 }
 
-body .gqa .gqa-searchbox {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 4px 0 8px;
-}
-
-body .gqa .gqa-searchbox .gqa-ico {
-  flex: none;
-  margin-left: 6px;
-  color: var(--gm-caramel, #b8864b);
-}
-
 body .gqa .gqa-search {
   flex: 1;
   min-width: 0;
@@ -53,17 +38,6 @@ body .gqa .gqa-search {
   background: rgba(128, 128, 128, 0.1);
   color: inherit;
   font-size: 16px;
-}
-
-body .gqa .gqa-cancel {
-  flex: none;
-  padding: 8px 6px;
-  border: 0;
-  background: transparent;
-  color: var(--gm-caramel, #b8864b);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 body .gqa .gqa-tab-n {
@@ -164,7 +138,8 @@ body .gqa .gfaq:not(.gfaq-u) .gfaq-topic > summary {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 2px;
+  min-height: var(--ui-row-h, 48px);
+  padding: 0 2px;
   border: 0;
   background: transparent;
   font-size: 15px;
