@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import QuickReview from './QuickReview'
 import SearchToggle from './SearchToggle'
-import RulebookAssistant from './RulebookAssistant'
+import RulesDrawer from './RulesDrawer'
 import { getCachedQuickReview, loadQuickReview, type QuickReviewData } from '../data/quickReview'
 import { useBackClose } from '../lib/useBackClose'
 import { useVip } from '../lib/useVip'
@@ -23,7 +23,17 @@ const END_RE = /終局|終了|計分|結算|得分|遊戲結束|勝利|勝負/
 
 type Drawer = { kind: 'quick' | 'rules'; title: string; pick: string[] } | null
 
-export function GameFullNav({ bggName, gameName, extra }: { bggName: string | null; gameName: string; extra?: ReactNode }) {
+export function GameFullNav({
+  bggName,
+  gameName,
+  extra,
+  isAdmin = false,
+}: {
+  bggName: string | null
+  gameName: string
+  extra?: ReactNode
+  isAdmin?: boolean
+}) {
   const vip = useVip()
   const [data, setData] = useState<QuickReviewData | undefined>(() => (bggName ? getCachedQuickReview(bggName) : undefined))
   const [drawer, setDrawer] = useState<Drawer>(null)
@@ -107,7 +117,7 @@ export function GameFullNav({ bggName, gameName, extra }: { bggName: string | nu
               </div>
               <div className="gfd-body">
                 {drawer.kind === 'rules' ? (
-                  <RulebookAssistant bggName={bggName} gameName={gameName} />
+                  <RulesDrawer bggName={bggName} gameName={gameName} isAdmin={isAdmin} />
                 ) : (
                   <QuickReview
                     key={drawer.title}

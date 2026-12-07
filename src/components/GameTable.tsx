@@ -2118,6 +2118,7 @@ export default function GameTable({
           <GameFullNav
             bggName={table.bggName}
             gameName={table.title.trim()}
+            isAdmin={isAdmin}
             extra={
               <>
                 <SeatButton table={table} isAdmin={isAdmin} myId={myId} />
