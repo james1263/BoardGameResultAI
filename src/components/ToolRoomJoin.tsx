@@ -18,10 +18,12 @@ import {
   releaseToolSeat,
   resToolOf,
   rollToolRoom,
+  scoreToolOf,
   seatLabel,
   setToolRoomValue,
   type ToolRoomInfo,
   type ToolRoomRow,
+  type ToolRoomScoreRow,
 } from '../lib/toolRoom'
 import '../styles/tool-room.css'
 
@@ -46,6 +48,9 @@ export default function ToolRoomJoin() {
   const inRoomRef = useRef(false)
   // 資源數字（key＝座位|列 id）：進房讀回來的、別人改的、自己剛改的；沒有就用起始值
   const [served, setServed] = useState<Record<string, number>>({})
+  // 終局算分（規則 86）：計分表各格分數（key＝座位|列 id；沒填過的格子沒有紀錄）與輸入中的草稿
+  const [servedScore, setServedScore] = useState<Record<string, number>>({})
+  const [draft, setDraft] = useState<Record<string, string>>({})
   // 自己改的數字照順序送，避免快速連點時先後順序亂掉
   const chain = useRef<Promise<unknown>>(Promise.resolve())
   // 這次要擲的骰子：組 id → 顆數
@@ -129,12 +134,49 @@ export default function ToolRoomJoin() {
   // 入座後才讀得到數字；Realtime 只轉送別人改的
   const seatedRoom = info && info.mySeat !== null ? roomId : null
   useToolRoomValues(seatedRoom, (e) => {
+    if (e.tool === 'score') {
+      setServedScore((cur) => ({ ...cur, [`${e.seat}|${e.row}`]: e.value }))
+      return
+    }
     if (e.tool !== 'res') return
     setServed((cur) => ({ ...cur, [`${e.seat}|${e.row}`]: e.value }))
   })
 
   const resTool = resToolOf(info?.config ?? null)
   const diceTool = diceToolOf(info?.config ?? null)
+  const scoreTool = scoreToolOf(info?.config ?? null)
+  const finalOn = !!scoreTool && scoreTool.final
+
+  // 計分列的數字：取自資源的列用資源數量換算（兩邊算法一樣），其他列讀房間裡填過的值（沒填過＝undefined）
+  function scoreVal(seat: number, row: ToolRoomScoreRow): number | undefined {
+    if (row.from && resTool) {
+      const src = resTool.rows.find((x) => x.name.trim() === row.from?.trim())
+      if (src) return Math.max(0, Math.min(MAX_ROOM_VALUE, Math.floor(shown(seat, src) / Math.max(1, row.per ?? 1))))
+    }
+    return servedScore[`${seat}|${row.id}`]
+  }
+
+  function scoreLinked(row: ToolRoomScoreRow): boolean {
+    return !!row.from && !!resTool && resTool.rows.some((x) => x.name.trim() === row.from?.trim())
+  }
+
+  function scoreTotal(seat: number): number {
+    let sum = 0
+    for (const r of scoreTool?.rows ?? []) sum += r.sign * r.mult * (scoreVal(seat, r) ?? 0)
+    return Math.round(sum * 100) / 100
+  }
+
+  // 只能改自己那位：先改畫面，再依序送到房間
+  function commitScore(row: ToolRoomScoreRow, raw: number) {
+    if (!roomId || !info || info.mySeat === null) return
+    const seat = info.mySeat
+    const next = Math.max(0, Math.min(MAX_ROOM_VALUE, Math.round(raw)))
+    setServedScore((cur) => ({ ...cur, [`${seat}|${row.id}`]: next }))
+    chain.current = chain.current.then(async () => {
+      const ok = await setToolRoomValue(roomId, seat, 'score', row.id, next)
+      if (!ok) setNote('分數沒有同步成功，請確認網路，或房間是否已經結束。')
+    })
+  }
 
   function shown(seat: number, row: ToolRoomRow): number {
     return served[`${seat}|${row.id}`] ?? row.init
@@ -260,6 +302,85 @@ export default function ToolRoomJoin() {
           </>
         ) : (
           <p className="tr-note">房主還沒有加資源計數器；加了就會出現在這裡。</p>
+        )}
+        {scoreTool && (
+          <div className="tr-score">
+            <p className="tr-sub-title">{scoreTool.title || '計分表'}</p>
+            {finalOn ? (
+              <>
+                <ul className="tr-res">
+                  {scoreTool.rows.map((row) => {
+                    const linked = scoreLinked(row)
+                    const v = scoreVal(mine, row)
+                    return (
+                      <li key={row.id} className="tr-rrow">
+                        <span className="tr-rname">
+                          <IconView icon={row.icon} /> {row.name}
+                          <small className={row.sign === -1 ? 'tr-neg' : ''}>
+                            {row.sign === -1 ? '−' : '＋'}
+                            {row.mult} 分{linked ? '（取自資源）' : ''}
+                          </small>
+                        </span>
+                        {linked ? (
+                          <b className="tr-val">{v ?? 0}</b>
+                        ) : (
+                          <>
+                            <button type="button" className="tr-step" aria-label={`${row.name} 減一`} onClick={() => commitScore(row, (v ?? 0) - 1)}>
+                              −
+                            </button>
+                            <input
+                              className="tr-scoreinput"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              placeholder="–"
+                              aria-label={`${row.name}數量`}
+                              value={draft[row.id] ?? (v === undefined ? '' : String(v))}
+                              onFocus={(event) => event.currentTarget.select()}
+                              onChange={(event) => {
+                                const digits = event.target.value.replace(/\D/g, '').slice(0, 4)
+                                setDraft((cur) => ({ ...cur, [row.id]: digits }))
+                              }}
+                              onBlur={() => {
+                                const d = draft[row.id]
+                                if (d === undefined) return
+                                setDraft((cur) => {
+                                  const rest = { ...cur }
+                                  delete rest[row.id]
+                                  return rest
+                                })
+                                commitScore(row, d === '' ? 0 : parseInt(d, 10))
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter') event.currentTarget.blur()
+                              }}
+                            />
+                            <button type="button" className="tr-step" aria-label={`${row.name} 加一`} onClick={() => commitScore(row, (v ?? 0) + 1)}>
+                              ＋
+                            </button>
+                          </>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="tr-note">只能改自己那位的分數；下面是大家目前的總分。</p>
+                <ol className="tr-totals">
+                  {info.names
+                    .map((_, s) => ({ s, t: scoreTotal(s) }))
+                    .sort((a, b) => b.t - a.t || a.s - b.s)
+                    .map((x) => (
+                      <li key={x.s} className={x.s === mine ? 'me' : ''}>
+                        <span>{seatLabel(info.names, x.s)}</span>
+                        <b>{x.t}</b>
+                      </li>
+                    ))}
+                </ol>
+              </>
+            ) : (
+              <p className="tr-note">房主按「開始終局算分」後，這裡就可以填自己的分數。</p>
+            )}
+          </div>
         )}
         {diceTool && (
           <div className="tr-dice">

@@ -29,7 +29,7 @@ import {
 import type { RollPart } from '../lib/diceRollSync'
 import { useToolRoomSeats } from '../lib/useToolRoomSeats'
 import { useToolRoomValues } from '../lib/useToolRoomValues'
-import { checkVip, clearResourceSnapshot, historyKindOf, saveWithGame, type SheetTemplate } from '../lib/scoreSheet'
+import { checkVip, clearResourceSnapshot, historyKindOf, liveAmount, saveWithGame, type SheetTemplate } from '../lib/scoreSheet'
 import { MAX_DICE_GROUPS, diceTemplate } from '../lib/gameTable'
 import {
   WS_INFO,
@@ -169,7 +169,16 @@ export default function ToolWorkspace({
   // pushedRef 記錄「已經和房間一致」的值（key＝座位|列 id），之後只送有差異的格子
   const remoteRef = useRef<((seat: number, row: string, value: number) => void) | null>(null)
   const pushedRef = useRef<Map<string, number>>(new Map())
+  // 計分表（規則 86）：只在「終局算分」時同步；finalOn＝房主按了「開始終局算分」，scoreValues＝房主計分表現在的數字
+  const scoreRemoteRef = useRef<((seat: number, row: string, value: number) => void) | null>(null)
+  const [finalOn, setFinalOn] = useState(false)
+  const [scoreValues, setScoreValues] = useState<Array<Record<string, number>>>([])
   useToolRoomValues(room?.id ?? null, (e) => {
+    if (e.tool === 'score') {
+      pushedRef.current.set(`s|${e.seat}|${e.row}`, e.value)
+      scoreRemoteRef.current?.(e.seat, e.row, e.value)
+      return
+    }
     if (e.tool !== 'res') return
     pushedRef.current.set(`${e.seat}|${e.row}`, e.value)
     remoteRef.current?.(e.seat, e.row, e.value)
@@ -678,6 +687,29 @@ export default function ToolWorkspace({
     return () => window.clearTimeout(timer)
   }, [roomId, resValues, resTool])
 
+  // 終局算分：開始後，房主計分表有填過的格子才送上房間（取自資源的連動列兩邊各自換算，不送）
+  const scoreTool = tools.find((t) => t.kind === 'score' && t.tpl) ?? null
+  useEffect(() => {
+    if (!roomId || !finalOn || !scoreTool?.tpl) return
+    const rows = scoreTool.tpl.rows.filter((r) => r.kind !== 'hold')
+    const timer = window.setTimeout(() => {
+      scoreValues.forEach((vals, seat) => {
+        for (const r of rows) {
+          const v = vals?.[r.id]
+          if (typeof v !== 'number') continue
+          if (liveAmount(r, seat).state === 'ok') continue
+          const key = `s|${seat}|${r.id}`
+          if (v === pushedRef.current.get(key)) continue
+          pushedRef.current.set(key, v)
+          void setToolRoomValue(roomId, seat, 'score', r.id, v).then((ok) => {
+            if (!ok) pushedRef.current.set(key, Number.NaN)
+          })
+        }
+      })
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [roomId, finalOn, scoreValues, scoreTool])
+
   // 房主把資源列的定義（名稱、圖示、起始值）寫進房間，掃碼的人才有表格可以顯示
   const diceTool = tools.find((t) => t.kind === 'dice' && t.dice) ?? null
   const roomTools: ToolRoomTool[] = []
@@ -690,6 +722,25 @@ export default function ToolWorkspace({
         .filter((r) => r.kind === 'count')
         .slice(0, 40)
         .map((r) => ({ id: r.id, name: r.name, icon: r.icon, init: r.init })),
+    })
+  }
+  if (scoreTool?.tpl) {
+    roomTools.push({
+      key: 'score',
+      kind: 'score',
+      title: scoreTool.tpl.title,
+      final: finalOn,
+      rows: scoreTool.tpl.rows
+        .filter((r) => r.kind !== 'hold')
+        .slice(0, 40)
+        .map((r) => ({
+          id: r.id,
+          name: r.name,
+          icon: r.icon,
+          sign: r.sign,
+          mult: r.mult,
+          ...(r.from ? { from: r.from, per: r.per ?? 1 } : {}),
+        })),
     })
   }
   if (diceTool?.dice) {
@@ -1141,6 +1192,14 @@ export default function ToolWorkspace({
                     const show = !setup && !menuOpen && t.id === activeId
                     const body = (
                       <>
+                        {t.kind === 'score' && t.tpl && room && (
+                          <div className="tw-final">
+                            <span>{finalOn ? '終局算分中：掃碼的人可以填自己的分數' : '想讓掃碼的人填自己的分數？'}</span>
+                            <button type="button" className="tw-final-btn" onClick={() => setFinalOn((v) => !v)}>
+                              {finalOn ? '結束同步' : '開始終局算分'}
+                            </button>
+                          </div>
+                        )}
                         {(t.kind === 'resource' || t.kind === 'score') && t.tpl && (
                           <PlayView
                             tpl={t.tpl}
@@ -1149,8 +1208,8 @@ export default function ToolWorkspace({
                             active={show}
                             player={ap}
                             onPlayer={setActivePlayer}
-                            onValues={t.kind === 'resource' ? setResValues : undefined}
-                            remoteRef={t.kind === 'resource' ? remoteRef : undefined}
+                            onValues={t.kind === 'resource' ? setResValues : setScoreValues}
+                            remoteRef={t.kind === 'resource' ? remoteRef : scoreRemoteRef}
                           />
                         )}
                         {t.kind === 'dice' && t.dice && (

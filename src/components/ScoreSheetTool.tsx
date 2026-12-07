@@ -508,7 +508,7 @@ export function PlayView({
   if (remoteRef) {
     remoteRef.current = (p, id, n) => {
       const row = rows.find((r) => r.id === id)
-      if (!row || row.kind !== 'count') return
+      if (!row || row.kind === 'hold' || (isRes && row.kind !== 'count')) return
       const v = Math.max(0, Math.min(MAX_VALUE, Math.round(n)))
       setRun((prev) =>
         prev.values[p] ? { ...prev, values: prev.values.map((x, k) => (k === p ? { ...x, [id]: v } : x)) } : prev,

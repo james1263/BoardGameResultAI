@@ -11,7 +11,10 @@ export type ToolRoomRow = { id: string; name: string; icon: string; init: number
 export type ToolRoomResTool = { key: string; kind: 'resource'; title: string; rows: ToolRoomRow[] }
 export type ToolRoomDiceGroup = { id: string; name: string; icon: string; faces: Array<{ label: string; qty: number }> }
 export type ToolRoomDiceTool = { key: string; kind: 'dice'; groups: ToolRoomDiceGroup[] }
-export type ToolRoomTool = ToolRoomResTool | ToolRoomDiceTool
+// 計分表（規則 86）：只在房主按「開始終局算分」（final＝true）後才同步分數；rows 是算分項目，from／per 是「取自資源」連動
+export type ToolRoomScoreRow = { id: string; name: string; icon: string; sign: 1 | -1; mult: number; from?: string; per?: number }
+export type ToolRoomScoreTool = { key: string; kind: 'score'; title: string; final: boolean; rows: ToolRoomScoreRow[] }
+export type ToolRoomTool = ToolRoomResTool | ToolRoomDiceTool | ToolRoomScoreTool
 export type ToolRoomConfig = { v: 1; tools: ToolRoomTool[] }
 
 function parseConfig(raw: unknown): ToolRoomConfig | null {
@@ -21,7 +24,7 @@ function parseConfig(raw: unknown): ToolRoomConfig | null {
   const tools: ToolRoomTool[] = []
   for (const item of list) {
     if (!item || typeof item !== 'object') continue
-    const o = item as { key?: unknown; kind?: unknown; title?: unknown; rows?: unknown; groups?: unknown }
+    const o = item as { key?: unknown; kind?: unknown; title?: unknown; rows?: unknown; groups?: unknown; final?: unknown }
     if (typeof o.key !== 'string') continue
     if (o.kind === 'resource' && Array.isArray(o.rows)) {
       const rows: ToolRoomRow[] = []
@@ -37,6 +40,26 @@ function parseConfig(raw: unknown): ToolRoomConfig | null {
         })
       }
       tools.push({ key: o.key, kind: 'resource', title: typeof o.title === 'string' ? o.title : '', rows })
+    } else if (o.kind === 'score' && Array.isArray(o.rows)) {
+      const rows: ToolRoomScoreRow[] = []
+      for (const r of o.rows) {
+        if (!r || typeof r !== 'object') continue
+        const x = r as { id?: unknown; name?: unknown; icon?: unknown; sign?: unknown; mult?: unknown; from?: unknown; per?: unknown }
+        if (typeof x.id !== 'string' || !x.id) continue
+        const row: ToolRoomScoreRow = {
+          id: x.id,
+          name: typeof x.name === 'string' ? x.name : '',
+          icon: typeof x.icon === 'string' ? x.icon : '',
+          sign: x.sign === -1 ? -1 : 1,
+          mult: typeof x.mult === 'number' && Number.isFinite(x.mult) ? x.mult : 1,
+        }
+        if (typeof x.from === 'string' && x.from.trim()) {
+          row.from = x.from
+          row.per = typeof x.per === 'number' && Number.isFinite(x.per) ? Math.max(1, x.per) : 1
+        }
+        rows.push(row)
+      }
+      tools.push({ key: o.key, kind: 'score', title: typeof o.title === 'string' ? o.title : '', final: o.final === true, rows })
     } else if (o.kind === 'dice' && Array.isArray(o.groups)) {
       const groups: ToolRoomDiceGroup[] = []
       for (const g of o.groups) {
@@ -66,6 +89,11 @@ function parseConfig(raw: unknown): ToolRoomConfig | null {
 
 export function resToolOf(cfg: ToolRoomConfig | null): ToolRoomResTool | null {
   for (const t of cfg?.tools ?? []) if (t.kind === 'resource') return t
+  return null
+}
+
+export function scoreToolOf(cfg: ToolRoomConfig | null): ToolRoomScoreTool | null {
+  for (const t of cfg?.tools ?? []) if (t.kind === 'score' && t.rows.length > 0) return t
   return null
 }
 
