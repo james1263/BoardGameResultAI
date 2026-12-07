@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import type { RollPart } from './diceRollSync'
 
 // 小工具房間（規則 64／68）：建房、掃碼連結、入座。資料表與函式見 BoardGameSQL/tool_rooms.sql。
 // 掃碼連結用 ?tool=<token>，和聚會報到的 ?join= 分開存、分開處理。
@@ -7,7 +8,10 @@ export const TOOL_ROOM_KEY = 'boardgame-toolroom-token'
 
 // 房主寫進房間的工具清單（資料庫只檢查大小與型別，形狀由前端決定）；目前只有資源計數器
 export type ToolRoomRow = { id: string; name: string; icon: string; init: number }
-export type ToolRoomTool = { key: string; kind: 'resource'; title: string; rows: ToolRoomRow[] }
+export type ToolRoomResTool = { key: string; kind: 'resource'; title: string; rows: ToolRoomRow[] }
+export type ToolRoomDiceGroup = { id: string; name: string; icon: string; faces: Array<{ label: string; qty: number }> }
+export type ToolRoomDiceTool = { key: string; kind: 'dice'; groups: ToolRoomDiceGroup[] }
+export type ToolRoomTool = ToolRoomResTool | ToolRoomDiceTool
 export type ToolRoomConfig = { v: 1; tools: ToolRoomTool[] }
 
 function parseConfig(raw: unknown): ToolRoomConfig | null {
@@ -17,23 +21,57 @@ function parseConfig(raw: unknown): ToolRoomConfig | null {
   const tools: ToolRoomTool[] = []
   for (const item of list) {
     if (!item || typeof item !== 'object') continue
-    const o = item as { key?: unknown; kind?: unknown; title?: unknown; rows?: unknown }
-    if (o.kind !== 'resource' || typeof o.key !== 'string' || !Array.isArray(o.rows)) continue
-    const rows: ToolRoomRow[] = []
-    for (const r of o.rows) {
-      if (!r || typeof r !== 'object') continue
-      const x = r as { id?: unknown; name?: unknown; icon?: unknown; init?: unknown }
-      if (typeof x.id !== 'string' || !x.id) continue
-      rows.push({
-        id: x.id,
-        name: typeof x.name === 'string' ? x.name : '',
-        icon: typeof x.icon === 'string' ? x.icon : '',
-        init: typeof x.init === 'number' && Number.isFinite(x.init) ? x.init : 0,
-      })
+    const o = item as { key?: unknown; kind?: unknown; title?: unknown; rows?: unknown; groups?: unknown }
+    if (typeof o.key !== 'string') continue
+    if (o.kind === 'resource' && Array.isArray(o.rows)) {
+      const rows: ToolRoomRow[] = []
+      for (const r of o.rows) {
+        if (!r || typeof r !== 'object') continue
+        const x = r as { id?: unknown; name?: unknown; icon?: unknown; init?: unknown }
+        if (typeof x.id !== 'string' || !x.id) continue
+        rows.push({
+          id: x.id,
+          name: typeof x.name === 'string' ? x.name : '',
+          icon: typeof x.icon === 'string' ? x.icon : '',
+          init: typeof x.init === 'number' && Number.isFinite(x.init) ? x.init : 0,
+        })
+      }
+      tools.push({ key: o.key, kind: 'resource', title: typeof o.title === 'string' ? o.title : '', rows })
+    } else if (o.kind === 'dice' && Array.isArray(o.groups)) {
+      const groups: ToolRoomDiceGroup[] = []
+      for (const g of o.groups) {
+        if (!g || typeof g !== 'object') continue
+        const x = g as { id?: unknown; name?: unknown; icon?: unknown; faces?: unknown }
+        if (typeof x.id !== 'string' || !x.id || !Array.isArray(x.faces)) continue
+        const faces: Array<{ label: string; qty: number }> = []
+        for (const face of x.faces) {
+          if (!face || typeof face !== 'object') continue
+          const y = face as { label?: unknown; qty?: unknown }
+          const qty = typeof y.qty === 'number' && Number.isFinite(y.qty) ? Math.max(1, Math.round(y.qty)) : 1
+          faces.push({ label: String(y.label ?? ''), qty })
+        }
+        if (faces.length === 0) continue
+        groups.push({
+          id: x.id,
+          name: typeof x.name === 'string' ? x.name : '',
+          icon: typeof x.icon === 'string' && x.icon ? x.icon : '🎲',
+          faces,
+        })
+      }
+      tools.push({ key: o.key, kind: 'dice', groups })
     }
-    tools.push({ key: o.key, kind: 'resource', title: typeof o.title === 'string' ? o.title : '', rows })
   }
   return { v: 1, tools }
+}
+
+export function resToolOf(cfg: ToolRoomConfig | null): ToolRoomResTool | null {
+  for (const t of cfg?.tools ?? []) if (t.kind === 'resource') return t
+  return null
+}
+
+export function diceToolOf(cfg: ToolRoomConfig | null): ToolRoomDiceTool | null {
+  for (const t of cfg?.tools ?? []) if (t.kind === 'dice' && t.groups.length > 0) return t
+  return null
 }
 
 export type ToolRoomInfo = {
@@ -195,5 +233,11 @@ export async function setToolRoomValue(
     p_row: row,
     p_value: value,
   })
+  return !error
+}
+
+// 擲骰：房主或已入座的人；parts 的格式和遊戲桌骰子同步一樣（n＝名稱、i＝圖示、r＝各顆結果）；房間只留最近 20 筆
+export async function rollToolRoom(room: string, who: string, parts: RollPart[]): Promise<boolean> {
+  const { error } = await supabase.rpc('tool_room_roll', { p_room: room, p_who: who, p_parts: parts })
   return !error
 }

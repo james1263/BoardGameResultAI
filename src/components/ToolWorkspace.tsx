@@ -10,15 +10,25 @@ import PlayersSetup from './PlayersSetup'
 import IconView from './IconView'
 import ToolHistory from './ToolHistory'
 import ToolRoomQr from './ToolRoomQr'
+import ToolRoomRolls from './ToolRoomRolls'
 import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { askConfirm, showNotice } from '../lib/askConfirm'
-import { closeToolRoom, createToolRoom, setToolRoomConfig, setToolRoomValue, type ToolRoomConfig } from '../lib/toolRoom'
+import {
+  closeToolRoom,
+  createToolRoom,
+  rollToolRoom,
+  setToolRoomConfig,
+  setToolRoomValue,
+  type ToolRoomConfig,
+  type ToolRoomTool,
+} from '../lib/toolRoom'
+import type { RollPart } from '../lib/diceRollSync'
 import { useToolRoomSeats } from '../lib/useToolRoomSeats'
 import { useToolRoomValues } from '../lib/useToolRoomValues'
 import { checkVip, clearResourceSnapshot, historyKindOf, saveWithGame, type SheetTemplate } from '../lib/scoreSheet'
-import { MAX_DICE_GROUPS } from '../lib/gameTable'
+import { MAX_DICE_GROUPS, diceTemplate } from '../lib/gameTable'
 import {
   WS_INFO,
   WS_KINDS,
@@ -234,6 +244,12 @@ export default function ToolWorkspace({
     setDelArm(id)
     if (delTimer.current !== null) window.clearTimeout(delTimer.current)
     delTimer.current = window.setTimeout(() => setDelArm(null), 3000)
+  }
+
+  // 小工具房間：房主擲的骰子送進房間，掃碼的人也看得到
+  function sendRoll(parts: RollPart[]) {
+    const r = roomRef.current
+    if (r) void rollToolRoom(r.id, '房主', parts)
   }
 
   function record(text: string) {
@@ -652,22 +668,37 @@ export default function ToolWorkspace({
   }, [roomId, resValues, resTool])
 
   // 房主把資源列的定義（名稱、圖示、起始值）寫進房間，掃碼的人才有表格可以顯示
-  const roomCfg: ToolRoomConfig = {
-    v: 1,
-    tools: resTool?.tpl
-      ? [
-          {
-            key: 'res',
-            kind: 'resource',
-            title: resTool.tpl.title,
-            rows: resTool.tpl.rows
-              .filter((r) => r.kind === 'count')
-              .slice(0, 40)
-              .map((r) => ({ id: r.id, name: r.name, icon: r.icon, init: r.init })),
-          },
-        ]
-      : [],
+  const diceTool = tools.find((t) => t.kind === 'dice' && t.dice) ?? null
+  const roomTools: ToolRoomTool[] = []
+  if (resTool?.tpl) {
+    roomTools.push({
+      key: 'res',
+      kind: 'resource',
+      title: resTool.tpl.title,
+      rows: resTool.tpl.rows
+        .filter((r) => r.kind === 'count')
+        .slice(0, 40)
+        .map((r) => ({ id: r.id, name: r.name, icon: r.icon, init: r.init })),
+    })
   }
+  if (diceTool?.dice) {
+    // 多組骰子用各組的骰面；只有「幾面骰」的單純設定就用 d 幾的標準骰面
+    const gs = groupsOfConfig(diceTool.dice)
+    roomTools.push({
+      key: 'dice',
+      kind: 'dice',
+      groups:
+        gs.length > 0
+          ? gs.map((g) => ({
+              id: g.id,
+              name: g.name,
+              icon: g.icon ?? '🎲',
+              faces: g.faces.map((x) => ({ label: x.label, qty: x.qty })),
+            }))
+          : [{ id: 'd', name: `d${diceTool.dice.sides}`, icon: '🎲', faces: diceTemplate(diceTool.dice.sides) }],
+    })
+  }
+  const roomCfg: ToolRoomConfig = { v: 1, tools: roomTools }
   const roomCfgJson = JSON.stringify(roomCfg)
   useEffect(() => {
     if (!roomId) return
@@ -1104,7 +1135,8 @@ export default function ToolWorkspace({
                         )}
                         {t.kind === 'dice' && t.dice && (
                           <div className="tw-plain">
-                            <DiceTool config={t.dice} history={history} onRecord={record} />
+                            <DiceTool config={t.dice} history={history} onRecord={record} onRolled={sendRoll} />
+                            {room && <ToolRoomRolls roomId={room.id} />}
                           </div>
                         )}
                         {t.kind === 'timer' && t.timer && (

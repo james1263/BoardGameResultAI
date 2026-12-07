@@ -4,14 +4,20 @@ import { supabase } from '../lib/supabase'
 import { signInWithGoogle } from '../lib/googleLogin'
 import { useBackClose } from '../lib/useBackClose'
 import { useToolRoomValues } from '../lib/useToolRoomValues'
+import { MAX_DICE, newDiceGroup, rollGroup } from '../lib/gameTable'
+import type { RollPart } from '../lib/diceRollSync'
 import IconView from './IconView'
+import ToolRoomRolls from './ToolRoomRolls'
 import {
   claimToolSeat,
   clearToolToken,
   fetchToolRoomInfo,
   joinToolRoom,
   readToolToken,
+  diceToolOf,
   releaseToolSeat,
+  resToolOf,
+  rollToolRoom,
   seatLabel,
   setToolRoomValue,
   type ToolRoomInfo,
@@ -42,6 +48,8 @@ export default function ToolRoomJoin() {
   const [served, setServed] = useState<Record<string, number>>({})
   // 自己改的數字照順序送，避免快速連點時先後順序亂掉
   const chain = useRef<Promise<unknown>>(Promise.resolve())
+  // 這次要擲的骰子：組 id → 顆數
+  const [pickDice, setPickDice] = useState<Record<string, number>>({})
 
   const close = useCallback(() => {
     clearToolToken()
@@ -125,7 +133,8 @@ export default function ToolRoomJoin() {
     setServed((cur) => ({ ...cur, [`${e.seat}|${e.row}`]: e.value }))
   })
 
-  const resTool = info?.config?.tools.find((t) => t.kind === 'resource') ?? null
+  const resTool = resToolOf(info?.config ?? null)
+  const diceTool = diceToolOf(info?.config ?? null)
 
   function shown(seat: number, row: ToolRoomRow): number {
     return served[`${seat}|${row.id}`] ?? row.init
@@ -140,6 +149,28 @@ export default function ToolRoomJoin() {
     chain.current = chain.current.then(async () => {
       const ok = await setToolRoomValue(roomId, seat, 'res', row.id, next)
       if (!ok) setNote('數字沒有同步成功，請確認網路，或房間是否已經結束。')
+    })
+  }
+
+  function changeDice(id: string, delta: number) {
+    setPickDice((cur) => ({ ...cur, [id]: Math.max(0, Math.min(MAX_DICE, (cur[id] ?? 0) + delta)) }))
+  }
+
+  // 擲骰：在自己手機上擲出結果，再送進房間，房主與大家都看得到
+  function rollMine() {
+    if (!roomId || !info || info.mySeat === null || !diceTool) return
+    const parts: RollPart[] = []
+    for (const g of diceTool.groups) {
+      const n = pickDice[g.id] ?? 0
+      if (n <= 0) continue
+      const results = rollGroup({ ...newDiceGroup(), id: g.id, name: g.name, icon: g.icon, faces: g.faces, count: n })
+      parts.push({ n: g.name || `d${g.faces.length}`, i: g.icon || '🎲', r: results })
+    }
+    if (parts.length === 0) return
+    const who = seatLabel(info.names, info.mySeat)
+    chain.current = chain.current.then(async () => {
+      const ok = await rollToolRoom(roomId, who, parts)
+      if (!ok) setNote('骰子結果沒有送出去，請確認網路，或房間是否已經結束。')
     })
   }
 
@@ -225,11 +256,41 @@ export default function ToolRoomJoin() {
                 </li>
               ))}
             </ul>
-            <p className="tr-note">只能改自己那位的數字；骰子的同步之後才會加進來。</p>
+            <p className="tr-note">只能改自己那位的數字。</p>
           </>
         ) : (
-          <p className="tr-note">房主還沒有加資源計數器；加了就會出現在這裡。骰子的同步之後才會加進來。</p>
+          <p className="tr-note">房主還沒有加資源計數器；加了就會出現在這裡。</p>
         )}
+        {diceTool && (
+          <div className="tr-dice">
+            <p className="tr-sub-title">骰子</p>
+            <ul className="tr-res">
+              {diceTool.groups.map((g) => (
+                <li key={g.id} className="tr-rrow">
+                  <span className="tr-rname">
+                    <span aria-hidden="true">{g.icon}</span> {g.name || `d${g.faces.length}`}
+                  </span>
+                  <button type="button" className="tr-step" aria-label={`${g.name || '骰子'} 少一顆`} onClick={() => changeDice(g.id, -1)}>
+                    −
+                  </button>
+                  <b className="tr-val">{pickDice[g.id] ?? 0}</b>
+                  <button type="button" className="tr-step" aria-label={`${g.name || '骰子'} 多一顆`} onClick={() => changeDice(g.id, 1)}>
+                    ＋
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="tr-btn"
+              disabled={!Object.values(pickDice).some((n) => n > 0)}
+              onClick={rollMine}
+            >
+              擲骰
+            </button>
+          </div>
+        )}
+        {roomId && (resTool || diceTool) && <ToolRoomRolls roomId={roomId} />}
         <ul className="tr-list">
           {info.names.map((_, s) =>
             s === mine ? null : (

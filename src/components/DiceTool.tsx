@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { diceSummaryText, rollGroup, summarize } from '../lib/gameTable'
+import type { RollPart } from '../lib/diceRollSync'
 import { type DiceConfig } from '../lib/toolWorkspace'
 import { MAX_DICE, type DiceGroup } from '../lib/gameTable'
 
@@ -55,10 +56,12 @@ function SingleDice({
   config,
   history,
   onRecord,
+  onRolled,
 }: {
   config: DiceConfig
   history: string[]
   onRecord: (text: string) => void
+  onRolled?: (parts: RollPart[]) => void
 }) {
   const custom = config.group
   const [count, setCount] = useState(custom ? custom.count : config.count)
@@ -128,10 +131,12 @@ function SingleDice({
       setRolling(false)
       if (custom) {
         onRecord(`${custom.name || '自訂骰'}：${summarize(finalValues.map(String))}`)
+        onRolled?.([{ n: custom.name || '自訂骰', i: custom.icon ?? '🎲', r: finalValues.map(String) }])
       } else {
         const nums = finalValues as number[]
         const sum = nums.reduce((x, y) => x + y, 0)
         onRecord(n === 1 ? `1d${s}：${nums[0] ?? ''}` : `${n}d${s}：${nums.join(' + ')} = ${sum}`)
+        onRolled?.([{ n: `${n}d${s}`, i: '🎲', r: nums.map(String) }])
       }
       if (source === 'shake' && needOk) setLocked(true)
     }, ROLL_MS)
@@ -336,10 +341,12 @@ function MultiDice({
   config,
   history,
   onRecord,
+  onRolled,
 }: {
   config: DiceConfig
   history: string[]
   onRecord: (text: string) => void
+  onRolled?: (parts: RollPart[]) => void
 }) {
   const groups = config.groups ?? []
   const [res, setRes] = useState<Record<string, string[]>>({})
@@ -388,6 +395,11 @@ function MultiDice({
           .filter((g) => countOf(g) > 0)
           .map((g) => `${labelOf(g)}：${summarize(final[g.id] ?? [])}`)
           .join('；'),
+      )
+      onRolled?.(
+        groups
+          .filter((g) => countOf(g) > 0)
+          .map((g) => ({ n: labelOf(g), i: g.icon ?? '🎲', r: final[g.id] ?? [] })),
       )
     }, ROLL_MS)
   }
@@ -480,6 +492,8 @@ export default function DiceTool(props: {
   config: DiceConfig
   history: string[]
   onRecord: (text: string) => void
+  // 小工具房間：擲完把結果（名稱、圖示、各顆結果）交給外層送進房間；沒房間時不傳
+  onRolled?: (parts: RollPart[]) => void
 }) {
   return props.config.groups && props.config.groups.length > 0 ? <MultiDice {...props} /> : <SingleDice {...props} />
 }
