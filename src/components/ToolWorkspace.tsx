@@ -1078,6 +1078,12 @@ export default function ToolWorkspace({
                         type="button"
                         className={`tw-pcard${p === ap ? ' on' : ''}`}
                         onClick={() => {
+                          // 目前是計分表：只換被選的玩家（計分表不再有自己的玩家膠囊）
+                          const cur = tools.find((x) => x.id === activeId)
+                          if (cur && cur.kind === 'score') {
+                            setActivePlayer(p)
+                            return
+                          }
                           // 有資源計數器就跳到那位玩家的資源；其他工具只是看名單
                           if (!resTool) return
                           setActiveId(resTool.id)
@@ -1140,10 +1146,9 @@ export default function ToolWorkspace({
                             tpl={t.tpl}
                             names={players}
                             onNames={setPlayers}
-                            viewOrder={viewList}
                             active={show}
-                            player={t.kind === 'resource' ? ap : undefined}
-                            onPlayer={t.kind === 'resource' ? setActivePlayer : undefined}
+                            player={ap}
+                            onPlayer={setActivePlayer}
                             onValues={t.kind === 'resource' ? setResValues : undefined}
                             remoteRef={t.kind === 'resource' ? remoteRef : undefined}
                           />

@@ -25,7 +25,7 @@ export const MAX_DICE = 10
 export const MAX_LABEL = 6
 
 // userId：這一格綁定的出席者帳號（綁定的人可以自己改自己的數字）；訪客沒有帳號就是 null
-export type TablePlayer = { id: string; name: string; left: boolean; userId: string | null; sort: number }
+export type TablePlayer = { id: string; name: string; left: boolean; userId: string | null; sort: number; roleKey?: string | null }
 export type DiceFace = { label: string; qty: number }
 export type DiceGroup = {
   id: string

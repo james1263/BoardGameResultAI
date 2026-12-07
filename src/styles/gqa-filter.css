@@ -8,83 +8,6 @@ body .gqa .gqa-bar {
   flex-wrap: wrap;
 }
 
-body .gqa .gqa-fbtn {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  padding: 0;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: inherit;
-  opacity: 0.75;
-  cursor: pointer;
-}
-body .gqa .gqa-fbtn.is-on {
-  opacity: 1;
-  color: var(--gm-caramel, #b8864b);
-}
-body .gqa .gqa-fbtn:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-/* 已套用篩選時，右上角一個小圓點 */
-body .gqa .gqa-fbtn.has-dot::after {
-  content: '';
-  position: absolute;
-  top: 8px;
-  right: 7px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--gm-caramel, #b8864b);
-}
-
-/* 篩選面板：整排橫向可捲動的小標籤（大類一排、主題一排） */
-body .gqa .gqa-fpanel {
-  flex: 0 0 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 0 8px;
-  border-top: 1px solid var(--gm-line, rgba(128, 128, 128, 0.25));
-}
-body .gqa .gqa-chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-body .gqa .gqa-chips::-webkit-scrollbar {
-  display: none;
-}
-body .gqa .gqa-chip {
-  flex: none;
-  padding: 6px 12px;
-  border: 1px solid var(--gm-line, rgba(128, 128, 128, 0.5));
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-body .gqa .gqa-chip small {
-  margin-left: 5px;
-  font-size: 11px;
-  opacity: 0.6;
-}
-body .gqa .gqa-chip.is-on {
-  border-color: var(--gm-caramel, #b8864b);
-  background: rgba(184, 134, 75, 0.14);
-  color: var(--gm-caramel, #b8864b);
-}
-
 /* 面板收起、但還有篩選時：一行摘要，捲動時也看得到 */
 body .gqa .gqa-fsum {
   flex: 0 0 100%;
@@ -232,17 +155,6 @@ body .gfaq.gfaq-u .gfaq-check > span {
 }
 
 /* 電腦（有滑鼠）：滑鼠滾輪不會左右捲，所以標籤改成自動換行、全部攤開；手機仍是左右滑 */
-@media (hover: hover) and (pointer: fine) {
-  body .gqa .gqa-fpanel {
-    max-height: 36dvh;
-    overflow-y: auto;
-  }
-  body .gqa .gqa-chips {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-}
-
 /* 2026-11-29：展開／收合列與第一個大類之間不留額外空白 */
 body .gfaq.gfaq-u .gfaq-tc-tools { margin: 0; }
 body .gfaq.gfaq-u > .gfaq-tc-tools + .gfaq-group,
@@ -336,10 +248,6 @@ body .gqa .ge-embedded .er-list-title {
   letter-spacing: 0.04em;
   text-align: left;
 }
-
-/* 2026-11-29：標籤列有邊界，滑到最後一個就停，右邊不留空白；標題列圖示鈕沿用 ui-kit */
-body .gqa .gqa-fpanel { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
-body .gqa .gqa-chips { min-width: 0; max-width: 100%; overscroll-behavior-x: contain; }
 .gm-v2 .gm-sheet-head .ui-iconbtn { margin-right: 4px; color: inherit; }
 .gm-v2 .gm-sheet-head .ui-iconbtn.is-on { color: var(--gm-caramel, #b8864b); }
 

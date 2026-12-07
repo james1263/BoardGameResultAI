@@ -70,7 +70,9 @@ import { FullShell, GameFullNav } from './GameFullScreen'
 import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost, TimerEndButton } from './GameFinal'
 import { SEAT_EVENT, SeatButton, SeatHost } from './GameSeats'
 import InviteMembersSheet from './InviteMembersSheet'
+import { playerLabel, rolesOf } from '../data/component/tableRoles'
 import '../styles/game-table.css'
+import '../styles/table-role.css'
 import '../styles/game-table-sync.css'
 import '../styles/game-table-plus.css'
 import '../styles/room-covers.css'
@@ -854,6 +856,11 @@ function Play({
   const diceOn = toolActive(table, 'dice')
   const timerOn = toolActive(table, 'timer')
   const holdOn = table.bggName === 'Rising Sun'
+  // 角色／家族：只有登記過的遊戲才有；進桌第一步請自己選，管理者可以在玩家分頁幫任何人選
+  const roleSet = rolesOf(table.bggName)
+  const mySeat = myId === null ? null : table.players.find((x) => x.userId === myId && !x.left) ?? null
+  const [roleSkip, setRoleSkip] = useState(false)
+  const takenRoles = new Set(table.players.map((x) => x.roleKey).filter((x): x is string => !!x))
   const tabs: Tab[] = []
   // 沒勾資源計數器就不顯示玩家資源畫面；管理者仍需要玩家分頁（離場），沒有其他分頁時也要有一頁可看
   if (resOn || isAdmin) tabs.push('players')
@@ -966,7 +973,7 @@ function Play({
       if (has) filled += 1
       else if (row.sign === -1) pendingPen += 1
     }
-    return { p: p.id, name: p.name, net: totalOf(table, p.id), filled, total: table.scoreRows.length, pendingPen }
+    return { p: p.id, name: playerLabel(table.bggName, p), net: totalOf(table, p.id), filled, total: table.scoreRows.length, pendingPen }
   })
   const myPlayerId = myId === null ? null : table.players.find((x) => x.userId === myId)?.id ?? null
   const boundIds = new Set(table.players.map((p) => p.userId).filter((x): x is string => !!x))
@@ -1022,6 +1029,28 @@ function Play({
         />
       )}
 
+      {roleSet && !table.closed && mySeat && !mySeat.roleKey && !roleSkip && (
+        <div className="gtb-rolepick" role="dialog" aria-label={`選擇${roleSet.title}`}>
+          <div className="gtb-rolepick-card">
+            <h4>選擇你的{roleSet.title}</h4>
+            <p>已被選走的會變灰；選好之後，你的名字會顯示成「{roleSet.title}（暱稱）」。</p>
+            <ul className="gtb-rolepick-list">
+              {roleSet.roles.map((r) => (
+                <li key={r.key}>
+                  <button type="button" disabled={takenRoles.has(r.key)} onClick={() => void api.setRole(mySeat.id, r.key)}>
+                    <b>{r.name}</b>
+                    <small>{r.hint}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="gtb-btn" onClick={() => setRoleSkip(true)}>
+              先不選
+            </button>
+          </div>
+        </div>
+      )}
+
       {table.players.length > 0 && (
         <div className="gtb-strip">
           {ordered.map((p) => {
@@ -1045,7 +1074,7 @@ function Play({
                   }}
                 >
                   <span className="gtb-pcname">
-                    <b>{p.name}</b>
+                    <b>{playerLabel(table.bggName, p)}</b>
                     {seatNo(table, p.id) !== null && <span className="gs-seat">{seatNo(table, p.id)}</span>}
                     {mine && <span className="gtb-me">你</span>}
                     {p.left && <small>已離場</small>}
@@ -1117,7 +1146,7 @@ function Play({
                 <li key={p.id} className={`${p.left ? 'left' : ''}${open ? ' open' : ''}${mine ? ' mine' : ''}`}>
                   <div className="gtb-phead">
                     <button type="button" className="gtb-pname" onClick={() => setOpenPlayer(open ? null : p.id)} aria-expanded={open}>
-                      <b>{p.name}</b>
+                      <b>{playerLabel(table.bggName, p)}</b>
                       {mine && <span className="gtb-me">你</span>}
                       {p.left && <small>已離場</small>}
                     </button>
@@ -1132,6 +1161,24 @@ function Play({
                         aria-label="玩家名"
                         onBlur={(e) => void renameSelf(p, e.target.value)}
                       />
+                    </div>
+                  )}
+                  {open && roleSet && !table.closed && (mine || isAdmin) && (
+                    <div className="gtb-role-line">
+                      <select
+                        className="gtb-in"
+                        aria-label={roleSet.title}
+                        value={p.roleKey ?? ''}
+                        onChange={(e) => void api.setRole(p.id, e.target.value || null)}
+                      >
+                        <option value="">未選{roleSet.title}</option>
+                        {roleSet.roles.map((r) => (
+                          <option key={r.key} value={r.key} disabled={takenRoles.has(r.key) && p.roleKey !== r.key}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </select>
+                      {p.roleKey && <p className="gtb-muted">{roleSet.roles.find((r) => r.key === p.roleKey)?.hint}</p>}
                     </div>
                   )}
                   {resOn && !open && (

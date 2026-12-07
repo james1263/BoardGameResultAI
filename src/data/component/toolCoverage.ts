@@ -19,4 +19,5 @@ export const SUFFIX_KIND: Record<string, 'cards' | 'resources' | 'scoring' | 'ga
     Scoring: 'scoring',
     Terms: 'gallery',
     Monsters: 'gallery',
+    Clans: 'gallery',
 }

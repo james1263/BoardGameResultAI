@@ -40,7 +40,7 @@ type TableRow = {
   seat_info?: unknown
   created_at: string
 }
-type PlayerRow = { id: string; table_id: string; name: string; user_id: string | null; sort_order: number }
+type PlayerRow = { id: string; table_id: string; name: string; user_id: string | null; sort_order: number; role_key?: string | null }
 type ValueRow = { table_id: string; player_id: string; kind: ValueKind; item_id: string; value: number }
 
 type Pending = { value: number; table: string; player: string; kind: ValueKind; item: string }
@@ -66,6 +66,8 @@ export type RoomTablesApi = {
   updatePlayer: (p: TablePlayer, patch: { name?: string; userId?: string | null }) => Promise<boolean>
   // 成員改自己那一格的玩家名（只改名字，資料庫只允許綁定自己帳號的那一格）
   renameSelf: (playerId: string, name: string) => Promise<boolean>
+  // 角色／家族：roleKey 為 null＝取消；本人改自己那格、管理者改任何一格
+  setRole: (playerId: string, roleKey: string | null) => Promise<boolean>
   removePlayer: (playerId: string) => Promise<boolean>
   deleteTable: (tableId: string) => Promise<boolean>
   // 回合計數器：order＝玩家格 id 依輪流順序、current＝現在輪到第幾位（0 起算）、rounds＝倒數回合（null＝不倒數、0＝馬上終局）
@@ -104,6 +106,7 @@ function explain(message: string): string {
   if (message.includes('bad title')) return '遊戲名稱要 1～40 個字。'
   if (message.includes('bad name')) return '玩家名稱要 1～20 個字。'
   if (message.includes('not your seat')) return '這不是你的玩家格，只有本人能改自己的名字。'
+  if (message.includes('role taken')) return '這個角色已經被別人選走了。'
   if (message.includes('vip only')) return '只有 VIP 可以改玩家名稱。'
   if (message.includes('duplicate key')) return '這個帳號已經綁在這桌的另一格了。'
   return '操作失敗，請稍後再試。'
@@ -138,7 +141,7 @@ function buildTables(
       const players: TablePlayer[] = (playersBy.get(t.id) ?? [])
         .slice()
         .sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id))
-        .map((p) => ({ id: p.id, name: p.name, left: false, userId: p.user_id, sort: p.sort_order }))
+        .map((p) => ({ id: p.id, name: p.name, left: false, userId: p.user_id, sort: p.sort_order, roleKey: p.role_key ?? null }))
       const res: ValueMap = {}
       const scores: ValueMap = {}
       const holdings: ValueMap = {}
@@ -528,6 +531,20 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     [load],
   )
 
+  const setRole = useCallback(
+    async (playerId: string, roleKey: string | null): Promise<boolean> => {
+      const r = await supabase.rpc('game_table_set_role', { p_player: playerId, p_role: roleKey })
+      if (r.error) {
+        setError(explain(r.error.message))
+        await load()
+        return false
+      }
+      await load()
+      return true
+    },
+    [load],
+  )
+
   const removePlayer = useCallback(
     async (playerId: string): Promise<boolean> => {
       const r = await supabase.rpc('game_table_remove_player', { p_player: playerId })
@@ -613,6 +630,7 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     addPlayer,
     updatePlayer,
     renameSelf,
+    setRole,
     removePlayer,
     deleteTable,
     roundSetup,

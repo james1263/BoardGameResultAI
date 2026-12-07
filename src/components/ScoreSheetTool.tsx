@@ -384,7 +384,6 @@ function loadRun(tpl: SheetTemplate, np: number): Run {
 export function PlayView({
   tpl,
   names,
-  viewOrder,
   active,
   player,
   onPlayer,
@@ -393,13 +392,11 @@ export function PlayView({
 }: {
   tpl: SheetTemplate
   names: string[]
-  // 玩家顯示順序（玩家位置排列，規則 70）：只換畫面上的排列，資料仍依玩家位置存；長度對不上人數就照原順序
-  viewOrder?: number[]
   onNames?: (names: string[]) => void
   // 每次數字變動時回報（工作區上方玩家小卡用來顯示資源數字）
   onValues?: (values: Array<Record<string, number>>) => void
   active: boolean
-  // 資源計數器：由工作區左邊的玩家標籤決定現在看哪位（有傳 player 就不顯示上方玩家膠囊）
+  // 資源計數器：由工作區左邊的玩家標籤決定現在看哪位（計分表與資源計數器都一樣，玩家膠囊已拿掉）
   player?: number
   onPlayer?: (p: number) => void
   // 小工具房間：工作區給一個 ref，這裡登記「寫入別人改的數字」的函式（資源計數器才用）
@@ -409,7 +406,7 @@ export function PlayView({
   // 資源計數器不計分：沒有總分分頁、沒有每列分數
   const isRes = toolOf(tpl) === 'resource'
   const np = names.length
-  const byTabs = isRes && player !== undefined
+  const byTabs = player !== undefined
   const [run, setRun] = useState<Run>(() => loadRun(tpl, np))
   const [tab, setTab] = useState<'input' | 'total'>('input')
   const [sel, setSel] = useState({ p: 0, i: 0 })
@@ -690,22 +687,6 @@ export function PlayView({
 
       {tab === 'input' || isRes ? (
         <>
-          {!byTabs && (
-            <div className="ss-chips">
-              {(viewOrder && viewOrder.length === np ? viewOrder : names.map((_, i) => i)).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`ss-chip${p === sel.p ? ' on' : ''}`}
-                  onClick={() => goto(p, 0)}
-                >
-                  <span>{names[p] ?? ''}</span>
-                  {!isRes && <b>{fmt(totalOf(p))}</b>}
-                </button>
-              ))}
-            </div>
-          )}
-
           <div
             className={`ss-scroll ss-play-scroll${typing ? ' ss-typing' : ''}`}
             onFocus={(event) => setTyping(event.target instanceof HTMLInputElement)}

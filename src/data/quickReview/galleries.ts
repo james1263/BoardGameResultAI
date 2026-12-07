@@ -1,4 +1,4 @@
-// 快速複習底下的「圖鑑」區塊（已登記：羅倫佐、瘋狂詭宅）（只有 VIP／管理者看得到，圖片放私有 bucket term-images）。
+// 快速複習底下的「圖鑑」區塊（已登記：羅倫佐、瘋狂詭宅、旭日）（只有 VIP／管理者看得到，圖片放私有 bucket term-images）。
 // 點縮圖會放大並顯示效果說明（文字都是自譯摘要，待核對）。
 // 領袖卡與家族板塊的名稱與效果取自 lorenzoCards.ts，圖片路徑取自 lorenzoTerms.ts（領袖卡沒有圖的也列出，只是沒有圖片）。
 // 發展卡效果取自 lorenzoDevCards.ts（dev-001～dev-168 = #001～#168，編號是否與卡面一致〔未驗證〕）。
@@ -15,6 +15,8 @@ import { LORENZO_TERM_IMAGES } from '../component/lorenzoTerms'
 import { LORENZO_DEV_EFFECTS, lorenzoDevSource } from '../component/lorenzoDevCards'
 import { MONSTERS, MONSTER_ABILITY, MONSTER_SET_LABEL, type MonsterSet } from '../component/mansionsOfMadnessMonsters'
 import { MANSIONS_TERM_IMAGES } from '../component/mansionsOfMadnessTerms'
+import { RISING_SUN_CLANS, clanText } from '../component/risingSunClans'
+import { KAMI_CARDS, KAMI_RULE_ZH, SEASON_CARDS, SEASON_LABEL } from '../component/risingSunCards'
 
 export type GalleryItem = {
   id: string
@@ -38,6 +40,7 @@ export type Gallery = {
 
 const LORENZO_BGG = 'Lorenzo il Magnifico: Big Box'
 const MANSIONS_BGG = 'Mansions of Madness: Second Edition'
+const RISING_SUN_BGG = 'Rising Sun'
 
 function leaderText(l: LorenzoLeader): string {
   const kind = LORENZO_LEADER_KIND_LABEL[l.kind]
@@ -223,8 +226,65 @@ const MANSIONS_GALLERIES: Gallery[] = [
   },
 ]
 
+// ---- 旭日：氏族圖鑑（有圖，徽章裁切）、神靈圖鑑與福神圖鑑（只有文字，沒有圖片）----
+// 氏族資料取自 risingSunClans.ts；神靈取自 risingSunCards.ts 的 KAMI_CARDS；福神取自同檔 SEASON_CARDS（set: 'lucky'）。
+function riseClanItems(): GalleryItem[] {
+  return RISING_SUN_CLANS.map((c) => ({
+    id: `clan-${c.key}`,
+    label: `${c.nameZh} ${c.nameEn}`,
+    path: c.path,
+    text: clanText(c),
+    src: c.expansion ? '旭日官方 Clan Selection 圖（王朝入侵擴充氏族）' : '旭日官方 Clan Selection 圖',
+  }))
+}
+
+function riseKamiItems(): GalleryItem[] {
+  return KAMI_CARDS.map((k) => ({
+    id: k.id,
+    label: `${k.nameZh} ${k.nameEn}`,
+    path: '',
+    text: [k.title, `神殿效果：${k.shrineZh}`, `神靈效果：${k.kamiZh}`, k.note ? `補充：${k.note}` : ''].filter(Boolean).join('\n'),
+    src: '擴充 神靈降世（Kami Unbound）',
+  }))
+}
+
+function riseLuckyItems(): GalleryItem[] {
+  return SEASON_CARDS.filter((c) => c.set === 'lucky').map((c) => ({
+    id: c.id,
+    label: c.nameZh ? `${c.nameZh} ${c.nameEn}` : c.nameEn,
+    path: '',
+    text: [`${SEASON_LABEL[c.season]}季｜費用 ${c.cost} 錢幣`, c.effectZh, c.note ? `補充：${c.note}` : ''].filter(Boolean).join('\n'),
+    src: '七福神（王朝入侵；只有日／月氏族能買，視同怪物）',
+  }))
+}
+
+const RISING_SUN_GALLERIES: Gallery[] = [
+  {
+    key: 'clan',
+    title: '氏族圖鑑',
+    aspect: 1,
+    note: '圖片是官方 Clan Selection 圖的徽章裁切。能力內容是中文自譯，【待核對】；榮譽數字的意義〔未驗證〕。',
+    items: riseClanItems(),
+  },
+  {
+    key: 'kami',
+    title: '神靈圖鑑',
+    aspect: 2.2,
+    note: `${KAMI_RULE_ZH} 效果文字是自譯摘要，【待核對】；沒有圖片。`,
+    items: riseKamiItems(),
+  },
+  {
+    key: 'lucky',
+    title: '七福神圖鑑',
+    aspect: 2.2,
+    note: '效果文字是自譯摘要，【待核對】；沒有圖片。中文名中的大黑天、毗沙門天、惠比壽是通用譯名，未對照官方中文版。',
+    items: riseLuckyItems(),
+  },
+]
+
 export function getQuickReviewGalleries(bggName: string): Gallery[] {
   if (bggName === LORENZO_BGG) return LORENZO_GALLERIES
   if (bggName === MANSIONS_BGG) return MANSIONS_GALLERIES
+  if (bggName === RISING_SUN_BGG) return RISING_SUN_GALLERIES
   return []
 }

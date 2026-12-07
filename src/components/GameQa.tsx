@@ -183,7 +183,6 @@ export default function GameQa({
   const canFilter = canSearch && filterTopicN >= 3
   // 只有一個大類時不顯示大類那一排，直接選主題
   const singleGroup = filterGroups.length === 1
-  const topicRowGroup = singleGroup ? filterGroups[0] : (filterGroups.find((g) => g.title === pickGroup) ?? null)
   const hasFilter = pickGroup !== null || pickTopic !== null
   const filterSummary = [singleGroup ? null : pickGroup, pickTopic].filter(Boolean).join(' › ')
   // 分頁標籤先立刻切換，下面內容晚一點再換（內容多，切換時畫面才不會定住）
@@ -208,15 +207,6 @@ export default function GameQa({
   function clearFilter() {
     setPickGroup(null)
     setPickTopic(null)
-    setFilterOpen(false)
-  }
-  function choosePickGroup(title: string | null) {
-    setPickGroup(title)
-    setPickTopic(null)
-    if (title === null) setFilterOpen(false)
-  }
-  function choosePickTopic(name: string | null) {
-    setPickTopic(name)
     setFilterOpen(false)
   }
 
@@ -323,54 +313,6 @@ export default function GameQa({
                 ))}
               </div>
               {toolSlot === undefined && toolButtons}
-                    {(false as boolean) && filterOpen && canFilter && (
-            <div className="gqa-fpanel">
-              {!singleGroup && (
-                <div className="gqa-chips" role="group" aria-label="大類">
-                  <button
-                    type="button"
-                    className={`gqa-chip${pickGroup === null ? ' is-on' : ''}`}
-                    onClick={() => choosePickGroup(null)}
-                  >
-                    全部
-                  </button>
-                  {filterGroups.map((g) => (
-                    <button
-                      key={g.title}
-                      type="button"
-                      className={`gqa-chip${pickGroup === g.title ? ' is-on' : ''}`}
-                      onClick={() => choosePickGroup(g.title)}
-                    >
-                      {g.title}
-                      <small>{g.topics.reduce((sum, t) => sum + t.items.length, 0)}</small>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {topicRowGroup && (
-                <div className="gqa-chips" role="group" aria-label="主題">
-                  <button
-                    type="button"
-                    className={`gqa-chip${pickTopic === null ? ' is-on' : ''}`}
-                    onClick={() => choosePickTopic(null)}
-                  >
-                    全部主題
-                  </button>
-                  {topicRowGroup.topics.map((t) => (
-                    <button
-                      key={t.name}
-                      type="button"
-                      className={`gqa-chip${pickTopic === t.name ? ' is-on' : ''}`}
-                      onClick={() => choosePickTopic(t.name)}
-                    >
-                      {t.name}
-                      <small>{t.items.length}</small>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
           {hasFilter && !filterOpen && canFilter && (
             <div className="gqa-fsum">
               <span className="gqa-fsum-text">篩選：{filterSummary || '全部'}</span>
