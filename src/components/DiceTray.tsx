@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { DeleteButton, SwipeRow } from './SwipeRow'
-import { MAX_DICE, diceSummaryText, type DiceGroup } from '../lib/gameTable'
+import { DieIcon, faceCountText } from './DiceEditor'
+import { MAX_DICE, type DiceGroup } from '../lib/gameTable'
 import '../styles/dice-tray.css'
 
 // 遊戲桌的骰子分頁：骰子庫（左右滑動的圖示列）＋這次要擲的組合＋結果
@@ -78,7 +79,7 @@ function Chip({
         }}
       >
         <span className="dt-ic" aria-hidden="true">
-          {g.icon ?? '🎲'}
+          <DieIcon icon={g.icon} faces={g.faces} />
         </span>
         {n > 0 && <span className="dt-badge">{n}</span>}
       </button>
@@ -202,7 +203,7 @@ export default function DiceTray({
           {picked.map((g) => (
             <li key={g.id}>
               <span className="dt-ic" aria-hidden="true">
-                {g.icon ?? '🎲'}
+                <DieIcon icon={g.icon} faces={g.faces} />
               </span>
               <span className="dt-pname">{g.name || '骰子'}</span>
               <button type="button" className="dt-step" aria-label="少一顆" onClick={() => change(g.id, -1)}>
@@ -253,7 +254,7 @@ export default function DiceTray({
           {rolled.map((g) => (
             <div key={g.id} className="dt-res">
               <p className="dt-rname">
-                <span aria-hidden="true">{g.icon ?? '🎲'}</span> {g.name || '骰子'}
+                <span aria-hidden="true"><DieIcon icon={g.icon} faces={g.faces} /></span> {g.name || '骰子'}
                 {sumText(g) && <span className="dt-sum">{sumText(g)}</span>}
               </p>
               <div className="dt-faces">
@@ -278,11 +279,11 @@ export default function DiceTray({
                 <SwipeRow onDelete={() => onDelete?.(g.id)}>
                   <div className="dt-mrow">
                     <span className="dt-ic" aria-hidden="true">
-                      {g.icon ?? '🎲'}
+                      <DieIcon icon={g.icon} faces={g.faces} />
                     </span>
                     <span className="dt-mname">
                       <b>{g.name || `骰子 ${i + 1}`}</b>
-                      <small>{diceSummaryText(g)}</small>
+                      <small>{faceCountText(g)}</small>
                     </span>
                     <button type="button" className="dt-step" aria-label="編輯" onClick={() => onEdit?.(g)}>
                       <svg {...SV}>

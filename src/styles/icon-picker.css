@@ -138,6 +138,24 @@
 :root[data-theme="dark"] .ipk-root.ipk-root .ipk-arrow { color: #a9d6b2; }
 :root[data-theme="dark"] .ipk-root.ipk-root .ipk-count { background: #3f5143; color: #e8efe0; }
 
+/* 圖示搜尋：搜尋框與結果、結果與下一區之間留空 */
+.ipk-root.ipk-root .ipk-block > .ipk-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+}
+.ipk-root.ipk-root .ipk-block > .ipk-grid {
+  margin-bottom: 14px;
+}
+
+/* 圖示搜尋：無結果／載入中的提示 */
+.ipk-root.ipk-root .ipk-empty {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
 /* 彩色圓球圖示（dot:顏色）：用 CSS 畫，不是表情符號，舊系統不會變方框 */
 .ic-dot {
   display: inline-block;

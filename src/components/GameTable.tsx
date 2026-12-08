@@ -4,7 +4,7 @@ import RoomTimer from './RoomTimer'
 import ScoreGrid from './ScoreGrid'
 import ScoreViz from './ScoreViz'
 import TableHoldings from './TableHoldings'
-import DiceEditor from './DiceEditor'
+import DiceEditor, { DiceQuickBar, customDiceName, faceCountText } from './DiceEditor'
 import DiceTray from './DiceTray'
 import DiceRollFeed from './DiceRollFeed'
 import RowsTable, { ConfirmPop } from './RowsTable'
@@ -278,10 +278,7 @@ function Setup({
     return s
   }, [draft.tools, draft.preset, draft.resRows.length, draft.scoreRows.length, draft.dice?.length])
   const [index, setIndex] = useState(0)
-  const [guest, setGuest] = useState('')
   const [msg, setMsg] = useState('')
-  // 遊戲名稱旁「!」：玩家名單的說明
-  const [playersHint, setPlayersHint] = useState(false)
   const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
   const [showDiceHist, setShowDiceHist] = useState(false)
   const [diceTpls, setDiceTpls] = useState<SheetTemplate[] | null>(null)
@@ -291,20 +288,6 @@ function Setup({
   const [saveBusy, setSaveBusy] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
   const step = steps[Math.min(index, steps.length - 1)]
-  const takenNames = new Set(draft.players.map((p) => p.name.trim()))
-  const takenIds = new Set(draft.players.map((p) => p.userId).filter((x): x is string => !!x))
-  const free = members.filter((m) => !takenNames.has(m.name) && !(m.userId && takenIds.has(m.userId)))
-
-  function addPlayer(name: string, userId: string | null) {
-    const n = name.trim().slice(0, 12)
-    if (!n) return
-    update((d) => {
-      if (d.players.length >= MAX_PLAYERS) return d
-      if (d.players.some((p) => p.name.trim() === n || (userId !== null && p.userId === userId))) return d
-      return { ...d, players: [...d.players, { id: uid(), name: n, userId }] }
-    })
-  }
-
   function importAll() {
     update((d) => {
       const haveNames = new Set(d.players.map((p) => p.name.trim()))
@@ -456,24 +439,13 @@ function Setup({
 
   return (
     <div className="gtb-body">
-      <p className="gtb-steps">
-        {Math.min(index, steps.length - 1) + 1}／{steps.length}：{STEP_LABEL[step]}
-      </p>
+      {step !== 'tools' && step !== 'confirm' && <p className="gtb-steps">{STEP_LABEL[step]}</p>}
 
       {step === 'tools' && (
         <>
           {draft.bggName ? (
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
               <p className="gtb-sub" style={{ flex: 1, margin: 0 }}>遊戲：{draft.title}</p>
-              <button
-                type="button"
-                className="ui-help"
-                aria-label="說明"
-                aria-expanded={playersHint}
-                onClick={() => setPlayersHint((v) => !v)}
-              >
-                !
-              </button>
             </div>
           ) : (
             <>
@@ -488,56 +460,6 @@ function Setup({
             </>
           )}
 
-          {playersHint && <p className="gtb-muted">聚會成員預設全部在內，不參加的按 ✕ 移除。</p>}
-
-          <details className="gtb-fold">
-            <summary className="gtb-sub" style={{ cursor: 'pointer' }}>
-              玩家
-            </summary>
-            <ul className="gtb-list">
-              {draft.players.map((p) => (
-                <li key={p.id} className="gtb-line">
-                  <input
-                    className="gtb-in gtb-grow"
-                    value={p.name}
-                    maxLength={12}
-                    onChange={(e) => update((d) => ({ ...d, players: d.players.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)) }))}
-                  />
-                  {p.userId && (
-                    <span className="gtb-bound" title="已綁定帳號" aria-label="已綁定帳號">
-                      🔗
-                    </span>
-                  )}
-                  <button type="button" className="gtb-sq" aria-label="移除玩家" onClick={() => update((d) => ({ ...d, players: d.players.filter((x) => x.id !== p.id) }))}>
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {free.length > 0 && (
-              <div className="gtb-chips">
-                {free.map((m) => (
-                  <button key={m.userId ?? m.name} type="button" onClick={() => addPlayer(m.name, m.userId)}>
-                    ＋ {m.name}
-                    {leftNames.includes(m.name) ? '（已離場）' : ''}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="gtb-line">
-              <input className="gtb-in gtb-grow" value={guest} maxLength={12} placeholder="手動加入訪客或家族名（不綁帳號）" onChange={(e) => setGuest(e.target.value)} />
-              <button
-                type="button"
-                className="gtb-btn"
-                onClick={() => {
-                  addPlayer(guest, null)
-                  setGuest('')
-                }}
-              >
-                加入
-              </button>
-            </div>
-          </details>
         </>
       )}
 
@@ -622,6 +544,7 @@ function Setup({
               <DiceEditor
                 initial={diceEdit}
                 hideCount
+                autoName={(draft.dice ?? []).some((x) => x.id === diceEdit.id) ? undefined : customDiceName(draft.dice ?? [])}
                 onSave={(g) => {
                   update((d) => {
                     const list = d.dice ?? []
@@ -655,11 +578,12 @@ function Setup({
                   ))}
                 </ul>
                 <div className="gtb-btnrow">
-                  {(draft.dice ?? []).length < MAX_DICE_GROUPS && (
-                    <button type="button" className="gtb-btn" onClick={() => setDiceEdit(newDiceGroup())}>
-                      ＋ 新增一組
-                    </button>
-                  )}
+                  <DiceQuickBar
+                    groups={draft.dice ?? []}
+                    max={MAX_DICE_GROUPS}
+                    onAdd={(g) => update((d) => ({ ...d, dice: [...(d.dice ?? []), g].slice(0, MAX_DICE_GROUPS) }))}
+                    onCustom={() => setDiceEdit(newDiceGroup())}
+                  />
                   <button type="button" className="gtb-btn" onClick={() => void openDiceHistory()}>
                     用歷史骰子
                   </button>
@@ -1465,14 +1389,20 @@ function Play({
                       )}
                       {tool === 'dice' && !off && (
                         diceEdit ? (
-                          <DiceEditor initial={diceEdit} hideCount onSave={saveDice} onCancel={() => setDiceEdit(null)} />
+                          <DiceEditor
+                            initial={diceEdit}
+                            hideCount
+                            autoName={box.groups.some((x) => x.id === diceEdit.id) ? undefined : customDiceName(box.groups)}
+                            onSave={saveDice}
+                            onCancel={() => setDiceEdit(null)}
+                          />
                         ) : (
                           <div>
                             <ul className="gtb-list">
                               {box.groups.length === 0 && <li className="gtb-muted">還沒有骰子，按下面的「＋ 新增骰子」。</li>}
                               {box.groups.map((g) => (
                                 <li key={g.id} className="gtb-line">
-                                  <span className="gtb-grow">{g.name.trim() || '骰子'}・{g.faces.length} 面</span>
+                                  <span className="gtb-grow">{g.name.trim() || '骰子'}・{faceCountText(g)}</span>
                                   <button type="button" className="gtb-btn" onClick={() => setDiceEdit(g)}>
                                     編輯
                                   </button>
@@ -1492,9 +1422,12 @@ function Play({
                                 </li>
                               ))}
                             </ul>
-                            <button type="button" className="gtb-btn" disabled={box.groups.length >= MAX_DICE_GROUPS} onClick={() => setDiceEdit(newDiceGroup())}>
-                              ＋ 新增骰子
-                            </button>
+                            <DiceQuickBar
+                              groups={box.groups}
+                              max={MAX_DICE_GROUPS}
+                              onAdd={(g) => onBox((b) => ({ ...b, groups: [...b.groups, g].slice(0, MAX_DICE_GROUPS) }))}
+                              onCustom={() => setDiceEdit(newDiceGroup())}
+                            />
                           </div>
                         )
                       )}
@@ -1506,6 +1439,15 @@ function Play({
               {shownM === 'players' && (
               <>
               <p className="gtb-sub">玩家與帳號綁定（綁定的人可以自己改自己的數字；移除玩家會一併刪掉他的數字）</p>
+              {isAdmin && (toolActive(table, 'round') || toolActive(table, 'timer')) && (
+                <button
+                  type="button"
+                  className="gtb-btn"
+                  onClick={() => window.dispatchEvent(new CustomEvent(SEAT_EVENT, { detail: { tableId: table.id } }))}
+                >
+                  調整順位
+                </button>
+              )}
               <ul className="gtb-list">
                 {table.players.map((p) => (
                   <li key={`${p.id}-${p.name}`} className="gtb-line gtb-wrap">

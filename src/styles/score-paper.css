@@ -7,6 +7,7 @@
   --sg-ink: #3b3424;
   --sg-bg: #fffbe8;
   --sg-bg-me: #f7ecb4;
+  --sg-zebra: rgba(110, 90, 40, 0.09);
   position: relative;
   margin: 18px 0 8px;
   padding: 16px 8px 10px 8px;
@@ -184,6 +185,12 @@
   border-right: 2px solid rgba(110, 90, 40, 0.35);
   border-left: 2px solid rgba(110, 90, 40, 0.35);
 }
+.sg-cell:nth-child(even) {
+  background-image: linear-gradient(var(--sg-zebra), var(--sg-zebra));
+}
+.sg-col.me .sg-cell:nth-child(even) {
+  background-image: linear-gradient(rgba(110, 90, 40, 0.06), rgba(110, 90, 40, 0.06));
+}
 .sg-col.left {
   opacity: 0.5;
 }
@@ -273,6 +280,7 @@
   --sg-ink: #efe9d2;
   --sg-bg: #2b2d22;
   --sg-bg-me: #4a4829;
+  --sg-zebra: rgba(255, 255, 255, 0.07);
   background-color: #2b2d22;
   box-shadow: 0 2px 0 #14160f, 0 8px 16px rgba(0, 0, 0, 0.4);
 }

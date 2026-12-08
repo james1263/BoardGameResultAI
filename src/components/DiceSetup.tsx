@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import DiceEditor from './DiceEditor'
+import DiceEditor, { DiceQuickBar, customDiceName } from './DiceEditor'
 import { loadDice } from './DiceTool'
 import { HelpNote } from './HelpNote'
 import { DeleteButton, SwipeRow } from './SwipeRow'
@@ -209,6 +209,7 @@ export function DiceSetup({
           <DiceEditor
             initial={editing}
             hideCount
+            autoName={fresh ? customDiceName(groups.filter((x) => x.id !== editing.id)) : undefined}
             onSave={(g) => {
               setGroups((cur) => cur.map((x) => (x.id === g.id ? g : x)))
               setEditingId(null)
@@ -252,7 +253,7 @@ export function DiceSetup({
 
   return (
     <div className="tw-setup-body">
-      <HelpNote text={`最多 ${MAX_DICE_GROUPS} 組骰子，每組各自設定顆數與骰面（例如 A 骰 2 顆＋B 骰 1 顆）。點「編輯」可選 d4～d20 或自訂骰面符號。手機把骰子往右滑可刪除。`} />
+      <HelpNote text={`最多 ${MAX_DICE_GROUPS} 組骰子，每組各自設定顆數與骰面（例如 A 骰 2 顆＋B 骰 1 顆）。點上面的 d4～d20 一鍵加骰，或展開「自訂骰面」。手機把骰子往右滑可刪除。`} />
       <ul className="tw-note" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
         {groups.map((g) => (
           <li key={g.id}>
@@ -298,9 +299,15 @@ export function DiceSetup({
           </li>
         ))}
       </ul>
-      <button type="button" className="gt-secondary" disabled={asking || groups.length >= MAX_DICE_GROUPS} onClick={addGroup}>
-        ＋ 新增一組骰子（{groups.length}／{MAX_DICE_GROUPS}）
-      </button>
+      <DiceQuickBar
+        groups={groups}
+        max={MAX_DICE_GROUPS}
+        onAdd={(g) => setGroups((cur) => [...cur, g].slice(0, MAX_DICE_GROUPS))}
+        onCustom={addGroup}
+      />
+      <p className="gt-hint">
+        已有 {groups.length}／{MAX_DICE_GROUPS} 組
+      </p>
 
       {msg && <p className="gt-msg">{msg}</p>}
 

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ICONS, PRESET_GROUPS, type PresetItem } from '../lib/scoreSheet'
+import { useEffect, useState } from 'react'
+import { PRESET_GROUPS, type PresetItem } from '../lib/scoreSheet'
 import IconView from './IconView'
 import SectionHelp from './SectionHelp'
 import '../styles/icon-picker.css'
@@ -33,6 +33,45 @@ function saveRecent(icon: string): void {
   }
 }
 
+// 圖示搜尋：離線資料（emojibase-data 繁體中文），打開「換其他圖示」才載入；只留 Emoji 14（2021）以前
+type EmojiRow = { emoji: string; label: string; tags: string[] }
+let emojiCache: EmojiRow[] | null = null
+
+// 套件沒收的口語詞：搜尋這些字時，順便找對應的關鍵字
+const EXTRA: Record<string, string[]> = {
+  錢: ['金錢', '硬幣', '鈔票'],
+  金幣: ['硬幣', '金錢'],
+  木頭: ['木', '樹'],
+  石頭: ['岩石'],
+  勝利: ['獎盃', '獎牌'],
+  分數: ['星星', '獎盃'],
+  血: ['血', '紅'],
+  愛心: ['心'],
+  扣分: ['禁止', '叉'],
+}
+
+async function loadEmoji(): Promise<EmojiRow[]> {
+  if (emojiCache) return emojiCache
+  const mod = (await import('emojibase-data/zh-hant/data.json')) as unknown as {
+    default: { emoji: string; label: string; tags?: string[]; version: number }[]
+  }
+  emojiCache = mod.default
+    .filter((e) => e.version <= 14)
+    .map((e) => ({ emoji: e.emoji, label: e.label, tags: e.tags ?? [] }))
+  return emojiCache
+}
+
+function searchEmoji(rows: EmojiRow[], q: string): string[] {
+  const words = [q, ...(EXTRA[q] ?? [])].map((w) => w.toLowerCase())
+  const out: string[] = []
+  for (const r of rows) {
+    const hay = [r.label, ...r.tags].join(' ').toLowerCase()
+    if (words.some((w) => hay.includes(w))) out.push(r.emoji)
+    if (out.length >= 40) break
+  }
+  return out
+}
+
 export default function IconPresetPicker({
   onIcon,
   onPreset,
@@ -51,14 +90,26 @@ export default function IconPresetPicker({
 
   const [recent] = useState(loadRecent)
 
-  // 有常用資源時，圖示格只列「沒出現在常用資源裡」的圖示，而且預設收起來，畫面上就不會看到兩份一樣的圖示
-  const presetIcons = new Set(PRESET_GROUPS.flatMap((g) => g.items.map((it) => it.icon)))
   const hasPresets = onPreset !== undefined
-  const baseIcons: string[] = hasPresets ? ICONS.filter((icon) => !presetIcons.has(icon)) : [...ICONS]
-  // 最近用過的（含自己貼上的）排前面；「換其他圖示」最多四排，超出的退場
-  const merged = Array.from(new Set([...recent, ...baseIcons]))
-  const iconList = hasPresets ? merged.slice(0, MAX_ICONS) : merged
+  const [query, setQuery] = useState('')
+  const [rows, setRows] = useState<EmojiRow[] | null>(emojiCache)
+  const [failed, setFailed] = useState(false)
   const iconsVisible = !hasPresets || iconsOpen
+  const q = query.trim()
+
+  // 展開（或沒有常用資源時一打開）才載入搜尋資料
+  useEffect(() => {
+    if (!iconsVisible || rows !== null || failed) return
+    let alive = true
+    loadEmoji()
+      .then((r) => alive && setRows(r))
+      .catch(() => alive && setFailed(true))
+    return () => {
+      alive = false
+    }
+  }, [iconsVisible, rows, failed])
+
+  const results = q === '' ? recent : rows ? searchEmoji(rows, q) : []
 
   function choose(icon: string) {
     // 只記表情符號與色球，打字打到的一般文字不留在清單裡
@@ -144,20 +195,32 @@ export default function IconPresetPicker({
           )}
           {iconsVisible && (
             <>
-              <div className="ipk-grid">
-                {iconList.map((icon) => (
-                  <button key={icon} type="button" className="ipk-icon" onClick={() => choose(icon)}>
-                    <IconView icon={icon} />
-                  </button>
-                ))}
-              </div>
+              <input
+                className="ipk-input"
+                value={query}
+                aria-label="搜尋圖示"
+                placeholder="搜尋圖示，例如：錢、劍、木頭"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {failed && <p className="ipk-empty">搜尋資料載入失敗，仍可貼上自己的符號。</p>}
+              {!failed && q !== '' && rows === null && <p className="ipk-empty">載入中…</p>}
+              {!failed && q !== '' && rows !== null && results.length === 0 && <p className="ipk-empty">找不到，換個字試試。</p>}
+              {results.length > 0 && (
+                <div className="ipk-grid">
+                  {results.map((icon) => (
+                    <button key={icon} type="button" className="ipk-icon" onClick={() => choose(icon)}>
+                      <IconView icon={icon} />
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="ipk-custom">
                 <SectionHelp
                   tag="h4"
                   className="ipk-title"
                   noteClass="ipk-note"
-                  title="自己輸入"
-                  help="自己輸入的表情符號如果太新，舊電腦會顯示成方框。"
+                  title="貼上自己的符號"
+                  help="貼上的符號如果太新，舊電腦會顯示成方框。"
                 />
                 <input
                   className="ipk-input"

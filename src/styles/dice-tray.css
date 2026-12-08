@@ -118,3 +118,19 @@
 .ds-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .ds-ctl .ds-n { min-width: 48px; text-align: center; font-weight: 700; }
 .ds-ctl .gt-secondary { padding: 6px 12px; }
+
+/* 一鍵加骰列：接在 dice-tray.css 最後面（新規則，沒有取代舊的） */
+.de-quickbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.de-quickbar .de-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.de-quickbar .de-customtoggle {
+  align-self: flex-start;
+}
