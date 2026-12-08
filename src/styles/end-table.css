@@ -1,0 +1,17 @@
+.etd-backdrop { position: fixed; inset: 0; z-index: 3100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.45); }
+.etd-box { width: min(420px, 100%); max-height: 85vh; overflow: auto; border-radius: 14px; padding: 16px; background: var(--c-bg, #fff); color: var(--c-text, #222); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); }
+.etd-title { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+.etd-note { margin: 0 0 10px; font-size: 0.9rem; opacity: 0.75; }
+.etd-q { padding: 8px 0; border-top: 1px solid rgba(128, 128, 128, 0.25); }
+.etd-q small { display: block; margin-top: 4px; opacity: 0.65; }
+.etd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.etd-yn { display: inline-flex; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 999px; overflow: hidden; }
+.etd-yn button { border: 0; background: transparent; color: inherit; padding: 6px 18px; font-size: 0.95rem; cursor: pointer; }
+.etd-yn button.on { background: #2f6b4f; color: #fff; }
+.etd-checks { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 2px; }
+.etd-checks label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.etd-err { margin: 8px 0 0; color: #c0392b; }
+.etd-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.etd-foot button { min-height: 40px; padding: 0 20px; border-radius: 10px; font-size: 0.95rem; cursor: pointer; border: 1px solid rgba(128, 128, 128, 0.5); background: transparent; color: inherit; }
+.etd-foot .etd-ok { background: #2f6b4f; border-color: #2f6b4f; color: #fff; }
+.etd-foot button:disabled { opacity: 0.5; cursor: default; }

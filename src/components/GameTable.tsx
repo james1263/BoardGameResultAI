@@ -8,6 +8,7 @@ import DiceEditor from './DiceEditor'
 import DiceTray from './DiceTray'
 import DiceRollFeed from './DiceRollFeed'
 import RowsTable, { ConfirmPop } from './RowsTable'
+import EndTableDialog, { type EndTool } from './EndTableDialog'
 import IconView from './IconView'
 import CoverImage from './CoverImage'
 import { supabase } from '../lib/supabase'
@@ -104,6 +105,16 @@ function NoteBang({ text }: { text: ReactNode }) {
       </button>
     </div>
   )
+}
+
+// 結束這桌視窗可勾選存成歷史設定的工具：只列這桌有開、有內容的資源／計分／骰子；沒綁遊戲就不能存
+function endTools(t: GameTableData, dice: DiceGroup[]): EndTool[] {
+  if (!t.bggName) return []
+  const out: EndTool[] = []
+  if (toolActive(t, 'resource') && t.resRows.length > 0) out.push({ tool: 'resource', icon: TOOL_INFO.resource.icon, label: TOOL_INFO.resource.label })
+  if (toolActive(t, 'score') && t.scoreRows.length > 0) out.push({ tool: 'score', icon: TOOL_INFO.score.icon, label: TOOL_INFO.score.label })
+  if (toolActive(t, 'dice') && dice.length > 0) out.push({ tool: 'dice', icon: TOOL_INFO.dice.icon, label: TOOL_INFO.dice.label })
+  return out
 }
 
 // 歷史設定的標題自動帶內容摘要（例：月球殖民・資源 4 種），清單上同款好幾份才分得出差別
@@ -912,6 +923,8 @@ function Play({
   const roleSet = rolesOf(table.bggName)
   const mySeat = myId === null ? null : table.players.find((x) => x.userId === myId && !x.left) ?? null
   const [roleSkip, setRoleSkip] = useState(false)
+  // 骰子說明的「!」放在「骰子」分頁按鈕裡，點了在骰子畫面上方展開說明
+  const [diceHelp, setDiceHelp] = useState(false)
   const takenRoles = new Set(table.players.map((x) => x.roleKey).filter((x): x is string => !!x))
   const tabs: Tab[] = []
   // 沒勾資源計數器就不顯示玩家資源畫面；管理者仍需要玩家分頁（離場），沒有其他分頁時也要有一頁可看
@@ -1112,7 +1125,8 @@ function Play({
         <div className="gtb-strip">
           {ordered.map((p) => {
               const mine = myId !== null && p.userId === myId
-              const canRename = (mine || isAdmin) && !table.closed
+              // 〔使用者決定 2026-12-08〕上方小卡的鉛筆只給一般使用者改自己；管理員的小卡不顯示，要改名請到「玩家」分頁
+              const canRename = mine && !isAdmin && !table.closed
               const editing = canRename && renameId === `s:${p.id}`
               const openCard = () => {
                 if (!resOn) return
@@ -1134,7 +1148,7 @@ function Play({
                     }
                   }}
                 >
-                  <span className="gtb-pcname">
+                  <span className="gtb-pcname" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
                     {editing ? (
                       <InlineNameEdit name={p.name} onSave={(v) => saveName(p, v)} onCancel={() => setRenameId(null)} />
                     ) : (
@@ -1157,7 +1171,7 @@ function Play({
                     )}
                   </span>
                   {resOn && (
-                    <span className="gtb-pres">
+                    <span className="gtb-pres" style={{ justifyContent: 'center', textAlign: 'center' }}>
                       {table.resRows.slice(0, 3).map((r) => (
                         <span key={r.id}>
                           <IconView icon={r.icon} />
@@ -1178,6 +1192,31 @@ function Play({
         {tabs.map((k) => (
           <button key={k} type="button" className={shownTab === k ? 'on' : ''} onClick={() => setTab(k)}>
             {TAB_LABEL[k]}
+            {k === 'dice' && (
+              <span
+                role="button"
+                tabIndex={0}
+                className="ui-help"
+                style={{ marginLeft: 6, cursor: 'pointer' }}
+                aria-label="骰子說明"
+                aria-expanded={diceHelp}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setTab('dice')
+                  setDiceHelp((v) => !v)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setTab('dice')
+                    setDiceHelp((v) => !v)
+                  }
+                }}
+              >
+                !
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -1288,6 +1327,7 @@ function Play({
       {shownTab === 'dice' && (
         <>
           <DiceTray
+            help={diceHelp}
             groups={box.groups}
             pick={box.pick ?? {}}
             maxGroups={MAX_DICE_GROUPS}
@@ -1680,46 +1720,6 @@ export default function GameTable({
   }
   // 結束這桌前的確認視窗
   const [askClose, setAskClose] = useState(false)
-  // 結束這桌後：這桌最後的工具內容和這款的歷史設定不一樣（或還沒有歷史設定）時，問要不要存
-  const [closeSave, setCloseSave] = useState<{
-    bgg: string
-    title: string
-    items: Array<{ tool: HistTool; status: 'new' | 'changed' }>
-    pick: HistTool[]
-    resRows: SheetRow[]
-    scoreRows: SheetRow[]
-    dice: DiceGroup[]
-    msg: string
-  } | null>(null)
-
-  // 結束這桌後比對：只看這桌有開、有內容的資源／計分／骰子；和「我自己存的這款歷史設定」一樣就不問
-  async function checkCloseSave(t: GameTableData, dice: DiceGroup[]) {
-    const bgg = t.bggName
-    if (!bgg) return
-    const tools: HistTool[] = []
-    if (toolActive(t, 'resource') && t.resRows.length > 0) tools.push('resource')
-    if (toolActive(t, 'score') && t.scoreRows.length > 0) tools.push('score')
-    if (toolActive(t, 'dice') && dice.length > 0) tools.push('dice')
-    const items: Array<{ tool: HistTool; status: 'new' | 'changed' }> = []
-    for (const tool of tools) {
-      const list = await loadTemplates(tool)
-      if (list === null) continue
-      // 這款遊戲所有看得到的歷史設定（自己的、別人分享的、官方）：只要有一份和這桌一樣就不問
-      if (sameAsSaved(list, bgg, tool, t.resRows, t.scoreRows, dice)) continue
-      items.push({ tool, status: list.some((x) => x.bggName === bgg && x.mine && !x.isOfficial) ? 'changed' : 'new' })
-    }
-    if (items.length === 0) return
-    setCloseSave({
-      bgg,
-      title: t.title,
-      items,
-      pick: items.map((x) => x.tool),
-      resRows: t.resRows,
-      scoreRows: t.scoreRows,
-      dice,
-      msg: '',
-    })
-  }
   // 終局記分板：boardOpen＝手動開著；boardSeen＝每桌已經看過（關掉）的終局時間，同一次終局只自動跳出一次
   const [boardOpen, setBoardOpen] = useState(false)
   const [boardSeen, setBoardSeen] = useState<Record<string, number>>({})
@@ -2009,7 +2009,16 @@ export default function GameTable({
           )}
           {full && isAdmin && table.closed && (
             <>
-              <button type="button" className="gtb-link" onClick={() => void api.saveSetup(table, { closed: false })}>
+              <button
+                type="button"
+                className="gtb-link"
+                onClick={() => {
+                  void (async () => {
+                    if (!(await api.clearFinal(table.id))) return
+                    void api.saveSetup(table, { closed: false })
+                  })()
+                }}
+              >
                 取消結束
               </button>
               <button type="button" className="gtb-link" onClick={() => void openReopen(table)}>
@@ -2122,70 +2131,31 @@ export default function GameTable({
         )}
         </div>
         {askClose && (
-          <ConfirmPop
-            title="結束這桌嗎？"
-            text="結束後這桌只能看不能改；按「取消結束」可以回到目前的紀錄。"
-            onOk={() => {
+          <EndTableDialog
+            hasScore={toolActive(table, 'score') && table.scoreRows.length > 0}
+            tools={endTools(table, box.groups)}
+            onBack={() => setAskClose(false)}
+            onOk={async ({ tools, saveScore }) => {
+              if (toolActive(table, 'score') && table.scoreRows.length > 0) {
+                const ok = saveScore ? await api.saveFinal(table) : await api.clearFinal(table.id)
+                if (!ok) return '分數沒有處理成功，請再試一次。'
+              }
+              for (const tool of tools) {
+                const err = await saveGameTool({
+                  bgg: table.bggName ?? '',
+                  title: table.title,
+                  tool,
+                  resRows: table.resRows,
+                  scoreRows: table.scoreRows,
+                  dice: box.groups,
+                  share: true,
+                })
+                if (err) return err
+              }
               void api.saveSetup(table, { closed: true })
               setAskClose(false)
-              void checkCloseSave(table, box.groups)
+              return ''
             }}
-            onCancel={() => setAskClose(false)}
-          />
-        )}
-        {closeSave && (
-          <ConfirmPop
-            title="要更新這款遊戲的歷史設定嗎？"
-            text={
-              <div className="rtc-checks">
-                <p>這桌最後的設定和你存的歷史設定不一樣。勾選的工具會存起來並分享給其他 VIP；儲存會取代你自己原本存的那份。</p>
-                {closeSave.items.map(({ tool, status }) => (
-                  <label key={tool}>
-                    <input
-                      type="checkbox"
-                      checked={closeSave.pick.includes(tool)}
-                      onChange={() =>
-                        setCloseSave({
-                          ...closeSave,
-                          pick: closeSave.pick.includes(tool)
-                            ? closeSave.pick.filter((x) => x !== tool)
-                            : [...closeSave.pick, tool],
-                        })
-                      }
-                    />
-                    {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
-                    <small>{status === 'new' ? '（新增）' : '（和你存的不同，取代你的那份）'}</small>
-                  </label>
-                ))}
-                {closeSave.msg && <p style={{ color: '#c0392b' }}>{closeSave.msg}</p>}
-              </div>
-            }
-            onOk={() => {
-              const cs = closeSave
-              if (cs.pick.length === 0) {
-                setCloseSave(null)
-                return
-              }
-              void (async () => {
-                for (const tool of cs.pick) {
-                  const err = await saveGameTool({
-                    bgg: cs.bgg,
-                    title: cs.title,
-                    tool,
-                    resRows: cs.resRows,
-                    scoreRows: cs.scoreRows,
-                    dice: cs.dice,
-                    share: true,
-                  })
-                  if (err) {
-                    setCloseSave({ ...cs, msg: err })
-                    return
-                  }
-                }
-                setCloseSave(null)
-              })()
-            }}
-            onCancel={() => setCloseSave(null)}
           />
         )}
         {reopenPick && (

@@ -220,6 +220,7 @@ export default function TodayGatherings({
   onAutoOpened,
   inlineWhenJoined = false,
   onJoinedChange,
+  onSettledChange,
 }: {
   boardGames: BoardGame[]
   ratings: RatingsApi
@@ -231,10 +232,15 @@ export default function TodayGatherings({
   inlineWhenJoined?: boolean
   // 回報「今天有沒有被加進任何一桌」，給聚會視窗決定要不要隱藏未來聚會
   onJoinedChange?: (joined: boolean) => void
+  // 回報「今天有沒有被加進桌」是否已經查完；查完之前聚會視窗先不顯示未來聚會，避免畫面閃一下
+  onSettledChange?: (settled: boolean) => void
 }) {
   const session = useSession()
   const userId = session?.user?.id ?? null
   const [rows, setRows] = useState<TodayRow[]>([])
+  const [rowsLoaded, setRowsLoaded] = useState(false)
+  // loadJoined 已經查完的那一組聚會 id（和目前的 rowIdsKey 一樣才算查完）
+  const [joinedFor, setJoinedFor] = useState<string | null>(null)
   // 管理者：聚會日已過、還有桌子沒結束也沒打完（分數還沒存）的場次，提醒去結束
   const [stale, setStale] = useState<Array<{ row: TodayRow; open: number }>>([])
   const [details, setDetails] = useState<Record<string, Detail | null>>({})
@@ -256,6 +262,7 @@ export default function TodayGatherings({
   const load = useCallback(async () => {
     if (!userId) {
       setRows([])
+      setRowsLoaded(true)
       return
     }
     const today = todayLocal()
@@ -295,6 +302,7 @@ export default function TodayGatherings({
     setStale(staleList)
     setRows(list)
     setDetails(next)
+    setRowsLoaded(true)
   }, [userId, isAdmin])
 
   useEffect(() => {
@@ -324,6 +332,7 @@ export default function TodayGatherings({
   const loadJoined = useCallback(async () => {
     if (!trackJoined || !userId || !rowIdsKey) {
       setJoinedIds((prev) => (prev.size === 0 ? prev : new Set()))
+      setJoinedFor(rowIdsKey)
       return
     }
     const tr = await supabase
@@ -351,6 +360,7 @@ export default function TodayGatherings({
     setJoinedIds((prev) =>
       prev.size === next.size && [...next].every((id) => prev.has(id)) ? prev : next,
     )
+    setJoinedFor(rowIdsKey)
   }, [trackJoined, userId, rowIdsKey])
 
   useEffect(() => {
@@ -386,9 +396,13 @@ export default function TodayGatherings({
     return ids
   }, [trackJoined, joinedIds, details])
   const inlineCount = inlineIds.size
+  const settled = !trackJoined || (rowsLoaded && joinedFor === rowIdsKey && [...joinedIds].every((id) => details[id]))
   useEffect(() => {
     onJoinedChange?.(inlineCount > 0)
   }, [inlineCount, onJoinedChange])
+  useEffect(() => {
+    onSettledChange?.(settled)
+  }, [settled, onSettledChange])
 
   useEffect(() => {
     if (!autoOpenId) return
@@ -437,7 +451,7 @@ export default function TodayGatherings({
           </div>
         </div>
       )}
-      {userId && rows.some((row) => !inlineIds.has(row.id)) && (
+      {userId && settled && rows.some((row) => !inlineIds.has(row.id)) && (
         <div className="tr-card tr-card-x">
           <p className="tr-card-title">今日聚會</p>
           <div className="tr-card-list">

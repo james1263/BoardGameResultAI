@@ -1,0 +1,14 @@
+.sid-backdrop { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.45); }
+.sid-box { width: min(420px, 100%); max-height: 80vh; overflow: auto; border-radius: 14px; padding: 14px 16px; background: var(--c-bg, #fff); color: var(--c-text, #222); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); }
+.sid-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.sid-title { font-size: 1rem; }
+.sid-x { border: 0; background: transparent; color: inherit; font-size: 1rem; cursor: pointer; padding: 4px 6px; }
+.sid-note { margin: 12px 0; opacity: 0.7; }
+.sid-list { list-style: none; margin: 0; padding: 0; }
+.sid-list li { display: flex; align-items: center; gap: 8px; min-height: var(--ui-row-h, 48px); border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+.sid-icon { width: 28px; text-align: center; font-size: 1.2rem; }
+.sid-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sid-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sid-val.neg { color: #c0392b; }
+.sid-total { display: flex; justify-content: space-between; padding-top: 10px; font-size: 1.05rem; }
+.sid-chip { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }

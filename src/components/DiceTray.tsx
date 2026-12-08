@@ -128,7 +128,10 @@ export default function DiceTray({
   onEdit,
   onDelete,
   onAdd,
+  help: helpProp,
 }: {
+  // 說明展開與否由外面控制（聚會房間：「!」放在「骰子」分頁按鈕裡）；沒傳就自己顯示一顆「!」
+  help?: boolean
   groups: DiceGroup[]
   pick: Record<string, number>
   // 舊版本機「紀錄」已移除，改看下方同步的「大家的擲骰」；保留選填屬性，GameTable 仍可傳入
@@ -143,7 +146,8 @@ export default function DiceTray({
   onDelete?: (id: string) => void
   onAdd?: () => void
 }) {
-  const [help, setHelp] = useState(false)
+  const [helpSelf, setHelp] = useState(false)
+  const help = helpProp ?? helpSelf
 
   const picked = groups.filter((g) => (pick[g.id] ?? 0) > 0)
   const totalPicked = picked.reduce((s, g) => s + (pick[g.id] ?? 0), 0)
@@ -175,15 +179,17 @@ export default function DiceTray({
             </button>
           )}
         </div>
-        <button
-          type="button"
-          className="ui-help"
-          aria-label="說明"
-          aria-expanded={help}
-          onClick={() => setHelp((v) => !v)}
-        >
-          !
-        </button>
+        {helpProp === undefined && (
+          <button
+            type="button"
+            className="ui-help"
+            aria-label="說明"
+            aria-expanded={help}
+            onClick={() => setHelp((v) => !v)}
+          >
+            !
+          </button>
+        )}
       </div>
       {help && (
         <p className="dt-muted">

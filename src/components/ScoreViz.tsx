@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { cellValue, type GameTableData } from '../lib/gameTable'
 import { revealedTotal, rowRevealed } from '../lib/scoreReveal'
 import { rowPoints } from '../lib/scoreSheet'
-import ScoreRace, { PLAYER_COLORS, type RaceLane } from './ScoreRace'
+import ScoreRace, { MOVE_MS, PLAYER_COLORS, type RaceLane } from './ScoreRace'
 import ScoreLine, { type LineSeries } from './ScoreLine'
 import '../styles/score-race.css'
 
-// 分數顯示（2026-12-08 使用者決定：不再有「賽馬｜折線圖｜兩者」分頁，固定顯示兩者）：
-// 左邊排行（名次、名字、總分），右邊圓形賽馬軌道，折線圖縮成方形小框放在軌道右上角，右下角有「重播」鈕。
+// 分數顯示（2026-12-08 使用者決定：不再有「賽馬｜折線圖｜兩者」分頁，固定顯示兩者；第二版版面）：
+// 右邊橢圓賽馬軌道（置中，右下角有「重播」鈕），左上總分排行（名次、名字、總分），左下折線圖。
 // 只算「所有在場玩家都填完」的項目（revealAll＝終局，全部算）。聚會房間的計分頁與終局記分板共用。
-// 重播：從 0 分開始，依計分項目順序一項一項播到目前的結果，全程約 5 秒；播放中再按一次就從頭；播完回到目前的即時結果。
-const REPLAY_MS = 5000
+// 重播：從 0 分開始，依計分項目順序一項一項播到目前的結果，每個項目 1.2 秒（項目越多總時間越長）；播放中再按一次就從頭；播完回到目前的即時結果。
+const STEP_MS = 1200
+// 先停在 0 分一下，讓棋子退回起點，再開始播第 1 項
+const REPLAY_START_MS = 400
 
 export default function ScoreViz({
   table,
@@ -32,7 +34,7 @@ export default function ScoreViz({
   const timer = useRef<number | null>(null)
   useEffect(
     () => () => {
-      if (timer.current !== null) window.clearInterval(timer.current)
+      if (timer.current !== null) window.clearTimeout(timer.current)
     },
     [],
   )
@@ -48,21 +50,22 @@ export default function ScoreViz({
   const showRow = step !== null ? rows.map((_, ri) => shownIdx.indexOf(ri) >= 0 && shownIdx.indexOf(ri) < step) : shownRow
 
   function replay() {
-    if (timer.current !== null) window.clearInterval(timer.current)
+    if (timer.current !== null) window.clearTimeout(timer.current)
     const k = shownIdx.length
     if (k === 0) return
     let s = 0
     setStep(0)
-    timer.current = window.setInterval(() => {
+    const tick = () => {
       s += 1
       if (s > k) {
-        if (timer.current !== null) window.clearInterval(timer.current)
         timer.current = null
         setStep(null)
       } else {
         setStep(s)
+        timer.current = window.setTimeout(tick, STEP_MS)
       }
-    }, REPLAY_MS / (k + 1))
+    }
+    timer.current = window.setTimeout(tick, REPLAY_START_MS)
   }
 
   const netOf = (pid: string) =>
@@ -99,7 +102,9 @@ export default function ScoreViz({
           lanes={lanes}
           selP={selP}
           mute={step === 0}
-          overlay={<ScoreLine series={series} k={rows.length} selP={selP} mini />}
+          // 重播時每項 1.2 秒，棋子在下一項開始前跑到位；平常 2 秒慢慢跑
+          moveMs={step === null ? MOVE_MS : Math.round(STEP_MS * 0.9)}
+          below={<ScoreLine series={series} k={rows.length} selP={selP} mini />}
           corner={
             <button type="button" className="sv-replay" aria-label="重播" disabled={shownIdx.length === 0} onClick={replay}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

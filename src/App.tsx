@@ -98,6 +98,8 @@ import NewTagAdmin from './components/NewTagAdmin'
 import { usePlannedUnseen } from './lib/usePlannedUnseen'
 import { useLoyaltyAlerts } from './lib/useLoyaltyAlerts'
 import { useGameInvites } from './lib/useGameInvites'
+import { useTodayJoined } from './lib/useTodayJoined'
+import { useUpcomingGatherings } from './lib/usePlannedGatherings'
 import GameInviteDialog from './components/GameInviteDialog'
 import { useNotesUnseen } from './lib/useNotesUnseen'
 import './styles/ui-kit.css'
@@ -218,6 +220,11 @@ function Library({
   // 管理者把我加進某款遊戲的邀請：打開網頁或切回網頁時跳出提示，沒按「加入」前導覽列「聚會」一直算數字
   const gameInvites = useGameInvites(session?.user?.id ?? null, vip.isVip && !isAdmin)
   const invitePrompt = gameInvites.prompt
+  // 導覽列「聚會」：數字＝未來聚會場數 N（不含取消的）；今天被加進聚會、被邀請加入遊戲或有新異動時，整顆變紅提醒去點
+  const upcomingList = useUpcomingGatherings(vip.isVip && !isAdmin)
+  const upcomingCount = upcomingList.rows.filter((row) => row.status !== 'cancelled').length
+  const todayJoinedCount = useTodayJoined(session?.user?.id ?? null, vip.isVip && !isAdmin)
+  const loyaltyHot = todayJoinedCount > 0 || loyaltyAlerts.count > 0 || gameInvites.pendingCount > 0
   // 新留言數：只顯示在集點聚會頁「留言板」分頁上，不計入導覽列紅點
   const notesUnseen = useNotesUnseen(session?.user?.id ?? null, vip.isVip || isAdmin)
   const boardBadge =
@@ -232,7 +239,7 @@ function Library({
     }
     return total
   }, [statGames, personal.entries])
-  // 導覽列的頁面一次只開一個：點另一顆直接取代，再點同一顆就關閉
+  // 導覽列的頁面一次只開一個：點另一顆直接取代，再點同一顆回到那一項的第一層（要離開用返回鍵、✕ 或「桌遊收藏」）
   const [activePage, setActivePage] = useState<NavPage | null>(null)
   const [myListMode, setMyListMode] = useState<MyListMode>('list')
   // 從遊戲視窗跳到俱樂部「我的場次」的指定聚會（用完會在導覽時清掉）
@@ -331,6 +338,10 @@ function Library({
     login: inviteLogin,
   } = useInviteLink()
   const [inviteKey, setInviteKey] = useState(0)
+  // 再點同一顆導覽項要回到那一項的第一層：這三個 key 加 1，該頁面就重新開始（俱樂部、聚會用上面的 inviteKey）
+  const [leaderKey, setLeaderKey] = useState(0)
+  const [rulesKey, setRulesKey] = useState(0)
+  const [adminKey, setAdminKey] = useState(0)
   const [inviteFocus, setInviteFocus] = useState<string | null>(null)
 
   useEffect(() => {
@@ -545,8 +556,16 @@ function Library({
     setJumpView(null)
     setSelectedGame(null)
     setIsFilterOpen(false)
+    // 〔使用者決定 2026-12-08〕再點同一顆導覽項＝回到那一項的第一層，不是關掉頁面跳去桌遊收藏
     if (activePage === page) {
-      setActivePage(null)
+      if (page === 'loyalty') openGatherings()
+      else if (page === 'mylist') {
+        setInviteFocus(null)
+        setInviteKey((count) => count + 1)
+        setMyListMode('list')
+      } else if (page === 'leaderboard') setLeaderKey((count) => count + 1)
+      else if (page === 'rules') setRulesKey((count) => count + 1)
+      else setAdminKey((count) => count + 1)
       return
     }
     if (page === 'loyalty') {
@@ -652,6 +671,22 @@ function Library({
   // 首頁圖示列：常駐（屬性面板設定、存在這支瀏覽器）；沒常駐時由右上角「⋯」展開／收回
   const [pinToolbar, setPinToolbar] = useState(saved.pinToolbar)
   const [toolbarOpen, setToolbarOpen] = useState(false)
+  // 「⋯」展開的圖示列捲動時固定在畫面上方；若上方導覽列本身固定在頂端，就停在它下面
+  const [heroStickTop, setHeroStickTop] = useState(0)
+  useEffect(() => {
+    if (!toolbarOpen || pinToolbar) return
+    const measure = () => {
+      const bar = document.querySelector('main')?.previousElementSibling as HTMLElement | null
+      if (!bar) return setHeroStickTop(0)
+      const pos = window.getComputedStyle(bar).position
+      const rect = bar.getBoundingClientRect()
+      const onTop = (pos === 'sticky' || pos === 'fixed') && rect.top < window.innerHeight / 2
+      setHeroStickTop(onTop ? Math.round(rect.height) : 0)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [toolbarOpen, pinToolbar])
   // 登入與身分確定前，圖示列照上次的樣子先畫（不留空白、也不會一顆一顆冒出來）；確定後用真正的值並更新提示
   const toolbarReady = sessionReady && (!session || (vip.checked && adminChecked))
   const [toolbarHint] = useState(readToolbarHint)
@@ -1272,7 +1307,10 @@ function Library({
       )}
       <InAppBrowserNotice />
       <TopBar
-        loyaltyBadge={planned.unseenCount + loyaltyAlerts.count + gameInvites.pendingCount}
+        loyaltyBadge={upcomingCount}
+        loyaltyHot={loyaltyHot}
+        loyaltyToday={todayJoinedCount > 0}
+        adminResetKey={adminKey}
         clubCount={clubCountShown}
         clubPoints={clubPointsShown}
         activePage={activePage}
@@ -1294,7 +1332,10 @@ function Library({
       />
 
       <main>
-        <section className={`hero${pinToolbar || toolbarOpen ? '' : ' hero-slim'}`}>
+        <section
+          className={`hero${pinToolbar || toolbarOpen ? '' : ' hero-slim'}${toolbarOpen && !pinToolbar ? ' hero-float' : ''}`}
+          style={toolbarOpen && !pinToolbar ? { top: heroStickTop } : undefined}
+        >
           <div className="hero-inner">
             <div className="hero-tools">
               <HomeToolbar
@@ -1623,6 +1664,7 @@ function Library({
       {leaderboardEver && (
         <Suspense fallback={null}>
           <Leaderboard
+            key={leaderKey}
             canSeePeople={vip.isVip}
             isAdmin={isAdmin}
             people={people}
@@ -1652,6 +1694,7 @@ function Library({
       {isRulesOpen && (vip.isVip || isAdmin) && (
         <Suspense fallback={null}>
           <RulebookPage
+            key={rulesKey}
             boardGames={boardGames}
             onClose={() => setActivePage(null)}
             onOpenGame={(game) => {

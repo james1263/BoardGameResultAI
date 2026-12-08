@@ -9,6 +9,7 @@ import {
   type SeatInfo,
   type TablePlayer,
   totalOf,
+  cellValue,
   type TableTool,
   type ValueMap,
 } from './gameTable'
@@ -82,6 +83,7 @@ export type RoomTablesApi = {
   seatDone: (tableId: string) => Promise<boolean>
   // 終局分數自動存（只有管理者；同一桌重存＝整桌覆蓋，名次由資料庫算）
   saveFinal: (t: GameTableData) => Promise<boolean>
+  clearFinal: (tableId: string) => Promise<boolean>
 }
 
 function keyOf(player: string, kind: string, item: string): string {
@@ -607,10 +609,27 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
   const seatDone = useCallback((tableId: string) => callRound('game_table_seat_done', { p_table: tableId }), [callRound])
   const saveFinal = useCallback(async (t: GameTableData): Promise<boolean> => {
     if (t.players.length === 0) return false
-    const scores = t.players.map((p) => ({ k: p.id, uid: p.userId, name: p.name, s: totalOf(t, p.id) }))
+    // 各項分數快照（規則 144）：每個計分項目一筆，n 名稱、i 圖示、v 填的值、g 加分 1／扣分 -1；最多 60 項
+    const scores = t.players.map((p) => ({
+      k: p.id,
+      uid: p.userId,
+      name: p.name,
+      s: totalOf(t, p.id),
+      items: t.scoreRows.slice(0, 60).map((r) => ({ n: r.name, i: r.icon, v: cellValue(t, r, p.id), g: r.sign < 0 ? -1 : 1 })),
+    }))
     const r = await supabase.rpc('game_table_save_final', { p_table: t.id, p_bgg: t.bggName || t.title, p_scores: scores })
     if (r.error) {
       setError('終局分數沒有存成功：' + explain(r.error.message))
+      return false
+    }
+    return true
+  }, [])
+
+  // 取消結束／結束時選「不存分數」：刪掉這桌已存的終局分數
+  const clearFinal = useCallback(async (tableId: string): Promise<boolean> => {
+    const r = await supabase.rpc('game_table_clear_final', { p_table: tableId })
+    if (r.error) {
+      setError('分數沒有清掉：' + explain(r.error.message))
       return false
     }
     return true
@@ -641,5 +660,6 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     pickSeat,
     seatDone,
     saveFinal,
+    clearFinal,
   }
 }

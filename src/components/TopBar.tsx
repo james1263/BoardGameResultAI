@@ -9,12 +9,16 @@ import { useIsAdmin } from '../lib/useIsAdmin'
 import { useVip } from '../lib/useVip'
 import { useAdminPending } from '../lib/useAdminPending'
 import { useErrataUnseen } from '../lib/useErrataUnseen'
+import '../styles/nav-today.css'
 
-// 導覽列對應的頁面：一次只會開一個，點另一顆會直接取代，再點同一顆就關閉
+// 導覽列對應的頁面：一次只會開一個，點另一顆會直接取代，再點同一顆回到那一項的第一層
 export type NavPage = 'leaderboard' | 'rules' | 'admin' | 'loyalty' | 'mylist'
 
 export default function TopBar({
   loyaltyBadge,
+  loyaltyHot = false,
+  loyaltyToday = false,
+  adminResetKey = 0,
   clubCount = 0,
   clubPoints = null,
   activePage,
@@ -28,8 +32,14 @@ export default function TopBar({
   moreDot = false,
   onToggleMore,
 }: {
-  // 「聚會」圖示上的紅色數字：還沒看過的新未來聚會（0 就不顯示）
+  // 「聚會」圖示上的紅色數字：未來聚會的場數 N（0 就不顯示）
   loyaltyBadge: number
+  // 「聚會」整顆變紅、圖示跳動：今天被加進聚會、被邀請加入遊戲或有新異動，要使用者去點
+  loyaltyHot?: boolean
+  // 今天被加進還沒結束的聚會：左上角多一個「今天」（聚會結束才消失）
+  loyaltyToday?: boolean
+  // 管理者再點「管理」：這個數字加 1，管理中心重新從第一層開始
+  adminResetKey?: number
   // 俱樂部圖示上的小數字（管理者與非 VIP）：想玩＋已玩的款數（0 就不顯示）
   clubCount?: number
   // 俱樂部圖示上的咖啡色數字（VIP）：本月點數 ＋ 2 × 免費券張數；null＝不是 VIP，改用 clubCount
@@ -106,6 +116,7 @@ export default function TopBar({
           )}
           {isAdmin ? (
             <AdminCenter
+              key={adminResetKey}
               isOpen={activePage === 'admin'}
               onToggle={() => onGoPage('admin')}
               onClose={onCloseAdmin}
@@ -114,15 +125,16 @@ export default function TopBar({
           ) : (
             <button
               type="button"
-              className={`sb-item ${activePage === 'loyalty' ? 'active' : ''}`}
+              className={`sb-item ${activePage === 'loyalty' ? 'active' : ''}${loyaltyHot ? ' sb-hot' : ''}`}
               onClick={() => onGoPage('loyalty')}
             >
+              {loyaltyToday && <span className="sb-today">今天</span>}
               <span className="sb-ico" aria-hidden="true">
                 🎟
               </span>
               <span>聚會</span>
               {loyaltyBadge > 0 && (
-                <span className="sb-count" aria-label={`${loyaltyBadge} 則新通知`}>
+                <span className="sb-count" aria-label={`未來有 ${loyaltyBadge} 場聚會`}>
                   {loyaltyBadge}
                 </span>
               )}

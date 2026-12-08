@@ -1,0 +1,34 @@
+/* 導覽列「聚會」的提示：今天有被加進聚會、被邀請加入遊戲、或有新的聚會異動時，整顆變紅、圖示跳動、左上角出現「今天」 */
+.sb-item.sb-hot {
+  position: relative;
+  color: #d33a3a;
+  font-weight: 700;
+}
+.sb-item.sb-hot .sb-ico {
+  animation: sb-hot-pulse 1.3s ease-in-out infinite;
+}
+.sb-today {
+  position: absolute;
+  top: -3px;
+  left: 2px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #d33a3a;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  pointer-events: none;
+}
+@keyframes sb-hot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+}
+:root[data-theme="dark"] .sb-item.sb-hot {
+  color: #ff8d8d;
+}

@@ -216,6 +216,7 @@ export default function RowsTable({
   addSignal,
   onAddHandled,
   noTemplates = false,
+  cols,
 }: {
   kind: 'resource' | 'score'
   rows: SheetRow[]
@@ -231,6 +232,8 @@ export default function RowsTable({
   onAddHandled?: () => void
   // 小工具自己有歷史工具與表單清單：不顯示這裡的「官方範本」「歷史設定」鈕
   noTemplates?: boolean
+  // 計分表預覽要畫幾格（＝玩家人數，1～8 格）；呼叫端拿不到人數時不傳，畫 4 格
+  cols?: number
 }) {
   const isRes = kind === 'resource'
   const [pop, setPop] = useState<string | null>(null)
@@ -242,6 +245,7 @@ export default function RowsTable({
   const [tplMsg, setTplMsg] = useState('')
 
   const full = rows.length >= MAX_ROWS
+  const previewCols = Math.max(1, Math.min(8, Math.round(cols ?? 4)))
   const showExtras = !noTemplates && (!live || rows.length === 0)
   const popRow = pop ? rows.find((r) => r.id === pop) : undefined
 
@@ -401,10 +405,9 @@ export default function RowsTable({
                     <span className={`rtb-sg${r.sign === 1 ? '' : ' neg'}`} aria-label={r.sign === 1 ? '加分' : '扣分'}>
                       {r.sign === 1 ? '＋' : '－'}
                     </span>
-                    <span className="rtb-pc" aria-hidden="true" />
-                    <span className="rtb-pc" aria-hidden="true" />
-                    <span className="rtb-pc" aria-hidden="true" />
-                    <span className="rtb-pc" aria-hidden="true" />
+                    {Array.from({ length: previewCols }, (_, k) => (
+                      <span key={k} className="rtb-pc" aria-hidden="true" />
+                    ))}
                   </>
                 )}
               </div>

@@ -14,6 +14,7 @@ import {
   type MyGathering,
 } from '../lib/useMyGatherings'
 import GatheringNotePanel, { type NoteGame } from './GatheringNotePanel'
+import { ScoreChip } from './ScoreItemsDialog'
 import { useBackClose } from '../lib/useBackClose'
 import '../styles/my-gatherings-write.css'
 import '../styles/my-gatherings-cards.css'
@@ -367,10 +368,16 @@ export default function MyGatherings({
                                                   <b>{game?.name ?? bggName}</b>
                                                   {trashed && <small>已從收藏移除</small>}
                                                   {(finalScores.scores.get(`${row.id}|${bggName}`) ?? []).map((sc, k) => (
-                                                    <small key={k} className="mgc-score">
+                                                    <ScoreChip
+                                                      key={k}
+                                                      className="mgc-score"
+                                                      title={game?.name ?? bggName}
+                                                      total={sc.score}
+                                                      items={sc.items}
+                                                    >
                                                       得分 {sc.score}
                                                       {sc.rank !== null && sc.players > 1 ? `・第 ${sc.rank} 名／${sc.players} 人` : ''}
-                                                    </small>
+                                                    </ScoreChip>
                                                   ))}
                                                   {showChip && (
                                                     <small>

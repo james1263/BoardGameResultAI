@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { BoardGame } from '../data/boardGames.generated'
 import { supabase } from '../lib/supabase'
 import WindowHead from './WindowHead'
+import { ScoreChip } from './ScoreItemsDialog'
+import { parseScoreItems } from '../lib/useMyGatheringScores'
 import '../styles/final-scores.css'
 
 // 終局分數：遊戲桌結束後由管理者的手機自動存到 game_final_scores（見 BoardGameSQL/game_final_scores.sql）。
@@ -15,6 +17,7 @@ type MineRow = {
   out_score: number | string
   out_rank: number
   out_players: number
+  out_items?: unknown
 }
 type AllRow = MineRow & { out_name: string; out_me: boolean }
 
@@ -116,7 +119,14 @@ export function FinalScoresList({
               <span className="fsc-date">{r.out_played_on}</span>
             </div>
             <div className="fsc-mine">
-              <span className="fsc-big">{fmt(r.out_score)}</span>
+              <ScoreChip
+                className="fsc-big"
+                title={nameOf(r.out_bgg_name)}
+                total={Number(r.out_score)}
+                items={parseScoreItems(r.out_items)}
+              >
+                {fmt(r.out_score)}
+              </ScoreChip>
               <span className="fsc-sub">
                 第 {r.out_rank} 名／{r.out_players} 人
               </span>
@@ -146,7 +156,18 @@ export function FinalScoresList({
                   {p.out_name}
                   {p.out_me ? '（你）' : ''}
                 </span>
-                <span className="fsc-score">{fmt(p.out_score)}</span>
+                {parseScoreItems(p.out_items) ? (
+                  <ScoreChip
+                    className="fsc-score"
+                    title={`${nameOf(p.out_bgg_name)}・${p.out_name}`}
+                    total={Number(p.out_score)}
+                    items={parseScoreItems(p.out_items)}
+                  >
+                    {fmt(p.out_score)}
+                  </ScoreChip>
+                ) : (
+                  <span className="fsc-score">{fmt(p.out_score)}</span>
+                )}
               </li>
             ))}
           </ol>

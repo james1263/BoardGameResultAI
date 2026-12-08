@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { BoardGame } from './data/boardGames.generated'
 import { usePersonalCollection } from './lib/usePersonalCollection'
@@ -556,14 +556,32 @@ export default function MyList({
         setHistoryOpen(false)
     }
     useBackClose(leaveHistory, isOpen && mode === 'loyalty' && historyOpen)
-    // 當天被加進桌的玩家：聚會視窗只留今天的遊戲封面，不顯示未來聚會
+    // 當天被加進桌的玩家：聚會視窗預設只留今天的遊戲封面，未來聚會要按標題列的「未來聚會」圖示才看得到
     const [joinedToday, setJoinedToday] = useState(false)
+    // 「今天有沒有被加進桌」查完了沒：查完之前不顯示未來聚會，避免先閃一下未來聚會再換成封面
+    const [todayReady, setTodayReady] = useState(false)
+    const markSettled = useCallback((settled: boolean) => {
+        if (settled) setTodayReady(true)
+    }, [])
+    const [futureOpen, setFutureOpen] = useState(false)
+    function leaveFuture() {
+        setFutureOpen(false)
+    }
+    useBackClose(leaveFuture, isOpen && mode === 'loyalty' && futureOpen && !historyOpen)
     useEffect(() => {
         if (!isOpen) {
             setHistoryOpen(false)
             setJoinedToday(false)
+            setTodayReady(false)
+            setFutureOpen(false)
         }
     }, [isOpen])
+    // 查太久（網路慢或讀取失敗）就不再等，改回顯示未來聚會
+    useEffect(() => {
+        if (!isOpen || mode !== 'loyalty' || todayReady) return
+        const timer = window.setTimeout(() => setTodayReady(true), 3000)
+        return () => window.clearTimeout(timer)
+    }, [isOpen, mode, todayReady])
 
     // 返回鍵登記好之後，才打開補日期視窗（先後順序不能反，否則返回鍵會先關掉整個統計）
     useEffect(() => {
@@ -800,24 +818,50 @@ export default function MyList({
                     onClick={(event) => event.stopPropagation()}
                 >
                     <div className="gd-head">
-                        {historyOpen && (
+                        {(historyOpen || futureOpen) && (
                             <button
                                 className="gd-back"
                                 type="button"
-                                aria-label="回到未來聚會"
-                                onClick={leaveHistory}
+                                aria-label="返回"
+                                onClick={historyOpen ? leaveHistory : leaveFuture}
                             >
                                 ‹
                             </button>
                         )}
-                        <h2>{historyOpen ? '歷史聚會' : '聚會'}</h2>
+                        <h2>{historyOpen ? '歷史聚會' : futureOpen ? '未來聚會' : '聚會'}</h2>
                         <span className="gd-actions">
+                            {!historyOpen && !futureOpen && joinedToday && showUpcomingTab && (
+                                <button
+                                    className="gd-iconbtn"
+                                    type="button"
+                                    aria-label="未來聚會"
+                                    onClick={() => setFutureOpen(true)}
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        width="20"
+                                        height="20"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+                                        <path d="M3.5 10h17M8 3v4M16 3v4" />
+                                    </svg>
+                                </button>
+                            )}
                             {!historyOpen && personal.isLoggedIn && (
                                 <button
                                     className="gd-iconbtn"
                                     type="button"
                                     aria-label="歷史聚會"
-                                    onClick={() => setHistoryOpen(true)}
+                                    onClick={() => {
+                                        setFutureOpen(false)
+                                        setHistoryOpen(true)
+                                    }}
                                 >
                                     <svg
                                         viewBox="0 0 24 24"
@@ -837,7 +881,7 @@ export default function MyList({
                                 </button>
                             )}
                             <DesktopClose
-                                onClick={() => (historyOpen ? leaveHistory() : onClose())}
+                                onClick={() => (historyOpen ? leaveHistory() : futureOpen ? leaveFuture() : onClose())}
                             />
                         </span>
                     </div>
@@ -858,17 +902,26 @@ export default function MyList({
                             />
                         )}
                         {!historyOpen && personal.isLoggedIn && !isAdmin && (
-                            <TodayGatherings
-                                boardGames={boardGames}
-                                ratings={ratings}
-                                isAdmin={isAdmin}
-                                autoOpenId={openRoomId}
-                                onAutoOpened={onRoomOpened}
-                                inlineWhenJoined
-                                onJoinedChange={setJoinedToday}
-                            />
+                            <div hidden={futureOpen}>
+                                <TodayGatherings
+                                    boardGames={boardGames}
+                                    ratings={ratings}
+                                    isAdmin={isAdmin}
+                                    autoOpenId={openRoomId}
+                                    onAutoOpened={onRoomOpened}
+                                    inlineWhenJoined
+                                    onJoinedChange={setJoinedToday}
+                                    onSettledChange={markSettled}
+                                />
+                            </div>
                         )}
-                        <div className="gd-body" hidden={historyOpen || joinedToday}>
+                        <div
+                            className="gd-body"
+                            hidden={
+                                historyOpen ||
+                                !(futureOpen || ((todayReady || !(personal.isLoggedIn && !isAdmin)) && !joinedToday))
+                            }
+                        >
                             {showUpcomingTab ? (
                                 <UpcomingGatherings
                                     embedded

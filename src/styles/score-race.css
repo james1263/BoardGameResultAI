@@ -1,4 +1,4 @@
-/* 分數顯示：排行＋圓形賽馬＋折線圖小框＋重播鈕（ScoreRace.tsx）、折線圖（ScoreLine.tsx）、容器（ScoreViz.tsx） */
+/* 分數顯示：右邊橢圓賽馬軌道（ScoreRace.tsx）＋重播鈕（ScoreViz.tsx）、左上排行、左下折線圖（ScoreLine.tsx） */
 .sv-root {
   margin: 14px 0 6px;
   text-align: left;
@@ -13,32 +13,25 @@
   font-size: 14px;
 }
 
-/* 左邊排行、右邊圓形軌道；折線圖小框疊在軌道右上角（圓的外接方形右上角本來就是空的），重播鈕在右下角 */
+/* 左欄（排行＋折線圖）、右欄（橢圓軌道）；軌道在右欄裡上下置中，重播鈕在軌道右下角 */
 .sr-body {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+.sr-left {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .sr-stage {
   position: relative;
-  flex: 0 0 min(58%, 220px);
+  flex: 0 0 min(44%, 190px);
 }
-.sr-stage .sl-root {
-  position: absolute;
-  top: 0;
-  right: 0;
-  box-sizing: border-box;
-  width: 36%;
-  aspect-ratio: 1 / 1;
-  margin: 0;
-  padding: 4px;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, currentColor 5%, transparent);
+.sr-left .sl-root {
+  margin: 8px 0 0;
 }
-.sl-mini .sl-svg {
-  width: 100%;
-  height: 100%;
+.sr-left .sl-svg {
+  max-width: 280px;
 }
 .sv-replay {
   position: absolute;
@@ -58,28 +51,6 @@
 .sv-replay:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.sr-svg {
-  width: min(56%, 190px);
-  margin: 0;
-}
-.sr-stage.compact .sl-root {
-  position: absolute;
-  top: 0;
-  right: 0;
-  box-sizing: border-box;
-  width: min(28%, 92px);
-  aspect-ratio: 1 / 1;
-  margin: 0;
-  padding: 4px;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, currentColor 5%, transparent);
-}
-.sl-mini .sl-svg {
-  width: 100%;
-  height: 100%;
 }
 
 .sr-svg {
@@ -111,9 +82,6 @@
   font-size: 12px;
   font-weight: 400;
 }
-.sr-pawn {
-  transition: transform 0.7s cubic-bezier(0.3, 0.8, 0.3, 1);
-}
 .sr-dot {
   stroke: #ffffff;
   stroke-width: 1.2;
@@ -130,7 +98,6 @@
   font-size: 9px;
   font-weight: 700;
   pointer-events: none;
-  transition: transform 0.7s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
 
 /* 排行列：分數高的在上，換位有動畫 */
