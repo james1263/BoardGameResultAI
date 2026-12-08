@@ -118,8 +118,8 @@ export function SheetEditor({
   const [title, setTitle] = useState(initial.title)
   // 列的編輯和遊戲桌同一套表格（RowsTable）：點圖示、名稱、數字就直接改
   const [rows, setRows] = useState<SheetRow[]>(() => initial.rows)
-  // 新表單一打開就先加好第一列
-  const [addSig, setAddSig] = useState(initial.rows.length === 0 ? 1 : 0)
+  // 新表單一打開是空表格，只有一個「＋」，按了才多一列
+  const [addSig, setAddSig] = useState(0)
   const [savedId, setSavedId] = useState<string | null>(initial.id)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -293,7 +293,7 @@ export function SheetEditor({
           text={
             isRes
               ? '資源計數器：遊戲中用 ＋／− 記每個人的資源數量，不計分。「起始」是開局時的數量。'
-              : '計分表：每一列是一個算分項目，設好符號與「每個算幾分」，使用時只要輸入數字。'
+              : '計分表：每一列是一個算分項目，點圖示選加分或扣分，使用時每位玩家直接填總分。'
           }
         />
 

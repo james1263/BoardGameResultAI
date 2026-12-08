@@ -1,0 +1,340 @@
+/* 聚會房間的計分紙（ScoreGrid.tsx）：像一張計分紙——方格橫線、紅色邊線、膠帶；「你」那一欄像螢光筆畫過 */
+.sg-paper {
+  --sg-h-head: 62px;
+  --sg-h-row: 50px;
+  --sg-h-sum: 46px;
+  --sg-h-rk: 38px;
+  --sg-ink: #3b3424;
+  --sg-bg: #fffbe8;
+  --sg-bg-me: #f7ecb4;
+  position: relative;
+  margin: 18px 0 8px;
+  padding: 16px 8px 10px 8px;
+  border-radius: 6px;
+  background-color: #fffbe8;
+  box-shadow: 0 2px 0 #e4d9a8, 0 8px 16px rgba(60, 50, 10, 0.18);
+  color: var(--sg-ink);
+  text-align: left;
+}
+.sg-paper::before {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 90px;
+  height: 22px;
+  background: rgba(255, 190, 60, 0.75);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  content: '';
+  transform: translateX(-50%) rotate(-2deg);
+}
+.sg-paper.sg-typing {
+  padding-bottom: 70px;
+}
+.sg-scroll {
+  overflow: auto;
+  max-height: min(52vh, 400px);
+  padding-bottom: 4px;
+}
+.sg-board {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* 各種列的固定高度（每一欄、左邊項目欄都用同一組，列才對得齊） */
+.sg-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--sg-bg);
+  display: flex;
+  height: var(--sg-h-head);
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 2px;
+  border-bottom: 2px solid rgba(110, 90, 40, 0.45);
+}
+.sg-cell {
+  position: relative;
+  display: flex;
+  height: var(--sg-h-row);
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(110, 90, 40, 0.35);
+}
+.sg-sum {
+  position: sticky;
+  bottom: var(--sg-h-rk);
+  background: var(--sg-bg);
+  display: flex;
+  height: var(--sg-h-sum);
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-top: 2px solid rgba(110, 90, 40, 0.45);
+  font-size: 18px;
+  font-weight: 800;
+}
+.sg-rk {
+  position: sticky;
+  bottom: 0;
+  background: var(--sg-bg);
+  display: flex;
+  height: var(--sg-h-rk);
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  color: #2f6b3d;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* 左邊：項目欄（橫向捲動時固定在左邊） */
+.sg-labels {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  width: 64px;
+  border-right: 2px solid rgba(214, 92, 92, 0.6);
+  background: #fff8dc;
+}
+.sg-lab {
+  flex-direction: column;
+  gap: 0;
+  background: color-mix(in srgb, var(--tint) 55%, transparent);
+}
+.sg-glyph {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.sg-nm {
+  max-width: 60px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.sg-sign {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #2f6b3d;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.sg-sign.neg {
+  background: #c0392b;
+}
+.sg-lab-sum,
+.sg-lab-rk {
+  font-size: 14px;
+}
+.sg-lab-rk {
+  color: inherit;
+}
+
+/* 玩家欄：自己大、別人小 */
+.sg-col {
+  min-width: 0;
+  border-right: 1px solid rgba(110, 90, 40, 0.3);
+}
+/* 欄寬：基準寬度＋多出來的空間按比例分，自己那欄分得比較多、其他人等寬 */
+.sg-col-big {
+  flex: 1.6 1 92px;
+}
+.sg-col-mid {
+  flex: 1 1 60px;
+}
+.sg-col-small {
+  flex: 1 1 52px;
+}
+.sg-col.me .sg-head,
+.sg-col.me .sg-sum,
+.sg-col.me .sg-rk {
+  background: var(--sg-bg-me);
+}
+.sg-labels .sg-head,
+.sg-labels .sg-sum,
+.sg-labels .sg-rk {
+  background: #fff8dc;
+}
+:root[data-theme='dark'] .sg-labels .sg-head,
+:root[data-theme='dark'] .sg-labels .sg-sum,
+:root[data-theme='dark'] .sg-labels .sg-rk {
+  background: #343625;
+}
+.sg-col.me {
+  background: rgba(255, 226, 90, 0.4);
+  border-right: 2px solid rgba(110, 90, 40, 0.35);
+  border-left: 2px solid rgba(110, 90, 40, 0.35);
+}
+.sg-col.left {
+  opacity: 0.5;
+}
+.sg-chip {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sg-col-big .sg-chip {
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
+}
+.sg-pn {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg-col-big .sg-pn {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 輸入格：自己的大、別人的剛好放 3 位數 */
+.sg-in {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--sg-ink);
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.sg-in:focus {
+  background: #ffffff;
+  outline: 2px solid #2f6b3d;
+  outline-offset: -2px;
+}
+.sg-in.sg-big {
+  font-size: 24px;
+  font-weight: 700;
+}
+.sg-in.sg-mid {
+  font-size: 17px;
+}
+.sg-in.sg-small {
+  font-size: 15px;
+}
+/* 只剩一人沒填：那一格右上角的提醒 */
+.sg-wait {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+  animation: sg-wait-pulse 1.6s ease-in-out infinite;
+}
+@keyframes sg-wait-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.sg-val {
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  opacity: 0.85;
+}
+.sg-col-big .sg-val {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* 深色：像一張暗色的計分紙 */
+:root[data-theme='dark'] .sg-paper {
+  --sg-ink: #efe9d2;
+  --sg-bg: #2b2d22;
+  --sg-bg-me: #4a4829;
+  background-color: #2b2d22;
+  box-shadow: 0 2px 0 #14160f, 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+:root[data-theme='dark'] .sg-labels {
+  background: #343625;
+}
+:root[data-theme='dark'] .sg-head,
+:root[data-theme='dark'] .sg-sum {
+  border-color: rgba(230, 220, 170, 0.45);
+}
+:root[data-theme='dark'] .sg-cell {
+  border-color: rgba(230, 220, 170, 0.28);
+}
+:root[data-theme='dark'] .sg-col.me {
+  background: rgba(255, 220, 90, 0.16);
+  border-color: rgba(230, 220, 170, 0.4);
+}
+:root[data-theme='dark'] .sg-in {
+  border-color: rgba(230, 220, 170, 0.55);
+  background: rgba(0, 0, 0, 0.25);
+  color: #efe9d2;
+}
+:root[data-theme='dark'] .sg-in:focus {
+  background: #17201a;
+  outline-color: #7fbf8c;
+}
+:root[data-theme='dark'] .sg-rk {
+  color: #9fd6a8;
+}
+
+/* 全螢幕：只顯示完整計分表 */
+.sg-fs {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.sg-paper.sg-full {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom));
+  border-radius: 0;
+}
+/* 全螢幕：項目列的高度依螢幕高度與項目數平分，填滿畫面（最矮 50px、最高 150px） */
+.sg-paper.sg-full {
+  --sg-h-row: clamp(50px, calc((100dvh - 28px - var(--sg-h-head) - var(--sg-h-sum) - var(--sg-h-rk) - 14px) / var(--sg-rows)), 150px);
+}
+.sg-paper.sg-full::before {
+  display: none;
+}
+.sg-paper.sg-full .sg-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}

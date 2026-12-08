@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ICONS, PRESET_GROUPS, type PresetItem } from '../lib/scoreSheet'
 import IconView from './IconView'
-import { HelpNote } from './HelpNote'
+import SectionHelp from './SectionHelp'
 import '../styles/icon-picker.css'
 
 // 共用面板：圖示選擇與「常用資源」合併成同一個地方（計分表編輯、遊戲桌編輯都用它）
@@ -70,9 +70,12 @@ export default function IconPresetPicker({
     <div className="ipk-root ipk-root">
       {onPreset && (
         <div className="ipk-block">
-          <p className="ipk-title">常用資源</p>
-          <HelpNote
-            text={
+          <SectionHelp
+            tag="h4"
+            className="ipk-title"
+            noteClass="ipk-note"
+            title="常用資源"
+            help={
               onGroup
                 ? '點組名展開，點一個＝這一列改成它；「整組加入」會把這一組全部加成新的列。之後都可以再改名稱與圖示。'
                 : '點組名展開，點一個常用資源，會自動填好名稱與圖示。'
@@ -148,19 +151,25 @@ export default function IconPresetPicker({
                   </button>
                 ))}
               </div>
-              <label className="ipk-custom">
-                自己輸入
+              <div className="ipk-custom">
+                <SectionHelp
+                  tag="h4"
+                  className="ipk-title"
+                  noteClass="ipk-note"
+                  title="自己輸入"
+                  help="自己輸入的表情符號如果太新，舊電腦會顯示成方框。"
+                />
                 <input
                   className="ipk-input"
                   value=""
+                  aria-label="自己輸入表情符號"
                   placeholder="貼上表情符號"
                   onChange={(event) => {
                     const v = Array.from(event.target.value).slice(0, 2).join('')
                     if (v) choose(v)
                   }}
                 />
-              </label>
-              <HelpNote text="自己輸入的表情符號如果太新，舊電腦會顯示成方框。" />
+              </div>
             </>
           )}
         </div>

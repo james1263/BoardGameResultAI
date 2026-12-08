@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackClose } from '../lib/useBackClose'
-import { cellValue, currentTurnPlayer, linkedResource, roundOn, seatOrderIds, toolActive, totalOf, type GameTableData } from '../lib/gameTable'
+import { currentTurnPlayer, roundOn, seatOrderIds, toolActive, totalOf, type GameTableData } from '../lib/gameTable'
 import { supabase } from '../lib/supabase'
 import '../styles/round-counter.css'
-import { rowPoints } from '../lib/scoreSheet'
 import type { RoomTablesApi } from '../lib/gameTableSync'
 import { calc, fmt, type TimerRow } from './RoomTimer'
-import ScoreRace, { type RaceLane } from './ScoreRace'
+import ScoreViz from './ScoreViz'
 
 // 回合計數器與終局記分板（Let's start 6-3＋6-4）。
 // 回合計數器是一個小工具（TableTool 'round'）：管理者設定玩家順序、現在輪到誰、要不要倒數 N 回合（N 含正在進行的這一回合）。
@@ -16,75 +15,6 @@ import ScoreRace, { type RaceLane } from './ScoreRace'
 // FinalBoard：第一列是自己，其後依目前總分由高到低；有人改分數就即時重排。
 
 const MAX_ROUNDS = 99
-const LINE_COLORS = ['#e4572e', '#17a398', '#f3a712', '#6a4c93', '#2e86ab', '#8ac926', '#ff6b9d', '#6c757d', '#b5651d', '#00b4d8', '#9b2226', '#588157']
-
-// 走勢圖：橫軸是計分項目的順序（第 1 項、第 2 項…），縱軸是到這一項為止的累計分數；每位玩家一條線，自己較粗
-function ScoreChart({ table, meId }: { table: GameTableData; meId: string | undefined }) {
-  const rows = table.scoreRows
-  const k = rows.length
-  if (k === 0 || table.players.length === 0) return null
-  const series = table.players.map((p, idx) => {
-    let sum = 0
-    const pts = [0]
-    for (const row of rows) {
-      sum += rowPoints(row, cellValue(table, row, p.id))
-      pts.push(sum)
-    }
-    return { id: p.id, name: p.name, color: LINE_COLORS[idx % LINE_COLORS.length], pts }
-  })
-  const all = series.flatMap((s) => s.pts)
-  const lo = Math.min(0, ...all)
-  const hi = Math.max(1, ...all)
-  const W = 300
-  const H = 130
-  const L = 30
-  const R = 10
-  const T = 10
-  const B = 18
-  const x = (i: number) => L + (i * (W - L - R)) / k
-  const y = (v: number) => T + ((hi - v) * (H - T - B)) / (hi - lo || 1)
-  return (
-    <div className="gfb-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="各計分項目累計分數走勢">
-        <line x1={L} y1={y(lo)} x2={W - R} y2={y(lo)} className="gfb-axis" />
-        <line x1={L} y1={T} x2={L} y2={y(lo)} className="gfb-axis" />
-        <text x={L - 4} y={y(hi) + 4} textAnchor="end" className="gfb-tick">
-          {hi}
-        </text>
-        <text x={L - 4} y={y(lo) + 4} textAnchor="end" className="gfb-tick">
-          {lo}
-        </text>
-        {Array.from({ length: k }, (_, i) => (
-          <text key={i} x={x(i + 1)} y={H - 4} textAnchor="middle" className="gfb-tick">
-            {i + 1}
-          </text>
-        ))}
-        {series.map((s) => (
-          <g key={s.id}>
-            <polyline
-              points={s.pts.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={s.id === meId ? 3.2 : 1.8}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            <circle cx={x(k)} cy={y(s.pts[k])} r={s.id === meId ? 4 : 3} fill={s.color} />
-          </g>
-        ))}
-      </svg>
-      <ul className="gfb-legend">
-        {series.map((s) => (
-          <li key={s.id}>
-            <span className="gfb-dot" style={{ background: s.color }} />
-            {s.name}
-          </li>
-        ))}
-      </ul>
-      <p className="gfb-hint">橫軸是第幾個計分項目，縱軸是累計分數，隨大家填分即時更新。</p>
-    </div>
-  )
-}
 
 // 6-3：全螢幕底部導覽列的倒數計時鈕。顯示現在輪到的人的剩餘時間，按下去＝結束回合並換下一位（room_timer_act next）。
 // 輪到的人或管理者才按得下去；暫停中顯示「暫停中」、不能按（暫停只凍結時間，不換人）。時間歸零不會自動換人。
@@ -589,19 +519,6 @@ export function FinalBoard({
     .filter((p) => p.id !== me?.id)
     .sort((a, b) => (totals.get(b.id) ?? 0) - (totals.get(a.id) ?? 0) || a.sort - b.sort)
   const ordered = me ? [me, ...others] : others
-  // 賽馬：每位還在桌上的玩家目前淨分、已填格數（有紀錄＝填過，含 0；取自資源的列算已填）、還沒填的扣分列
-  const raceLanes: RaceLane[] = hasScore
-    ? ordered.filter((p) => !p.left).map((p) => {
-        let filled = 0
-        let pendingPen = 0
-        for (const row of table.scoreRows) {
-          const has = !!linkedResource(table, row) || table.scores[p.id]?.[row.id] !== undefined
-          if (has) filled += 1
-          else if (row.sign === -1) pendingPen += 1
-        }
-        return { p: p.id, name: p.name, net: totals.get(p.id) ?? 0, filled, total: table.scoreRows.length, pendingPen }
-      })
-    : []
   const n = Math.round(Number(again))
   const hasTie = hasScore && new Set(totals.values()).size < totals.size
   const againOk = again.trim() !== '' && Number.isFinite(n) && n >= 1 && n <= MAX_ROUNDS
@@ -634,8 +551,7 @@ export function FinalBoard({
           <p className="gfb-hint">遊戲結束！這桌沒有計分表，所以沒有記分板。</p>
         )}
         {hasScore && hasTie && <p className="gfb-hint">有同分的玩家，名次相同；同分怎麼判定，請參閱規則書。</p>}
-        {hasScore && <ScoreRace lanes={raceLanes} selP={me?.id ?? null} />}
-        {hasScore && <ScoreChart table={table} meId={me?.id} />}
+        {hasScore && <ScoreViz table={table} order={ordered} selP={me?.id ?? null} revealAll />}
         {isAdmin && !table.closed && (
           <div className="gfb-again">
             <input

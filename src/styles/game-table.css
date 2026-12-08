@@ -496,59 +496,6 @@
   font-size: 13px;
 }
 
-/* 計分表 */
-.gtb-root.gtb-root .gtb-scroll {
-  margin-top: 10px;
-  overflow-x: auto;
-}
-.gtb-root.gtb-root .gtb-table {
-  border-collapse: collapse;
-  font-size: 14px;
-  min-width: 100%;
-}
-.gtb-root.gtb-root .gtb-table th,
-.gtb-root.gtb-root .gtb-table td {
-  padding: 5px 6px;
-  border-bottom: 1px solid #e3decb;
-  text-align: center;
-  white-space: nowrap;
-}
-.gtb-root.gtb-root .gtb-table tbody th {
-  text-align: left;
-  position: sticky;
-  left: 0;
-  background: #f6f3e8;
-}
-.gtb-root.gtb-root .gtb-table th small {
-  display: block;
-  font-size: 11px;
-  font-weight: 400;
-  color: #6b6f60;
-}
-.gtb-root.gtb-root .gtb-table th.left {
-  opacity: 0.55;
-}
-.gtb-root.gtb-root .gtb-cell {
-  width: 56px;
-  text-align: right;
-}
-.gtb-root.gtb-root .gtb-auto {
-  display: inline-block;
-  min-width: 40px;
-  font-variant-numeric: tabular-nums;
-  color: #2f5d3a;
-  font-weight: 700;
-}
-.gtb-root.gtb-root .gtb-total td,
-.gtb-root.gtb-root .gtb-total th {
-  font-size: 16px;
-  font-weight: 700;
-}
-.gtb-root.gtb-root .gtb-rank td {
-  color: #2f5d3a;
-  font-weight: 700;
-}
-
 /* 工具管理 */
 .gtb-root.gtb-root .gtb-manage {
   margin-top: 12px;
@@ -577,16 +524,13 @@
   background: #2c4033;
   color: #bfe0c6;
 }
-:root[data-theme='dark'] .gtb-root.gtb-root .gtb-link,
-:root[data-theme='dark'] .gtb-root.gtb-root .gtb-auto,
-:root[data-theme='dark'] .gtb-root.gtb-root .gtb-rank td {
+:root[data-theme='dark'] .gtb-root.gtb-root .gtb-link {
   color: #9fd0aa;
 }
 :root[data-theme='dark'] .gtb-root.gtb-root .gtb-muted,
 :root[data-theme='dark'] .gtb-root.gtb-root .gtb-sub,
 :root[data-theme='dark'] .gtb-root.gtb-root .gtb-tools small,
 :root[data-theme='dark'] .gtb-root.gtb-root .gtb-tbtn span,
-:root[data-theme='dark'] .gtb-root.gtb-root .gtb-table th small,
 :root[data-theme='dark'] .gtb-root.gtb-root .gtb-leave summary {
   color: #a3b0a5;
 }
@@ -643,13 +587,6 @@
 :root[data-theme='dark'] .gtb-root.gtb-root .gtb-chips button.on {
   background: #2c4033;
   border-color: #3f8a53;
-}
-:root[data-theme='dark'] .gtb-root.gtb-root .gtb-table th,
-:root[data-theme='dark'] .gtb-root.gtb-root .gtb-table td {
-  border-bottom-color: #34443a;
-}
-:root[data-theme='dark'] .gtb-root.gtb-root .gtb-table tbody th {
-  background: #1f2a22;
 }
 
 /* 全螢幕進行畫面（Let's start 6-1）：進行中的桌子蓋滿整個畫面，層級 1240＝高於房間視窗 1230、低於確認視窗 2000 */
@@ -986,47 +923,4 @@
 }
 :root[data-theme='dark'] .gfb-rank {
   color: #9fd0aa;
-}
-
-/* 終局記分板的走勢圖 */
-.gfb-chart {
-  margin-top: 12px;
-}
-.gfb-chart svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.gfb-axis {
-  stroke: #b9c4ab;
-  stroke-width: 1;
-}
-.gfb-tick {
-  fill: #6b6f66;
-  font-size: 9px;
-}
-.gfb-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-}
-.gfb-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.gfb-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-:root[data-theme='dark'] .gfb-axis {
-  stroke: #3d5646;
-}
-:root[data-theme='dark'] .gfb-tick {
-  fill: #a3b0a5;
 }

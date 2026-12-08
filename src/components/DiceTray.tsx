@@ -138,9 +138,10 @@ export default function DiceTray({
   onRoll: () => void
   // 舊版「點單顆重擲」已改成整批再擲一次；保留選填屬性，GameTable 仍可傳入
   onReroll?: (gid: string, index: number) => void
-  onEdit: (g: DiceGroup) => void
-  onDelete: (id: string) => void
-  onAdd: () => void
+  // 骰子的新增、編輯、刪除只在「…」設定畫面做；玩的畫面不傳這三個，就不會出現新增鈕與「管理骰子」
+  onEdit?: (g: DiceGroup) => void
+  onDelete?: (id: string) => void
+  onAdd?: () => void
 }) {
   const [help, setHelp] = useState(false)
 
@@ -160,17 +161,19 @@ export default function DiceTray({
           {groups.map((g, i) => (
             <Chip key={g.id} g={g} index={i} n={pick[g.id] ?? 0} onAdd={() => change(g.id, 1)} />
           ))}
-          <button
-            type="button"
-            className="dt-chip dt-add"
-            aria-label="新增骰子組"
-            disabled={groups.length >= maxGroups}
-            onClick={onAdd}
-          >
-            <span className="dt-ic" aria-hidden="true">
-              ＋
-            </span>
-          </button>
+          {onAdd && (
+            <button
+              type="button"
+              className="dt-chip dt-add"
+              aria-label="新增骰子組"
+              disabled={groups.length >= maxGroups}
+              onClick={onAdd}
+            >
+              <span className="dt-ic" aria-hidden="true">
+                ＋
+              </span>
+            </button>
+          )}
         </div>
         <button
           type="button"
@@ -260,13 +263,13 @@ export default function DiceTray({
         </div>
       )}
 
-      {groups.length > 0 && (
+      {groups.length > 0 && onEdit && onDelete && (
         <details className="dt-manage">
           <summary>管理骰子（{groups.length}／{maxGroups}）</summary>
           <ul>
             {groups.map((g, i) => (
               <li key={g.id}>
-                <SwipeRow onDelete={() => onDelete(g.id)}>
+                <SwipeRow onDelete={() => onDelete?.(g.id)}>
                   <div className="dt-mrow">
                     <span className="dt-ic" aria-hidden="true">
                       {g.icon ?? '🎲'}
@@ -275,12 +278,12 @@ export default function DiceTray({
                       <b>{g.name || `骰子 ${i + 1}`}</b>
                       <small>{diceSummaryText(g)}</small>
                     </span>
-                    <button type="button" className="dt-step" aria-label="編輯" onClick={() => onEdit(g)}>
+                    <button type="button" className="dt-step" aria-label="編輯" onClick={() => onEdit?.(g)}>
                       <svg {...SV}>
                         <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
                       </svg>
                     </button>
-                    <DeleteButton className="dt-step" onDelete={() => onDelete(g.id)} />
+                    <DeleteButton className="dt-step" onDelete={() => onDelete?.(g.id)} />
                   </div>
                 </SwipeRow>
               </li>

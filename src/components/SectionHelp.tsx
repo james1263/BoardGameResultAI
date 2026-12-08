@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
-// 標題右側的「!」：說明文字預設隱藏，點了才展開
+// 標題右側的「!」：說明文字預設隱藏，點了才展開；「!」大小跟著標題字級（比標題小）
 // tools：標題列最右邊要放的工具（例如 SearchToggle）；有給時標題列就是搜尋的 ui-stog-host，展開時蓋滿整列
 export default function SectionHelp({
   tag = 'h4',
@@ -32,25 +32,37 @@ export default function SectionHelp({
             aria-label="說明"
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
+            // 外層透明、多出的內距只用來加大點擊範圍（負 margin 抵銷，版面不變）；看得到的圓圈是裡面的 span，大小跟著標題字級、比標題小
             style={{
               flex: 'none',
-              position: 'relative',
-              width: 18,
-              height: 18,
-              padding: 0,
-              border: '1.5px solid currentColor',
-              borderRadius: '50%',
-              background: open ? 'rgba(128,128,128,0.2)' : 'transparent',
+              padding: 7,
+              margin: -7,
+              border: 'none',
+              background: 'transparent',
               color: 'inherit',
               font: 'inherit',
-              fontSize: 11,
-              fontWeight: 800,
-              lineHeight: 1,
-              opacity: 0.7,
               cursor: 'pointer',
             }}
           >
-            !
+            <span
+              aria-hidden="true"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '0.95em',
+                height: '0.95em',
+                border: '1.5px solid currentColor',
+                borderRadius: '50%',
+                background: open ? 'rgba(128,128,128,0.2)' : 'transparent',
+                fontSize: '0.8em',
+                fontWeight: 800,
+                lineHeight: 1,
+                opacity: 0.7,
+              }}
+            >
+              !
+            </span>
           </button>
         )}
         {tools && <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>{tools}</span>}
