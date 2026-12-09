@@ -21,14 +21,78 @@ const ICONS = ['🎲', '⚔️', '🕊️', '🛡️', '🏹', '💀', '🔥', '
 // 一鍵加骰：d4／d6／d8／d10／d12／d20，名稱自動叫「N 面骰」，不同面數用不同圖案
 export const QUICK_DICE = [4, 6, 8, 10, 12, 20]
 
-// 預設骰子圖示：方框裡寫面數（d8 就是方框裡的 8）；使用者換成別的圖示就照用
+// 預設骰子圖示：每種標準骰畫成自己的立體外形（粗線外框＋細線稜邊），面上寫面數；
+// 自訂骰面（不是 1～N 的標準骰）一律用微傾的菱形；使用者換成別的圖示就照用
+type Art = { outer: string; edges: string; x?: number; y: number; size: number }
+
+const DIE_ART: Record<number, Art> = {
+  4: { outer: 'M12 2L22.8 20.5H1.2Z', edges: 'M12 2V8.5M1.2 20.5L6 18M22.8 20.5L18 18', y: 18, size: 9 },
+  6: { outer: 'M2.5 7L7 2.5H21.5V17L17 21.5H2.5Z', edges: 'M2.5 7H17V21.5M17 7L21.5 2.5', x: 9.8, y: 17.6, size: 10 },
+  8: { outer: 'M12 1L22.5 12L12 23L1.5 12Z', edges: 'M1.5 12L12 17L22.5 12M12 17V23', y: 14, size: 9.5 },
+  10: {
+    outer: 'M12 1L22.5 10V14L12 23L1.5 14V10Z',
+    edges: 'M12 1L18.5 13.5L12 17.5L5.5 13.5ZM18.5 13.5L22.5 14M5.5 13.5L1.5 14M12 17.5V23',
+    y: 14,
+    size: 7,
+  },
+  12: {
+    outer: 'M12 1L18.5 3.1L22.5 8.6V15.4L18.5 20.9L12 23L5.5 20.9L1.5 15.4V8.6L5.5 3.1Z',
+    edges: 'M12 4.8L19 9.9L16.3 18H7.7L5 9.9ZM12 4.8V1M19 9.9L22.5 8.6M16.3 18L18.5 20.9M7.7 18L5.5 20.9M5 9.9L1.5 8.6',
+    y: 15,
+    size: 8,
+  },
+  20: {
+    outer: 'M12 1L21.8 6.5V17.5L12 23L2.2 17.5V6.5Z',
+    edges:
+      'M12 4.5L19.2 16.8H4.8ZM12 1V4.5M2.2 6.5L12 4.5L21.8 6.5L19.2 16.8L21.8 17.5M19.2 16.8L12 23L4.8 16.8L2.2 17.5M4.8 16.8L2.2 6.5',
+    y: 14.8,
+    size: 7,
+  },
+}
+
+const CUSTOM_ART = 'M13.2 1.5L22 11L10.8 22.5L2 13Z'
+
+export function DieShape({ n, std }: { n: number; std: boolean }) {
+  const art = std ? DIE_ART[n] : undefined
+  const size = art ? art.size : n >= 100 ? 6.5 : n >= 10 ? 8.5 : 11
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="1.5em"
+      height="1.5em"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+      style={{ verticalAlign: '-0.35em' }}
+    >
+      <path d={art ? art.outer : CUSTOM_ART} style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }} />
+      {art && <path d={art.edges} opacity="0.65" style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 0.7 }} />}
+      <text
+        x={art?.x ?? 12}
+        y={art ? art.y : 12 + size * 0.36}
+        textAnchor="middle"
+        fontSize={size}
+        fontWeight="700"
+        fill="currentColor"
+        stroke="none"
+      >
+        {n}
+      </text>
+    </svg>
+  )
+}
+
+// 標準骰＝骰面剛好是 1～N 各一個，而且 N 是 4／6／8／10／12／20
+function isStandardDie(faces: DiceFace[]): boolean {
+  return QUICK_DICE.includes(faces.length) && faces.every((f, i) => f.qty === 1 && f.label === String(i + 1))
+}
+
 export function DieIcon({ icon, faces }: { icon?: string; faces: DiceFace[] }) {
   if (icon && icon !== '🎲') return <>{icon}</>
-  return (
-    <span className="die-ic" aria-hidden="true">
-      {faceTotal(faces)}
-    </span>
-  )
+  return <DieShape n={faceTotal(faces)} std={isStandardDie(faces)} />
 }
 
 export function quickDiceGroup(n: number): DiceGroup {
@@ -74,9 +138,7 @@ export function DiceQuickBar({
             aria-label={`加一組 ${n} 面骰`}
             onClick={() => onAdd(quickDiceGroup(n))}
           >
-            <span className="die-ic" aria-hidden="true">
-              {n}
-            </span>
+            <DieShape n={n} std />
           </button>
         ))}
       </div>

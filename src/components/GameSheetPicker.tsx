@@ -4,7 +4,7 @@ import '../styles/game-sheet-inline.css'
 // 共用「選遊戲」欄位（全站只有這一種外觀）：欄位本身就是搜尋框，直接輸入，結果清單浮在欄位正下方
 // （靠近畫面底部時改往上展開），選一款就填入並收起，再點欄位或點外面也會收起。
 // 要「篩選眼前的清單」的搜尋不是用這個，那種用標題列的 SearchToggle（主動搜尋、不出現下拉）。
-// keepOpen＝選完不收清單（用在一次加入多款；已選的請由呼叫端從 games 拿掉）。
+// 所有地方選完一律收起清單；要再加一款就再點一次欄位。keepOpen 保留給舊呼叫端傳入，已沒有作用。
 export type PickGame = {
   key: string // 回傳給 onPick 的值（通常是 bggName）
   label: string // 清單上顯示的名稱
@@ -23,7 +23,6 @@ export default function GameSheetPicker({
   placeholder = '選擇遊戲',
   title = '選擇遊戲',
   disabled,
-  keepOpen,
   className,
   renderExtra,
   autoFocus,
@@ -51,6 +50,8 @@ export default function GameSheetPicker({
   const inputRef = useRef<HTMLInputElement | null>(null)
   // 按下去那一刻清單是不是開著：開著再點欄位＝收合，沒開＝展開
   const openBefore = useRef(false)
+  // 剛選完：手機中文輸入法在欄位失焦時可能補送一次文字，這時不能把清單又打開；使用者再點欄位或按鍵才解除
+  const picked = useRef(false)
 
   // 展開時決定往下還是往上；點欄位外面就收起清單
   useEffect(() => {
@@ -93,6 +94,7 @@ export default function GameSheetPicker({
           aria-expanded={open}
           autoComplete="off"
           onPointerDown={() => {
+            picked.current = false
             openBefore.current = open
           }}
           onClick={() => {
@@ -103,12 +105,20 @@ export default function GameSheetPicker({
               setOpen(true)
             }
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            if (!picked.current) setOpen(true)
+          }}
+          onCompositionStart={() => {
+            picked.current = false
+          }}
           onChange={(event) => {
+            if (picked.current) return
             setQuery(event.target.value)
             setOpen(true)
           }}
           onKeyDown={(event) => {
+            // 229／Process 是輸入法組字中的按鍵，不算使用者重新開始輸入
+            if (event.key !== 'Process' && event.keyCode !== 229) picked.current = false
             if (event.key === 'Escape') {
               close()
               inputRef.current?.blur()
@@ -144,11 +154,10 @@ export default function GameSheetPicker({
                   type="button"
                   className="gpi-main"
                   onClick={() => {
+                    picked.current = true
                     onPick(g.key)
-                    if (!keepOpen) {
-                      close()
-                      inputRef.current?.blur()
-                    }
+                    inputRef.current?.blur()
+                    close()
                   }}
                 >
                   {g.label}

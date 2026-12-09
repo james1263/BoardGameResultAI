@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { DeleteButton, SwipeRow } from './SwipeRow'
+import DiceCup, { CupModeSelect, useDiceCup, type CupDie } from './DiceCup'
 import { DieIcon, faceCountText } from './DiceEditor'
 import { MAX_DICE, type DiceGroup } from '../lib/gameTable'
 import '../styles/dice-tray.css'
@@ -149,13 +150,35 @@ export default function DiceTray({
 }) {
   const [helpSelf, setHelp] = useState(false)
   const help = helpProp ?? helpSelf
+  const cup = useDiceCup()
+  // 這次丟進盅裡的是哪幾組、各幾顆（開盅前改了選擇也不影響）
+  const [inCup, setInCup] = useState<Record<string, number>>({})
+  const rollRef = useRef(onRoll)
+  rollRef.current = onRoll
 
   const picked = groups.filter((g) => (pick[g.id] ?? 0) > 0)
   const totalPicked = picked.reduce((s, g) => s + (pick[g.id] ?? 0), 0)
   const rolled = groups.filter((g) => g.results.length > 0)
 
+  // 盅裡的骰子：還沒擲過就照目前選的，擲過就照那次丟進去的
+  const cupPick = cup.phase === 'idle' ? pick : inCup
+  const cupDice: CupDie[] = groups.flatMap((g) =>
+    Array.from({ length: cupPick[g.id] ?? 0 }, (_, i) => ({
+      sides: g.faces.reduce((s, f) => s + f.qty, 0),
+      pool: g.faces.map((f) => f.label),
+      result: g.results[i] ?? null,
+    })),
+  )
+
+  function roll() {
+    if (cup.busy || totalPicked === 0) return
+    setInCup({ ...pick })
+    cup.start(() => rollRef.current())
+  }
+
   function change(id: string, delta: number) {
     const n = Math.max(0, Math.min(MAX_DICE, (pick[id] ?? 0) + delta))
+    if (!cup.busy) cup.reset()
     onPick({ ...pick, [id]: n })
   }
 
@@ -224,8 +247,8 @@ export default function DiceTray({
             type="button"
             className="dt-btn main"
             aria-label={`擲 ${totalPicked} 顆`}
-            disabled={totalPicked === 0}
-            onClick={onRoll}
+            disabled={totalPicked === 0 || cup.busy}
+            onClick={roll}
           >
             <svg {...SV}>
               <rect x="4" y="4" width="16" height="16" rx="3" />
@@ -239,8 +262,11 @@ export default function DiceTray({
             type="button"
             className="dt-btn dt-btn-icon"
             aria-label="清空選擇"
-            disabled={totalPicked === 0}
-            onClick={() => onPick({})}
+            disabled={totalPicked === 0 || cup.busy}
+            onClick={() => {
+              cup.reset()
+              onPick({})
+            }}
           >
             <svg {...SV}>
               <path d="M6 6l12 12M18 6L6 18" />
@@ -249,7 +275,12 @@ export default function DiceTray({
         </div>
       )}
 
-      {rolled.length > 0 && (
+      {cupDice.length > 0 && (
+        <DiceCup dice={cupDice} phase={cup.phase} onTap={() => (cup.phase === 'covered' ? cup.open() : roll())} />
+      )}
+      {groups.length > 0 && <CupModeSelect mode={cup.mode} onChange={cup.setMode} disabled={cup.busy} />}
+
+      {!cup.busy && rolled.length > 0 && (
         <div className="dt-results">
           {rolled.map((g) => (
             <div key={g.id} className="dt-res">

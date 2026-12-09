@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import DiceCup, { CupModeSelect, useDiceCup, type CupDie } from './DiceCup'
 import { diceSummaryText, rollGroup, summarize } from '../lib/gameTable'
 import type { RollPart } from '../lib/diceRollSync'
 import { type DiceConfig } from '../lib/toolWorkspace'
 import { MAX_DICE, type DiceGroup } from '../lib/gameTable'
 
 const DICE_KEY = 'boardgame-dice-settings'
-const ROLL_MS = 2000
 // 搖晃靈敏度：數字越小越容易觸發（太敏感就調大，例如 20）
 const SHAKE_DELTA = 16
 
@@ -67,7 +67,8 @@ function SingleDice({
   const [count, setCount] = useState(custom ? custom.count : config.count)
   const [sides, setSides] = useState(config.sides)
   const [values, setValues] = useState<Array<number | string>>([])
-  const [rolling, setRolling] = useState(false)
+  const cup = useDiceCup()
+  const rolling = cup.busy
   const [locked, setLocked] = useState(false)
   const [shakeOn, setShakeOn] = useState(false)
   // 搖晃投完先鎖定、按 OK 才能再搖（防誤搖），不再提供開關
@@ -79,24 +80,14 @@ function SingleDice({
       'DeviceMotionEvent' in window &&
       window.matchMedia('(pointer: coarse)').matches,
   )
-  const intervalRef = useRef<number | null>(null)
-  const timeoutRef = useRef<number | null>(null)
   const rollRef = useRef<(source: 'tap' | 'shake') => void>(() => undefined)
-
-  function clearTimers() {
-    if (intervalRef.current !== null) window.clearInterval(intervalRef.current)
-    if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current)
-    intervalRef.current = null
-    timeoutRef.current = null
-  }
-
-  useEffect(() => clearTimers, [])
 
   function changeSettings(nextCount: number, nextSides: number) {
     setCount(nextCount)
     setSides(nextSides)
     setValues([])
     setLocked(false)
+    cup.reset()
     try {
       localStorage.setItem(
         DICE_KEY,
@@ -110,8 +101,7 @@ function SingleDice({
   function roll(source: 'tap' | 'shake') {
     if (rolling) return
     if (source === 'shake' && locked) return
-    clearTimers()
-    setRolling(true)
+    setValues([])
     setLocked(false)
     const n = count
     const s = sides
@@ -122,13 +112,8 @@ function SingleDice({
     const finalValues = custom
       ? draw()
       : (draw() as number[]).sort((x, y) => x - y)
-    intervalRef.current = window.setInterval(() => {
-      setValues(draw())
-    }, 80)
-    timeoutRef.current = window.setTimeout(() => {
-      clearTimers()
+    cup.start(() => {
       setValues(finalValues)
-      setRolling(false)
       if (custom) {
         onRecord(`${custom.name || '自訂骰'}：${summarize(finalValues.map(String))}`)
         onRolled?.([{ n: custom.name || '自訂骰', i: custom.icon ?? '🎲', r: finalValues.map(String) }])
@@ -139,7 +124,7 @@ function SingleDice({
         onRolled?.([{ n: `${n}d${s}`, i: '🎲', r: nums.map(String) }])
       }
       if (source === 'shake' && needOk) setLocked(true)
-    }, ROLL_MS)
+    })
   }
 
   useEffect(() => {
@@ -191,7 +176,11 @@ function SingleDice({
     }
   }
 
-  const shown = Array.from({ length: count }, (_, i) => values[i] ?? 0)
+  const cupDice: CupDie[] = Array.from({ length: count }, (_, i) => ({
+    sides: custom ? custom.faces.reduce((n, f) => n + f.qty, 0) : sides,
+    pool: custom ? custom.faces.map((f) => f.label) : Array.from({ length: sides }, (_, k) => String(k + 1)),
+    result: values[i] === undefined ? null : String(values[i]),
+  }))
   const numeric = values.filter((v): v is number => typeof v === 'number')
   const total = numeric.reduce((a, b) => a + b, 0)
   const done = values.length === count && !rolling
@@ -249,36 +238,11 @@ function SingleDice({
       </div>
       )}
 
-      <button
-        type="button"
-        className="gt-dice-area"
-        aria-label="投骰"
-        disabled={rolling}
-        onClick={() => roll('tap')}
-      >
-        <span className="gt-dice-row">
-          {shown.map((value, i) => (
-            <span
-              key={i}
-              className={`gt-die${rolling ? ' rolling' : ''}`}
-              style={{ animationDelay: `${(i % 5) * 0.06}s` }}
-            >
-              {value === 0 ? '?' : value}
-            </span>
-          ))}
-        </span>
-        <span className="gt-dice-tip">
-          {rolling
-            ? '骰子滾動中…'
-            : done
-              ? custom
-                ? summarize(values.map(String))
-                : count > 1
-                  ? `合計 ${total}`
-                  : ''
-              : '點一下投骰'}
-        </span>
-      </button>
+      <DiceCup dice={cupDice} phase={cup.phase} onTap={() => (cup.phase === 'covered' ? cup.open() : roll('tap'))} />
+      {done && (custom || count > 1) && (
+        <p className="gt-dice-tip">{custom ? summarize(values.map(String)) : `合計 ${total}`}</p>
+      )}
+      <CupModeSelect mode={cup.mode} onChange={cup.setMode} disabled={rolling} />
 
       {done && !custom && (
         <div className="gt-counts">
@@ -350,27 +314,19 @@ function MultiDice({
 }) {
   const groups = config.groups ?? []
   const [res, setRes] = useState<Record<string, string[]>>({})
-  const [rolling, setRolling] = useState(false)
+  const cup = useDiceCup()
+  const rolling = cup.busy
   const [done, setDone] = useState(false)
   // 每組這次要擲幾顆（A 骰幾顆、B 骰幾顆）：預設是設定時的顆數，擲之前可以用 − ＋ 調整
   const [counts, setCounts] = useState<Record<string, number>>({})
   const countOf = (g: DiceGroup) => counts[g.id] ?? g.count
-  const intervalRef = useRef<number | null>(null)
-  const timeoutRef = useRef<number | null>(null)
-
-  function clearTimers() {
-    if (intervalRef.current !== null) window.clearInterval(intervalRef.current)
-    if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current)
-    intervalRef.current = null
-    timeoutRef.current = null
-  }
-  useEffect(() => clearTimers, [])
 
   function setCount(g: DiceGroup, next: number) {
     if (rolling) return
     setCounts((cur) => ({ ...cur, [g.id]: Math.max(0, Math.min(MAX_DICE, next)) }))
     setRes({})
     setDone(false)
+    cup.reset()
   }
 
   const draw = () =>
@@ -379,16 +335,12 @@ function MultiDice({
   function roll() {
     if (rolling) return
     if (groups.every((g) => countOf(g) === 0)) return
-    clearTimers()
-    setRolling(true)
+    setRes({})
     setDone(false)
-    intervalRef.current = window.setInterval(() => setRes(draw()), 80)
-    timeoutRef.current = window.setTimeout(() => {
-      clearTimers()
+    cup.start(() => {
       const raw = draw()
       const final = Object.fromEntries(groups.map((g) => [g.id, sortResults(g, raw[g.id] ?? [])])) as Record<string, string[]>
       setRes(final)
-      setRolling(false)
       setDone(true)
       onRecord(
         groups
@@ -401,9 +353,16 @@ function MultiDice({
           .filter((g) => countOf(g) > 0)
           .map((g) => ({ n: labelOf(g), i: g.icon ?? '🎲', r: final[g.id] ?? [] })),
       )
-    }, ROLL_MS)
+    })
   }
 
+  const cupDice: CupDie[] = groups.flatMap((g) =>
+    Array.from({ length: countOf(g) }, (_, i) => ({
+      sides: g.faces.reduce((n, f) => n + f.qty, 0),
+      pool: g.faces.map((f) => f.label),
+      result: res[g.id]?.[i] ?? null,
+    })),
+  )
   const allNumeric = groups.every((g) => (res[g.id] ?? []).every((x) => NUM_RE.test(x)))
   const grandTotal = groups.reduce((s, g) => s + (res[g.id] ?? []).reduce((a, x) => a + Number(x), 0), 0)
   const anyNumeric = groups.some((g) => g.faces.every((f) => NUM_RE.test(f.label)))
@@ -441,34 +400,9 @@ function MultiDice({
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        className={`gt-dice-area${groups.length >= 3 ? ' gt-dice-multi' : ''}`}
-        aria-label="投骰"
-        disabled={rolling}
-        onClick={roll}
-      >
-        {groups.filter((g) => countOf(g) > 0).map((g) => {
-          const list = res[g.id] ?? []
-          return (
-            <span key={g.id} style={{ display: 'block', marginBottom: 6 }}>
-              <span className="gt-hint" style={{ display: 'block' }}>
-                {labelOf(g)} × {countOf(g)}
-              </span>
-              <span className="gt-dice-row" style={{ flexWrap: 'wrap' }}>
-                {Array.from({ length: countOf(g) }, (_, i) => (
-                  <span key={i} className={`gt-die${rolling ? ' rolling' : ''}`} style={{ animationDelay: `${(i % 5) * 0.06}s` }}>
-                    {list[i] ?? '?'}
-                  </span>
-                ))}
-              </span>
-            </span>
-          )
-        })}
-        <span className="gt-dice-tip">
-          {rolling ? '骰子滾動中…' : done ? (anyNumeric && allNumeric ? `全部合計 ${grandTotal}` : '') : '點一下投骰'}
-        </span>
-      </button>
+      <DiceCup dice={cupDice} phase={cup.phase} onTap={() => (cup.phase === 'covered' ? cup.open() : roll())} />
+      {done && anyNumeric && allNumeric && <p className="gt-dice-tip">全部合計 {grandTotal}</p>}
+      <CupModeSelect mode={cup.mode} onChange={cup.setMode} disabled={rolling} />
 
       {done && (
         <div className="gt-counts">

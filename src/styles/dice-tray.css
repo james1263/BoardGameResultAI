@@ -134,3 +134,17 @@
 .de-quickbar .de-customtoggle {
   align-self: flex-start;
 }
+
+/* 房間擲骰動畫 */
+.dt-rolling { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 0; font-size: 28px; }
+.dt-shake { display: inline-block; animation: dt-shake 0.35s linear infinite; }
+.dt-shake:nth-child(even) { animation-direction: reverse; }
+@keyframes dt-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-3px, -5px) rotate(-25deg); }
+  50% { transform: translate(2px, 0) rotate(10deg); }
+  75% { transform: translate(3px, -3px) rotate(30deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-shake { animation: none; }
+}
