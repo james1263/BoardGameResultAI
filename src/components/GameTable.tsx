@@ -1378,7 +1378,7 @@ function Play({
             />
           )}
           {table.scoreRows.length > 0 && (
-            <ScoreViz table={table} order={ordered} selP={myPlayerId} nameOf={(p) => playerLabel(table.bggName, p)} revealAll={table.closed || table.finalAt != null} />
+<ScoreViz table={table} order={ordered} selP={myPlayerId} isAdmin={isAdmin} nameOf={(p) => playerLabel(table.bggName, p)} revealAll={table.closed || table.finalAt != null} />
           )}
           <NoteBang text="點自己那一欄的格子輸入分數，Enter 跳下一項。同一個項目所有人都填完才會一起顯示，之前別人的格子是「?」；只剩一人沒填時，他的格子會出現 ⏳。管理者可以幫忙填。" />
         </>

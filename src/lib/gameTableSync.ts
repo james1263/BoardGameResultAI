@@ -14,6 +14,7 @@ import {
   type TableTool,
   type ValueMap,
 } from './gameTable'
+import { getMyTv, setPresenceAll, subscribeMyTv, type TvPresence } from './scoreReveal'
 
 // 遊戲桌同步版（4b-1）：讀 game_tables／game_table_players／game_table_values，
 // 寫入一律走資料庫函式（game_table_*），用 Supabase Realtime 讓每支手機即時看到變動。
@@ -279,6 +280,8 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
 
   useEffect(() => {
     void load()
+    let subscribed = false
+    let tracked = false
     const channel = supabase
       .channel(`game-tables-${gatheringId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_tables' }, (payload) => {
@@ -341,16 +344,49 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
         if (pending.current.has(key)) return
         setValueRows((cur) => ({ ...cur, [key]: row }))
       })
+      // 〔規則 185①〕電視跳過：Presence 名單同步給 scoreReveal（誰在看電視、誰按了跳過）
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState() as unknown as Record<string, Partial<TvPresence>[]>
+        const list: TvPresence[] = []
+        for (const metas of Object.values(state)) {
+          for (const m of metas) {
+            if (typeof m.table !== 'string') continue
+            if (m.tv !== 'playing' && m.tv !== 'skip' && m.tv !== 'force') continue
+            list.push({ table: m.table, player: typeof m.player === 'string' ? m.player : null, tv: m.tv })
+          }
+        }
+        setPresenceAll(list)
+      })
       .subscribe((status) => {
         // 連上（或斷線重連）時補讀一次，避免漏掉中間的變動
-        if (status === 'SUBSCRIBED') void load()
+        if (status === 'SUBSCRIBED') {
+          subscribed = true
+          void load()
+          trackNow()
+        }
       })
+    // 我的電視狀態變了就更新 Presence（沒在播就取消登記）
+    function trackNow() {
+      const m = getMyTv()
+      if (m.table === null) {
+        if (tracked) void channel.untrack()
+        tracked = false
+        return
+      }
+      tracked = true
+      void channel.track({ table: m.table, player: m.player, tv: m.tv })
+    }
+    const offMine = subscribeMyTv(() => {
+      if (subscribed) trackNow()
+    })
     function handleVisible() {
       if (document.visibilityState === 'visible') void load()
     }
     document.addEventListener('visibilitychange', handleVisible)
     return () => {
       document.removeEventListener('visibilitychange', handleVisible)
+      offMine()
+      setPresenceAll([])
       void supabase.removeChannel(channel)
     }
   }, [gatheringId, load])

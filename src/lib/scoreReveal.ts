@@ -75,6 +75,52 @@ export function showViz(id: string) {
   }, 350)
 }
 
+// 〔使用者決定 2026-12-09，規則 185①〕電視跳過：不存資料庫，走房間 Realtime channel 的 Presence。
+// 每支手機標記自己電視的狀態（playing＝正在看、skip＝已按跳過、force＝管理員強制跳過）；
+// 「在場」＝Presence 名單上、而且座位沒離開的人。所有還在 playing 的人都按了跳過，電視就提早結束。
+export type TvMark = 'playing' | 'skip' | 'force'
+export type TvPresence = { table: string; player: string | null; tv: TvMark }
+const NO_PRESENCE: TvPresence[] = []
+let presenceSnap = new Map<string, TvPresence[]>()
+const presenceListeners = new Set<() => void>()
+// 由 gameTableSync 的 Presence sync 事件呼叫
+export function setPresenceAll(list: TvPresence[]) {
+  const m = new Map<string, TvPresence[]>()
+  for (const e of list) m.set(e.table, [...(m.get(e.table) ?? []), e])
+  presenceSnap = m
+  presenceListeners.forEach((f) => f())
+}
+export function usePresence(tableId: string): TvPresence[] {
+  return useSyncExternalStore(
+    (cb) => {
+      presenceListeners.add(cb)
+      return () => {
+        presenceListeners.delete(cb)
+      }
+    },
+    () => presenceSnap.get(tableId) ?? NO_PRESENCE,
+  )
+}
+// 我這支手機現在的電視狀態；table 為 null＝沒在播（不登記）。gameTableSync 聽到變動就 track／untrack
+type MyTv = { table: string | null; player: string | null; tv: TvMark }
+let mine: MyTv = { table: null, player: null, tv: 'playing' }
+const mineListeners = new Set<() => void>()
+export function setMyTv(table: string | null, player: string | null, tv: TvMark) {
+  if (mine.table === table && mine.player === player && mine.tv === tv) return
+  mine = { table, player, tv }
+  mineListeners.forEach((f) => f())
+}
+export function clearMyTv(table: string) {
+  if (mine.table === table) setMyTv(null, null, 'playing')
+}
+export const getMyTv = (): MyTv => mine
+export function subscribeMyTv(cb: () => void): () => void {
+  mineListeners.add(cb)
+  return () => {
+    mineListeners.delete(cb)
+  }
+}
+
 export type ScoreRowT = GameTableData['scoreRows'][number]
 
 export function isFilled(table: GameTableData, pid: string, row: ScoreRowT): boolean {

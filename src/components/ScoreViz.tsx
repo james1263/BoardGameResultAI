@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cellValue, type GameTableData } from '../lib/gameTable'
-import { endTv, isFilled, lateRows, registerViz, revealedTotal, rowRevealed, setUnseen, startTv, tvStatus, useTvStatus } from '../lib/scoreReveal'
+import { endTv, isFilled, lateRows, clearMyTv, registerViz, revealedTotal, rowRevealed, setMyTv, setUnseen, startTv, tvStatus, usePresence, useTvStatus } from '../lib/scoreReveal'
 import { fmt, rowPoints } from '../lib/scoreSheet'
 import ScoreRace, { HorsePawn, MOVE_MS, PLAYER_COLORS, loadStyle, type RaceLane } from './ScoreRace'
 import ScoreLine, { type LineSeries } from './ScoreLine'
@@ -23,6 +23,8 @@ const CATCH_START_MS = 700
 const CATCH_STEP_MS = 900
 const CATCH_TWEEN_MS = 800
 const CATCH_TAIL_MS = 1200
+// 管理員強制跳過：把「強制」標記留 3 秒，讓其他手機有時間收到
+const FORCE_MS = 3000
 // 〔使用者決定 2026-12-09〕字幕可關閉，存這支手機的瀏覽器，預設開；關了馬照跑
 const CAP_KEY = 'boardgame-race-caption'
 function loadCap(): boolean {
@@ -41,6 +43,7 @@ export default function ScoreViz({
   nameOf,
   order,
   revealAll = false,
+  isAdmin = false,
 }: {
   table: GameTableData
   selP: string | number | null
@@ -49,6 +52,8 @@ export default function ScoreViz({
   nameOf?: (p: GameTableData['players'][number]) => string
   // 終局：全部揭曉。否則只算「所有在場玩家都填完」的項目
   revealAll?: boolean
+  // 管理員：電視多一顆「強制跳過」（一按就結束所有人的電視）
+  isAdmin?: boolean
 }) {
   useTvStatus(table.id) // 電視播放中／播完要重畫
   const [tv, setTv] = useState<TvState | null>(null)
@@ -57,6 +62,56 @@ export default function ScoreViz({
   const [capOn, setCapOn] = useState(loadCap)
   const autoRef = useRef<() => void>(() => undefined)
   const holdRef = useRef(false)
+
+  // ── 電視跳過（規則 185①）──
+  const [auto, setAuto] = useState(false) // 目前的電視是「自動播」（要等大家跳過）；重播只有自己看，按跳過直接結束
+  const [skipped, setSkipped] = useState(false) // 我按過跳過了
+  const [force, setForce] = useState(false) // 我（管理員）剛按過強制跳過
+  const forceTimer = useRef<number | null>(null)
+  const closeRef = useRef<() => void>(() => undefined)
+  const pres = usePresence(table.id)
+  const liveSet = new Set((order ?? table.players).filter((p) => !p.left).map((p) => p.id))
+  const myPid = selP === null ? null : String(selP)
+  // 還在看電視、還沒按跳過的其他在場玩家（座位沒離開，Presence 在名單上）
+  const waiting = pres.filter((e) => e.tv === 'playing' && e.player !== null && e.player !== myPid && liveSet.has(e.player)).length
+  const forced = pres.some((e) => e.tv === 'force')
+
+  function finishTv() {
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    closeRef.current()
+  }
+
+  // 我的電視狀態 → Presence（沒在播就取消登記；沒座位的訪客不登記，只有管理員的強制標記例外）
+  useEffect(() => {
+    const mark = force ? 'force' : tv && auto ? (skipped ? 'skip' : 'playing') : null
+    if (mark && (myPid !== null || mark === 'force')) setMyTv(table.id, myPid, mark)
+    else clearMyTv(table.id)
+  }, [tv, auto, skipped, force, myPid, table.id])
+
+  // 結束條件：有管理員強制跳過，或我按了跳過而且已經沒有其他還在看的人
+  useEffect(() => {
+    if (!tv || !auto) return
+    if (forced || (skipped && waiting === 0)) finishTv()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tv, auto, skipped, waiting, forced])
+
+  function onSkip() {
+    if (!auto) {
+      finishTv() // 重播：只有自己看，直接結束
+      return
+    }
+    if (isAdmin) {
+      setForce(true)
+      if (forceTimer.current !== null) window.clearTimeout(forceTimer.current)
+      forceTimer.current = window.setTimeout(() => {
+        forceTimer.current = null
+        setForce(false)
+      }, FORCE_MS)
+      finishTv()
+      return
+    }
+    setSkipped(true)
+  }
 
   // ── 補播與賽況提示 ──
   const [pend, setPend] = useState<string[]>([]) // 補播中還沒「揭曉」的項目 id
@@ -180,6 +235,8 @@ export default function ScoreViz({
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current)
       if (cuTimer.current !== null) window.clearTimeout(cuTimer.current)
+      if (forceTimer.current !== null) window.clearTimeout(forceTimer.current)
+      clearMyTv(table.id)
       setUnseen(table.id, 0)
       if (holdRef.current) endTv(table.id)
     },
@@ -235,17 +292,22 @@ export default function ScoreViz({
   function playTv(seq: number[], k0: number, hold: boolean) {
     if (timer.current !== null) window.clearTimeout(timer.current)
     let k = k0
+    setAuto(hold)
+    setSkipped(false)
     setTv({ seq, k, go: false, ended: false })
     setCaption('🐎 各就各位……')
     const close = () => {
       timer.current = null
       setTv(null)
       setCaption(null)
+      setAuto(false)
+      setSkipped(false)
       if (hold) {
         holdRef.current = false
         endTv(table.id)
       }
     }
+    closeRef.current = close
     const tick = () => {
       k += 1
       if (k > seq.length) {
@@ -330,6 +392,10 @@ export default function ScoreViz({
           caption={capOn ? caption : null}
           capOn={capOn}
           onToggleCap={toggleCap}
+          skipLabel={(!auto || isAdmin || myPid !== null) ? (!auto ? '跳過' : isAdmin ? '強制跳過' : '跳過') : null}
+          skipped={auto && skipped && !isAdmin}
+          waiting={waiting}
+          onSkip={onSkip}
         />
       )}
     </section>
@@ -345,6 +411,10 @@ function TvSet({
   caption,
   capOn,
   onToggleCap,
+  skipLabel,
+  skipped,
+  waiting,
+  onSkip,
 }: {
   tv: TvState
   live: GameTableData['players']
@@ -353,6 +423,11 @@ function TvSet({
   caption: string | null
   capOn: boolean
   onToggleCap: () => void
+  // 跳過鈕：null＝不顯示（沒座位的訪客）；skipped＝我按過了，改顯示「等 N 人」
+  skipLabel: string | null
+  skipped: boolean
+  waiting: number
+  onSkip: () => void
 }) {
   const kind = loadStyle()
   const setRef = useRef<HTMLDivElement | null>(null)
@@ -415,6 +490,11 @@ function TvSet({
           <span key={caption} className="tv-cap-text">
             {caption}
           </span>
+        )}
+        {skipLabel !== null && (
+          <button type="button" className="tv-skip" disabled={skipped} onClick={onSkip}>
+            {skipped ? `⏭ 等 ${waiting} 人` : `⏭ ${skipLabel}`}
+          </button>
         )}
         <button type="button" className={`tv-capbtn${capOn ? '' : ' off'}`} aria-pressed={capOn} aria-label={capOn ? '關閉轉播字幕' : '開啟轉播字幕'} onClick={onToggleCap}>
           💬
