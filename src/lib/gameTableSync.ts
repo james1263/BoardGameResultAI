@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { parseRows, type SheetRow } from './scoreSheet'
+import type { OfficialKind } from '../data/component/officialTools'
 import {
   ALL_TOOLS,
   clampValue,
@@ -32,6 +33,7 @@ type TableRow = {
   res_rows: unknown
   score_rows: unknown
   hold_sets: string[]
+  official?: string[] | null
   rounds_left?: number | null
   final_at?: string | null
   turn_order?: string[] | null
@@ -53,6 +55,7 @@ export type SetupPatch = Partial<{
   resRows: SheetRow[]
   scoreRows: SheetRow[]
   holdSets: string[]
+  official: OfficialKind[]
 }>
 
 export type RoomTablesApi = {
@@ -169,6 +172,9 @@ function buildTables(
         scores,
         holdings,
         holdSets: Array.isArray(t.hold_sets) ? t.hold_sets.filter((x) => typeof x === 'string') : [],
+        official: Array.isArray(t.official)
+          ? t.official.filter((x): x is OfficialKind => x === 'resource' || x === 'score' || x === 'dice')
+          : [],
         roundsLeft: typeof t.rounds_left === 'number' ? t.rounds_left : null,
         finalAt: t.final_at ? new Date(t.final_at).getTime() : null,
         turnOrder: Array.isArray(t.turn_order) ? t.turn_order.filter((x) => typeof x === 'string') : [],
@@ -424,6 +430,7 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
           p_res_rows: d.resRows,
           p_score_rows: d.scoreRows,
           p_hold_sets: [],
+          p_official: d.official ?? [],
         })
         if (s.error) failed = explain(s.error.message)
       }
@@ -447,6 +454,7 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
         resRows: patch.resRows ?? t.resRows,
         scoreRows: patch.scoreRows ?? t.scoreRows,
         holdSets: patch.holdSets ?? t.holdSets,
+        official: patch.official ?? t.official,
       }
       setTableRows((cur) =>
         cur.map((r) =>
@@ -459,6 +467,7 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
                 res_rows: next.resRows,
                 score_rows: next.scoreRows,
                 hold_sets: next.holdSets,
+                official: next.official,
               }
             : r,
         ),
@@ -472,6 +481,7 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
         p_res_rows: next.resRows,
         p_score_rows: next.scoreRows,
         p_hold_sets: next.holdSets,
+        p_official: next.official,
       })
       if (r.error) {
         setError(explain(r.error.message))

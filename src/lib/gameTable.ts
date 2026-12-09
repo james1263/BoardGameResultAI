@@ -1,4 +1,5 @@
 import { MAX_VALUE, parseRows, rowPoints, type SheetRow } from './scoreSheet'
+import type { OfficialKind } from '../data/component/officialTools'
 
 // 聚會房間「遊戲桌」的資料結構與計算（4b-1 同步版）
 // 桌子、玩家、數字都存在資料庫（見 gameTableSync.ts），多支手機即時看到同一桌。
@@ -57,6 +58,8 @@ export type GameTableData = {
   scores: ValueMap
   holdings: ValueMap
   holdSets: string[]
+  // 這桌套用了哪些官方工具（資料庫 game_tables.official；套用的資源／計分列已複製進 resRows／scoreRows）
+  official: OfficialKind[]
   // 倒數回合：roundsLeft＝還剩幾回合（null＝沒設定）；finalAt＝終局時間（毫秒，null＝還沒到）
   roundsLeft?: number | null
   finalAt?: number | null
@@ -84,6 +87,8 @@ export type Draft = {
   dice?: DiceGroup[]
   // true＝這份草稿的工具設定來自「預設工具」（新增聚會時設好的），開桌設定會跳過資源／計分步驟
   preset?: boolean
+  // 建桌時要套用的官方工具（開桌設定的「官方工具」頁勾的）；對應的資源／計分列已放進 resRows／scoreRows
+  official?: OfficialKind[]
 }
 // 預設工具：新增聚會時設好的工具與內容，留在這支手機，之後每開一桌都從它開始
 export type Preset = { tools: TableTool[]; resRows: SheetRow[]; scoreRows: SheetRow[]; dice?: DiceGroup[] }

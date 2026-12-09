@@ -68,6 +68,7 @@ import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost, TimerEndButton 
 import { SEAT_EVENT, SeatButton, SeatHost } from './GameSeats'
 import InviteMembersSheet from './InviteMembersSheet'
 import { playerLabel, rolesOf } from '../data/component/tableRoles'
+import { officialKinds, officialRows, type OfficialKind } from '../data/component/officialTools'
 import '../styles/game-table.css'
 import '../styles/table-role.css'
 import '../styles/game-table-sync.css'
@@ -224,12 +225,13 @@ function followRename(before: SheetRow[], after: SheetRow[], score: SheetRow[]):
 /* ───────────── 開桌設定（第 1 步：遊戲、工具、玩家；第 2、3 步：資源、計分表） ───────────── */
 // 設定只存在這支手機（草稿），按「開始這桌」才一次寫進資料庫，別人才看得到。
 
-type Step = 'tools' | 'resource' | 'score' | 'dice' | 'confirm'
+type Step = 'official' | 'tools' | 'resource' | 'score' | 'dice' | 'confirm'
 
 // 能存進歷史設定的工具（計時器、回合計數器沒有設定內容）
 type HistTool = 'resource' | 'score' | 'dice'
 
 const STEP_LABEL: Record<Step, string> = {
+  official: '官方工具',
   tools: '玩家與工具',
   resource: '資源種類',
   score: '計分項目',
@@ -265,18 +267,24 @@ function Setup({
   onUnlock: (tool: 'resource' | 'score' | 'dice') => void
 }) {
   const lockOf = (tool: 'resource' | 'score' | 'dice') => locks.find((l) => l.tool === tool && !l.mine)
+  // 這款有登記的官方工具（現在只接資源與計分；骰子等有骰子檔再開）
+  const offKinds = useMemo(
+    () => officialKinds(draft.bggName).filter((k): k is 'resource' | 'score' => k === 'resource' || k === 'score'),
+    [draft.bggName],
+  )
   const steps: Step[] = useMemo(() => {
-    const s: Step[] = ['tools']
+    // 這款有官方工具才多一頁「官方工具」，放在最前面
+    const s: Step[] = offKinds.length > 0 ? ['official', 'tools'] : ['tools']
     // 來自預設工具、且已經有內容的項目，跳過設定步驟（按「修改」才會顯示）
-    const skipRes = draft.preset === true && draft.resRows.length > 0
-    const skipScore = draft.preset === true && draft.scoreRows.length > 0
+    const skipRes = draft.official?.includes('resource') === true || (draft.preset === true && draft.resRows.length > 0)
+    const skipScore = draft.official?.includes('score') === true || (draft.preset === true && draft.scoreRows.length > 0)
     const skipDice = draft.preset === true && (draft.dice?.length ?? 0) > 0
     if (draft.tools.includes('resource') && !skipRes) s.push('resource')
     if (draft.tools.includes('score') && !skipScore) s.push('score')
     if (draft.tools.includes('dice') && !skipDice) s.push('dice')
     s.push('confirm')
     return s
-  }, [draft.tools, draft.preset, draft.resRows.length, draft.scoreRows.length, draft.dice?.length])
+  }, [offKinds, draft.official, draft.tools, draft.preset, draft.resRows.length, draft.scoreRows.length, draft.dice?.length])
   const [index, setIndex] = useState(0)
   const [msg, setMsg] = useState('')
   const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
@@ -314,7 +322,41 @@ function Setup({
     importAll()
   }, [members, draft.players.length])
 
+  // 套用官方工具：把官方的列複製進草稿，並確保這個工具被勾選（官方的列不會改到資料檔）
+  function applyOfficial(d: Draft, kind: 'resource' | 'score'): Draft {
+    const rows = officialRows(d.bggName, kind)
+    const official: OfficialKind[] = [...(d.official ?? []).filter((x) => x !== kind), kind]
+    const tools = d.tools.includes(kind) ? d.tools : [...d.tools, kind]
+    return kind === 'resource' ? { ...d, official, tools, resRows: rows } : { ...d, official, tools, scoreRows: rows }
+  }
+  // 取消套用：清掉那一種的列、也取消勾選（要自己設定的話，到下一頁重新勾）
+  function removeOfficial(d: Draft, kind: 'resource' | 'score'): Draft {
+    const official: OfficialKind[] = (d.official ?? []).filter((x) => x !== kind)
+    const tools = d.tools.filter((x) => x !== kind)
+    return kind === 'resource' ? { ...d, official, tools, resRows: [] } : { ...d, official, tools, scoreRows: [] }
+  }
+  function toggleOfficial(kind: 'resource' | 'score') {
+    update((d) => (d.official?.includes(kind) ? removeOfficial(d, kind) : applyOfficial(d, kind)))
+  }
+  // 第一次打開這款的設定：官方工具預設全部套用；已經有內容的那一種（例如新增聚會時設好的）不動，要的話自己勾
+  const officialInit = useRef<string | null>(null)
+  useEffect(() => {
+    if (offKinds.length === 0 || officialInit.current === draft.bggName) return
+    officialInit.current = draft.bggName
+    if (draft.official !== undefined) return
+    update((d) => {
+      let x: Draft = { ...d, official: [] }
+      for (const k of offKinds) {
+        const empty = k === 'resource' ? x.resRows.length === 0 : x.scoreRows.length === 0
+        if (empty) x = applyOfficial(x, k)
+      }
+      return x
+    })
+  }, [offKinds, draft.bggName])
+
   function toggleTool(tool: TableTool) {
+    // 官方套用的工具不能在這裡取消，要回上一步的「官方工具」頁
+    if (draft.official?.includes(tool as OfficialKind)) return
     update((d) => ({
       ...d,
       tools: d.tools.includes(tool) ? d.tools.filter((x) => x !== tool) : [...d.tools, tool],
@@ -383,8 +425,8 @@ function Setup({
   function savableTools(): HistTool[] {
     if (!draft.bggName) return []
     const out: HistTool[] = []
-    if (draft.tools.includes('resource') && draft.resRows.length > 0) out.push('resource')
-    if (draft.tools.includes('score') && draft.scoreRows.length > 0) out.push('score')
+    if (draft.tools.includes('resource') && draft.resRows.length > 0 && !draft.official?.includes('resource')) out.push('resource')
+    if (draft.tools.includes('score') && draft.scoreRows.length > 0 && !draft.official?.includes('score')) out.push('score')
     if (draft.tools.includes('dice') && (draft.dice?.length ?? 0) > 0) out.push('dice')
     return out
   }
@@ -441,6 +483,27 @@ function Setup({
     <div className="gtb-body">
       {step !== 'tools' && step !== 'confirm' && <p className="gtb-steps">{STEP_LABEL[step]}</p>}
 
+      {step === 'official' && (
+        <>
+          <p className="gtb-sub">{draft.title} 有官方工具</p>
+          <p className="gtb-muted">照規則書整理好的，勾選的會直接套用，之後在遊戲桌裡也能再改。</p>
+          <div className="gtb-tools">
+            {offKinds.map((kind) => {
+              const on = draft.official?.includes(kind) === true
+              return (
+                <label key={kind} className={on ? 'on' : ''}>
+                  <input type="checkbox" checked={on} onChange={() => toggleOfficial(kind)} />
+                  <span>
+                    {TOOL_INFO[kind].icon} {TOOL_INFO[kind].label}
+                    <small>{officialRows(draft.bggName, kind).length} 項，照規則書整理</small>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        </>
+      )}
+
       {step === 'tools' && (
         <>
           {draft.bggName ? (
@@ -469,14 +532,27 @@ function Setup({
           <div className="gtb-tools">
             {ALL_TOOLS.map((tool) => (
               <label key={tool} className={draft.tools.includes(tool) ? 'on' : ''}>
-                <input type="checkbox" checked={draft.tools.includes(tool)} onChange={() => toggleTool(tool)} />
+                <input
+                  type="checkbox"
+                  checked={draft.tools.includes(tool)}
+                  disabled={draft.official?.includes(tool as OfficialKind) === true}
+                  onChange={() => toggleTool(tool)}
+                />
                 <span>
                   {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                  {draft.official?.includes(tool as OfficialKind) === true && (
+                    <em style={{ marginLeft: 6, padding: '0 6px', border: '1px solid currentColor', borderRadius: 8, fontSize: 12, fontStyle: 'normal' }}>
+                      套用官方
+                    </em>
+                  )}
                   <small>{TOOL_INFO[tool].hint}</small>
                 </span>
               </label>
             ))}
           </div>
+          {(draft.official?.length ?? 0) > 0 && (
+            <p className="gtb-muted">標「套用官方」的工具要取消，請按「上一步」回官方工具頁。</p>
+          )}
 
           {draft.preset === true && hasConfig(draft) && (
             <div className="gtb-preset">
@@ -632,7 +708,14 @@ function Setup({
                   <span className="gtb-grow">
                     {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
                   </span>
-                  {unset ? <span className="gtb-error">未設定</span> : <span className="gtb-muted">{detail}</span>}
+                  {unset ? (
+                    <span className="gtb-error">未設定</span>
+                  ) : (
+                    <span className="gtb-muted">
+                      {detail}
+                      {draft.official?.includes(tool as OfficialKind) === true ? '・套用官方' : ''}
+                    </span>
+                  )}
                   {tool !== 'timer' && at >= 0 && (
                     <button type="button" className="gtb-link" onClick={() => setIndex(at)}>
                       {unset ? '去設定' : '修改'}
