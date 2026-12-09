@@ -1,11 +1,11 @@
-# claude.ai該上傳甚麼.md — 「做什麼要傳哪份」對照（第四十四次重生更新）
+# claude.ai該上傳甚麼.md — 「做什麼要傳哪份」對照（第四十五次重生更新）
 > 2026-12-08 省 token 改版：舊更新紀錄（原第 2～9 行）搬到 `docs\該上傳甚麼_更新紀錄存檔.md`，專案不放；其餘內容沒動，只新增下面「開工規則」並在「AI 的責任」加讀檔方式。
 
 開工規則（每個聊天室）：
 1. 先讀 `claude-9-tips.md`（放進專案，〔AI 建議〕）；其中第 10 條是省 token 的傳檔、讀檔守則，必須照做。
 2. 向使用者索取 `.zip`（不要 rar），一次一個資料夾。AI 先 `unzip -l` 看清單，只讀下表需要的檔與章節（`grep -n "^#"` 找章節、view_range 讀那一段），不整包解壓後 cat。
 3. `claude-9-tips.md` 第 10、12 條必讀：只讀需要的章節、回答只給 diff、不要求使用者傳整個 components／lib／styles zip（第 12 條第 8 點；只傳要改的檔與直接 import 的檔），大檔（`LoyaltyAdmin.tsx`、`MyList.tsx`、`App.tsx`）嚴禁整份讀。
-4. 規則存檔（2026-12-08）：`生成後_規則存檔.md`（規則 13～176、舊 3.1、舊 3.3 原文、SQL 檔清單）放 `docs\`，專案不放；`生成後.md` 有索引，標【含未決定／未驗證】的條目動工前用 `grep -n "^<編號>\. "` 讀原文。
+4. 規則存檔（2026-12-08）：`生成後_規則存檔.md`（規則 13～182、舊 3.1、舊 3.3 原文、SQL 檔清單）放 `docs\`，專案不放；`生成後.md` 有索引，標【含未決定／未驗證】的條目動工前用 `grep -n "^<編號>\. "` 讀原文。
 5. 多世界平台兩份構想書（`桌遊異世界_多世界主題平台構想書_v1.1.md`、`桌遊異世界_視覺設計與美術素材製作規範.md`）放 `docs\`，要做「桌遊異世界」才傳，專案先不放。
 
 
@@ -13,8 +13,8 @@
 
 檔案拆分對照（2026-11-30 第二十九次重生；章節編號沒變、只是搬檔，下面各處「第 N 節」照這張表找檔）：
 - `QUICKSTART.md`（本檔）：第 0～5 節、第 6 節前九條、第 8 節。`QUICKSTART_教訓與陷阱.md`：第 6 節「通用教訓」1～214 項、第 7 節技術陷阱 1～32 項、第 8 節歷次重生紀錄。
-- `架構與資料庫.md`：第 1～10 節（含「10 補」「10 補 2」～「10 補 7」）。`架構_聚會房間與小工具.md`：第 11、12、13、16、17、20、21、25 節（第 25 節＝2026-12-02～04 新流程摘要、回合計數器、順位、終局分數、骰子畫面批、多人資訊面板定案，25.7＝2026-12-05 工具設定新流程與歷史設定，25.8～25.12＝2026-12-05～07 增補、小工具 QR 加入提案、第 2 批前端、25.10 補（3-A、3-B）、25.11（順位排列、我的聚會分數、成員等待畫面、改玩家名、規則抽屜）、25.12（賽馬、垃圾桶、搜尋框 ✕）；第三十八次重生新建，2026-12-02 設計原文 12 點與七批預設值原檔找不到，見該節開頭）。`架構_前端畫面與圖鑑.md`：第 14、15、18、19、21、22、23、24、25 節（第 24 節＝首頁圖示列收縮、第 25 節＝管理中心標題列 `toolSlot`；與上一檔的第 25 節是兩個不同的第 25 節）。
-- `連帶關係圖.md`：第 1～8 節。`連帶關係圖_近期新增.md`：第 9～27 節。
+- `架構與資料庫.md`：第 1～10 節（含「10 補」「10 補 2」～「10 補 9」）。`架構_聚會房間與小工具.md`：第 11、12、13、16、17、20、21、25 節（第 25 節＝2026-12-02～04 新流程摘要、回合計數器、順位、終局分數、骰子畫面批、多人資訊面板定案，25.7＝2026-12-05 工具設定新流程與歷史設定，25.8～25.12＝2026-12-05～07 增補、小工具 QR 加入提案、第 2 批前端、25.10 補（3-A、3-B）、25.11（順位排列、我的聚會分數、成員等待畫面、改玩家名、規則抽屜）、25.12（賽馬、垃圾桶、搜尋框 ✕）；第三十八次重生新建，2026-12-02 設計原文 12 點與七批預設值原檔找不到，見該節開頭）。`架構_前端畫面與圖鑑.md`：第 14、15、18、19、21、22、23、24、25 節（第 24 節＝首頁圖示列收縮、第 25 節＝管理中心標題列 `toolSlot`；與上一檔的第 25 節是兩個不同的第 25 節）。
+- `連帶關係圖.md`：第 1～8 節。`連帶關係圖_近期新增.md`：第 9～30 節。
 - `畫面改版.md`：第 1～9 節。`畫面改版_近期.md`：第 10～15 節。
 - `快速複習.md`：第 1～3 節、4.C、第 5 節與附記。`快速複習_各款狀態_1.md`：4.A、4.B.1～4.B.10。`快速複習_各款狀態_2.md`：4.B.11～4.B.21。
 - `未來目標.md`：第 1～11 節。`未來目標_已完成.md`：第 12 節。`未來目標_產品路線.md`：第 13 節。
@@ -47,9 +47,10 @@ AI 的責任：使用者開場說了要做什麼，AI 立刻對照下表，告�
 - 做 BGG 討論（非官方 FAQ，新款或更新）：傳 `BGG討論整理規則.md`（固定流程、撰寫規則、分類表）、該款現有 `src\data\faq\unofficial\<款>Unofficial.ts`、官方 FAQ 檔與快速複習檔（有的話）、本次要整理的 BGG 討論串文字；登記只在 `unofficialRegistry.ts` 一處。改 BGG 討論畫面（篩選、卡片）：傳 `畫面改版.md` 第 10 節、`GameFaq.tsx`、`GameQa.tsx`、`gqa-filter.css`（兩個聊天室都改過，先 `Select-String -Pattern "PAGE_SIZE|SPLIT_META"` 確認版本）。
 - 做圖鑑／名詞圖片（新增一款的圖鑑、長按看圖、就地修改）：傳 `架構與資料庫.md` 第 15、18 節、`卡表與資源資料蒐集清單.md` 第 9 節、`連帶關係圖.md` 第 12 節，並請他傳 `galleries.ts`、`TermGallery.tsx`、`TermText.tsx`、`termImage.ts`、`termRegistry.ts`、`term-image.css`、該款快速複習資料檔；圖片放私有 bucket `term-images/<遊戲資料夾>/`，zip 不進 repo。
 - 改設定頁表格、聚會房間計分頁（計分紙、賽馬、折線圖）、第三個存檔點（專屬工具；2026-12-08）：傳 `架構_聚會房間與小工具.md`（25.7、25.13）、`連帶關係圖_近期新增.md`（第 28 節）、`畫面清單.md`（第 11 節），以及要改的檔（`RowsTable.tsx`、`ScoreSheetTool.tsx`、`ToolWorkspace.tsx`、`GameTable.tsx`、`ScoreGrid.tsx`、`ScoreViz.tsx`、`GameFinal.tsx`、`rows-table.css`、`score-paper.css`、`game-table.css`）；第三個存檔點另請他貼 `save_score_template`、`get_score_templates` 線上定義。
-- 做小工具 QR 加入第 2 批收尾、第 3 批資源與計分骰子即時同步、順位（規則 64、66、68、69；資料庫與第 2 批前端已 push，`App.tsx` 掛 `<ToolRoomJoin />` 已於 2026-12-07 交付、待 push 與手機實測）：傳 `架構與資料庫.md`（10 補 5）、`架構_聚會房間與小工具.md`（25.2、25.8～25.10）、`連帶關係圖_近期新增.md`（第 25、26 節）、`商業模式.md`，並傳 `toolRoom.ts`、`useToolRoomSeats.ts`（在 `src\lib\`）、`ToolRoomJoin.tsx`、`ToolRoomQr.tsx`、`ToolWorkspace.tsx`、`GameTools.tsx`、`PlayersSetup.tsx`、`ScoreSheetTool.tsx`、`DiceTool.tsx`、`DiceTray.tsx`、`QrCodeButton.tsx`、`tool-room.css`、`scoreSheet.ts`；掛載另貼 `App.tsx` 處理 `useCheckinLink` 與 `<GameTools` 的附近；請他貼 `tool_rooms.sql` 現在那份或 `tool_room_*` 的 `pg_proc` 定義；順位另傳 `GameSeats.tsx`、`gameTable.ts`、`gameTableSync.ts`。
+- 做小工具 QR 加入第 2 批收尾、第 3 批資源與計分骰子即時同步、順位（規則 64、66、68、69、178～180；資料庫與第 2 批前端已 push，`App.tsx` 掛 `<ToolRoomJoin />` 已於 2026-12-07 交付、待 push 與手機實測）：傳 `架構與資料庫.md`（10 補 5、10 補 9）、`架構_聚會房間與小工具.md`（25.2、25.8～25.10、25.14）、`連帶關係圖_近期新增.md`（第 25、26、30 節）、`商業模式.md`，並傳 `toolRoom.ts`、`useToolRoomSeats.ts`（在 `src\lib\`）、`ToolRoomJoin.tsx`、`ToolRoomQr.tsx`、`ToolWorkspace.tsx`、`GameTools.tsx`、`PlayersSetup.tsx`、`ScoreSheetTool.tsx`、`DiceTool.tsx`、`DiceTray.tsx`、`QrCodeButton.tsx`、`tool-room.css`、`scoreSheet.ts`；掛載另貼 `App.tsx` 處理 `useCheckinLink` 與 `<GameTools` 的附近；請他貼 `tool_rooms.sql` 現在那份或 `tool_room_*` 的 `pg_proc` 定義；順位另傳 `GameSeats.tsx`、`gameTable.ts`、`gameTableSync.ts`；擲骰跑馬燈與抽屜（規則 180）另傳 `DiceRollPanel.tsx`、`useToolRoomRolls.ts`、`DiceRollFeed.tsx`、`dice-tray.css`。
 - 改全站選遊戲欄位（`GameSheetPicker.tsx`、`game-sheet-inline.css`）：傳 `畫面清單.md`（第 8 節）、`連帶關係圖_近期新增.md`（第 25 節）、七個呼叫端（`ToolWorkspace`、`NewGatheringWizard`、`AddToGatheringDialog`、`MySubmissions`、`NoteForm`、`PlannedGatheringsAdmin`、`RulebookBatchUpload`）；改外觀要逐一手機測。
-- 做持有卡牌（規則 162、167，旭日與羅倫佐共用）：傳 `cards.zip`（先 `unzip -l`）：`TableHoldings.tsx`、`GameTable.tsx`、`gameTable.ts`、`gameTableSync.ts`、卡表三檔（`src\data\component\risingSunCards.ts` 等）、`DiceTool.tsx`、舊版 `DiceTray.tsx`；另傳 `架構_聚會房間與小工具.md`（25.14）、`連帶關係圖_近期新增.md`（第 29 節）；SQL 不用改，`game_table_set_value` 已允許本人寫自己的 `hold`。
+- 做持有卡牌（規則 162、167，旭日與羅倫佐共用；使用者 2026-12-09 已刪 `cards.zip`，要重傳）：傳 zip（先 `unzip -l`）：`TableHoldings.tsx`、`GameTable.tsx`、`gameTable.ts`、`gameTableSync.ts`、卡表三檔（`src\data\component\` 的 `risingSunCards.ts`、`lorenzoCards.ts`、`lorenzoDevCards.ts`，檔名依文件記載〔未驗證〕）；另傳 `架構_聚會房間與小工具.md`（25.14）、`連帶關係圖_近期新增.md`（第 29、30 節）；`DiceTool.tsx`、舊版 `DiceTray.tsx` 不必再傳（規則 167 的檔案清單沒有它們）；SQL 不用改，`game_table_set_value` 已允許本人寫自己的 `hold`。
+- 修手機鍵盤擋住動畫、做電視跳過鈕（規則 185，2026-12-09）：傳 `scoreReveal.ts`（`src\lib\`）、`ScoreRace.tsx`、`ScoreViz.tsx`、`ScoreGrid.tsx`、`GameTable.tsx`、`GameFinal.tsx`，CSS 由 AI 從這些檔的 import 找（`score-paper.css`、`game-table.css` 等，缺再請使用者傳）；另傳 `連帶關係圖_近期新增.md`（第 29、30 節）、`畫面清單.md`（第 13 節）；跳過要同步時另傳 `gameTableSync.ts`，走資料庫另貼 `game_table_set_value` 與 `game_table_players` 欄位定義（用函式名稱查 `pg_proc`，不要寫 `::regprocedure`）。
 - 做功能階段的下一批：傳 `聚會功能總清單.md`（31 項，依建議順序挑一批）與 `待辦進度.json`（只在使用者說測過了才改狀態）；新想法只記總清單文末收件匣。做介面階段：傳 `介面階段待辦.json`，並確認使用者已說「想不到新功能了」。
 - 做設計系統、Token 化、動畫規範、主題包（2026-12-09）：傳 `桌遊異世界_UIUX改版與既有系統整合規範_v1.1.md`、`桌遊異世界_視覺設計與美術素材製作規範_v1.1.md`、`桌遊異世界_多世界主題平台構想書_v1.1.md`（只傳 v1.1，不傳 v1.0 與 `_1` 重複檔；ChatGPT 的 v1.2 拿到後再傳）、`未來目標_產品路線.md`（13.13、13.14）、`畫面清單.md`，另傳盤點結果 `docs\ui-inventory.md`（若已跑）；程式用 zip（先 `unzip -l`），一次一個資料夾；必守 CSS 硬規則見 `生成後.md` 規則 169。
 - 做投稿測試平台、商業評估（2026-12-09）：傳 `未來目標_產品路線.md`（13.14）、`商業模式.md`（第 13 節）、`網站商業模式與產品設計筆記.md`（20.3、第 21、22 節）；用一兩句話說明屬於哪個使用者、對應哪個價值。
