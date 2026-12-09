@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cellValue, type GameTableData } from '../lib/gameTable'
 import { endTv, isFilled, lateRows, clearMyTv, revealedTotal, rowRevealed, setMyTv, startTv, tvStatus, usePresence, useTvStatus } from '../lib/scoreReveal'
@@ -25,7 +25,7 @@ const CATCH_STEP_MS = 900
 const CATCH_TWEEN_MS = 800
 const CATCH_TAIL_MS = 1200
 // 〔使用者決定 2026-12-09，規則 186〕鍵盤開著時有項目揭曉：鍵盤上方浮出迷你賽況（半透明、點擊穿透），這麼久後淡掉
-const MINI_SHOW_MS = 3500
+const MINI_SHOW_MS = 4500
 // 管理員強制跳過：把「強制」標記留 3 秒，讓其他手機有時間收到
 const FORCE_MS = 3000
 // 〔使用者決定 2026-12-09〕字幕可關閉，存這支手機的瀏覽器，預設開；關了馬照跑
@@ -130,9 +130,9 @@ export default function ScoreViz({
   const cuTimer = useRef<number | null>(null)
   // 迷你賽況：snapRef＝算出「某組已揭曉項目」每位玩家的淨分；flashedRef＝上次已為幾項沒看到的揭曉閃過；miniToRef＝迷你賽況目前顯示的分數
   const [mini, setMini] = useState<MiniState | null>(null)
-  const snapRef = useRef<((ids: Set<string>) => MiniPlayer[]) | null>(null)
+  const snapRef = useRef<((ids: Set<string>) => MiniSnap) | null>(null)
   const flashedRef = useRef(0)
-  const miniToRef = useRef<Record<string, number> | null>(null)
+  const miniToRef = useRef<MiniSnap | null>(null)
   const miniTimer = useRef<number | null>(null)
 
   const evalSeeing = useCallback(() => {
@@ -220,17 +220,12 @@ export default function ScoreViz({
     if (n <= flashedRef.current) return
     flashedRef.current = n
     const snap = snapRef.current
-    if (!snap || tvBusyRef.current || !(document.activeElement instanceof HTMLInputElement)) return
+    // 〔使用者決定 2026-12-09〕手機上某一項全部玩家都填完（賽馬不在畫面內或鍵盤開著）就立刻浮出，不要求輸入框還有焦點（點別處收鍵盤後資料才存，那時焦點已不在輸入框）
+    if (!snap || tvBusyRef.current || !window.matchMedia?.('(pointer: coarse)').matches) return
     const to = snap(new Set(cur))
-    const fromNets = miniToRef.current ?? Object.fromEntries(snap(seen).map((m) => [m.id, m.net]))
-    miniToRef.current = Object.fromEntries(to.map((m) => [m.id, m.net]))
-    const all = to.flatMap((m) => [m.net, fromNets[m.id] ?? 0])
-    setMini((prev) => ({
-      key: (prev?.key ?? 0) + 1,
-      lo: Math.min(0, ...all),
-      hi: Math.max(1, ...all),
-      players: to.map((m) => ({ ...m, from: fromNets[m.id] ?? 0 })),
-    }))
+    const from = miniToRef.current ?? snap(seen)
+    miniToRef.current = to
+    setMini((prev) => ({ key: (prev?.key ?? 0) + 1, from, to }))
     if (miniTimer.current !== null) window.clearTimeout(miniTimer.current)
     miniTimer.current = window.setTimeout(() => {
       miniTimer.current = null
@@ -271,7 +266,9 @@ export default function ScoreViz({
   if (rows.length === 0 || live.length === 0) return null
 
   const liveIds = live.map((p) => p.id)
-  const shownRow = rows.map((row) => revealAll || rowRevealed(table, row, liveIds))
+  // 〔使用者決定 2026-12-09〕最後三分之一全部填完、電視還沒開（開電視前的那一次重畫）也先壓住，賽馬與折線圖才不會在電視開始前或播放中偷跑
+  const preHold = !revealAll && lateDone && tvStatus(table.id) === undefined
+  const shownRow = rows.map((row) => revealAll || (rowRevealed(table, row, liveIds) && !(preHold && lateIds.includes(row.id))))
   shownIdsRef.current = rows.filter((_, i) => shownRow[i]).map((r) => r.id)
   revealAllRef.current = revealAll
   tvBusyRef.current = tv !== null || tvStatus(table.id) === 'playing'
@@ -281,13 +278,29 @@ export default function ScoreViz({
   const rawIdx = rows.map((_, i) => i).filter((i) => shownRow[i] || (lateDone && lateIds.includes(rows[i].id)))
 
   const nameFor = (p: GameTableData['players'][number]) => (nameOf ? nameOf(p) : p.name)
-  snapRef.current = (ids) =>
-    live.map((p, i) => ({
-      id: p.id,
-      letter: (nameFor(p) || '?').slice(0, 1),
-      color: PLAYER_COLORS[i % PLAYER_COLORS.length],
-      net: rows.reduce((sum, row) => (ids.has(row.id) ? sum + rowPoints(row, cellValue(table, row, p.id)) : sum), 0),
-    }))
+  // 迷你賽況用：算出「某組已揭曉項目」時的賽馬排行與折線圖資料（和主畫面的 lanes、series 同一套算法）
+  snapRef.current = (ids) => ({
+    lanes: live.map((p) => {
+      let filled = 0
+      let pendingPen = 0
+      rows.forEach((row) => {
+        if (ids.has(row.id)) filled += 1
+        else if (row.sign === -1) pendingPen += 1
+      })
+      const net = rows.reduce((sum, row) => (ids.has(row.id) ? sum + rowPoints(row, cellValue(table, row, p.id)) : sum), 0)
+      return { p: p.id, name: nameFor(p), net, filled, total: rows.length, pendingPen }
+    }),
+    series: live.map((p, idx) => {
+      let sum = 0
+      const pts = [{ i: 0, v: 0 }]
+      rows.forEach((row, ri) => {
+        if (!ids.has(row.id)) return
+        sum += rowPoints(row, cellValue(table, row, p.id))
+        pts.push({ i: ri + 1, v: sum })
+      })
+      return { id: p.id, name: nameFor(p), color: PLAYER_COLORS[idx % PLAYER_COLORS.length], pts }
+    }),
+  })
   const pointsAt = (pid: string, ri: number) => rowPoints(rows[ri], cellValue(table, rows[ri], pid))
   // 依 seq 揭曉到第 k 項時的淨分
   const netAt = (pid: string, seq: number[], k: number) => seq.slice(0, k).reduce((sum, ri) => sum + pointsAt(pid, ri), 0)
@@ -537,10 +550,10 @@ function TvSet({
   )
 }
 
-// 〔規則 186〕迷你賽況：一人一條細條（顏色圓點＋橫條＋分數），照座位順序排、不依分數換位，條從舊分數長到新分數。
-// 浮在手機鍵盤正上方，半透明、點擊穿透（pointer-events: none），不搶鍵盤焦點；有開減少動態效果就不做長的動畫。
-type MiniPlayer = { id: string; letter: string; color: string; net: number }
-type MiniState = { key: number; lo: number; hi: number; players: (MiniPlayer & { from: number })[] }
+// 〔規則 186，2026-12-09 改版〕迷你賽況：跟主畫面同一組元件（排行、折線圖、環形賽道），縮在鍵盤正上方，半透明、點擊穿透（pointer-events: none），
+// 不搶鍵盤焦點。先用舊分數畫，下一個畫面更新才換成新分數，讓棋子與折線從舊位置動到新位置（有開減少動態效果就不做長的動畫）。
+type MiniSnap = { lanes: RaceLane[]; series: LineSeries[] }
+type MiniState = { key: number; from: MiniSnap; to: MiniSnap }
 
 function MiniRace({ mini }: { mini: MiniState }) {
   const [go, setGo] = useState(false)
@@ -561,22 +574,18 @@ function MiniRace({ mini }: { mini: MiniState }) {
       vv.removeEventListener('scroll', update)
     }
   }, [])
-  const span = Math.max(1, mini.hi - mini.lo)
-  const frac = (v: number) => Math.min(1, Math.max(0.02, (v - mini.lo) / span))
-  const h = Math.max(12, Math.min(18, Math.floor(110 / mini.players.length)))
+  const snap = go ? mini.to : mini.from
+  if (snap.lanes.length < 2) return null
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   return createPortal(
-    <div className="mr-float on" style={{ bottom: kb + 8, '--mr-h': `${h}px` } as CSSProperties} aria-hidden="true">
-      {mini.players.map((m) => (
-        <div className="mr-lane" key={m.id}>
-          <span className="mr-dot" style={{ background: m.color }}>
-            {m.letter}
-          </span>
-          <span className="mr-track">
-            <span className="mr-bar" style={{ background: m.color, transform: `scaleX(${frac(go ? m.net : m.from)})` }} />
-          </span>
-          <span className="mr-num">{fmt(go ? m.net : m.from)}</span>
-        </div>
-      ))}
+    <div className="mr-float on" style={{ bottom: kb + 8 }} aria-hidden="true">
+      <ScoreRace
+        lanes={snap.lanes}
+        selP={null}
+        rowCount={snap.lanes[0].total}
+        moveMs={calm ? 1 : 2200}
+        below={<ScoreLine series={snap.series} k={snap.lanes[0].total} selP={null} mini />}
+      />
     </div>,
     document.body,
   )

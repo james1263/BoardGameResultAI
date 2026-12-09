@@ -28,9 +28,9 @@
   content: '';
   transform: translateX(-50%) rotate(-2deg);
 }
+/* 〔使用者決定 2026-12-09〕不再限制高度：以前上限 min(52vh, 400px)，手指放在表格上往下滑會變成捲表格、很難滑到下面的賽馬動畫；現在表格全部顯示，往下滑一律捲整頁（只剩人多時的左右捲動） */
 .sg-scroll {
-  overflow: auto;
-  max-height: min(52vh, 400px);
+  overflow-x: auto;
   padding-bottom: 4px;
 }
 .sg-board {
@@ -341,5 +341,4 @@
 .sg-paper.sg-full .sg-scroll {
   flex: 1;
   min-height: 0;
-  max-height: none;
 }
