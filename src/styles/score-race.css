@@ -437,3 +437,71 @@
 :root[data-theme="dark"] .sl-tick {
   fill: #a3b0a5;
 }
+
+/* 〔規則 186〕鍵盤開著時，有項目揭曉就在鍵盤上方浮出幾秒的迷你賽況：半透明、點擊穿透，不影響輸入 */
+.mr-float {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 99999;
+  width: min(360px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(24, 34, 27, 0.72);
+  color: #ffffff;
+  font-size: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.mr-float.on {
+  opacity: 1;
+}
+.mr-lane {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--mr-h, 18px);
+}
+.mr-dot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.mr-track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.mr-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  border-radius: 3px;
+  transform-origin: left center;
+  transition: transform 2.2s ease-in-out;
+}
+.mr-num {
+  flex: none;
+  min-width: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mr-bar {
+    transition: none;
+  }
+}
+

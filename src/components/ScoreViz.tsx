@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { cellValue, type GameTableData } from '../lib/gameTable'
-import { endTv, isFilled, lateRows, clearMyTv, registerViz, revealedTotal, rowRevealed, setMyTv, setUnseen, startTv, tvStatus, usePresence, useTvStatus } from '../lib/scoreReveal'
+import { endTv, isFilled, lateRows, clearMyTv, revealedTotal, rowRevealed, setMyTv, startTv, tvStatus, usePresence, useTvStatus } from '../lib/scoreReveal'
 import { fmt, rowPoints } from '../lib/scoreSheet'
 import ScoreRace, { HorsePawn, MOVE_MS, PLAYER_COLORS, loadStyle, type RaceLane } from './ScoreRace'
 import ScoreLine, { type LineSeries } from './ScoreLine'
@@ -23,6 +24,8 @@ const CATCH_START_MS = 700
 const CATCH_STEP_MS = 900
 const CATCH_TWEEN_MS = 800
 const CATCH_TAIL_MS = 1200
+// 〔使用者決定 2026-12-09，規則 186〕鍵盤開著時有項目揭曉：鍵盤上方浮出迷你賽況（半透明、點擊穿透），這麼久後淡掉
+const MINI_SHOW_MS = 3500
 // 管理員強制跳過：把「強制」標記留 3 秒，讓其他手機有時間收到
 const FORCE_MS = 3000
 // 〔使用者決定 2026-12-09〕字幕可關閉，存這支手機的瀏覽器，預設開；關了馬照跑
@@ -125,6 +128,12 @@ export default function ScoreViz({
   const seeingRef = useRef(true) // 真的看得到：在畫面內且沒開著數字鍵盤（iOS 鍵盤蓋住也算在畫面內，所以另外看有沒有輸入框在打字）
   const ioObs = useRef<IntersectionObserver | null>(null)
   const cuTimer = useRef<number | null>(null)
+  // 迷你賽況：snapRef＝算出「某組已揭曉項目」每位玩家的淨分；flashedRef＝上次已為幾項沒看到的揭曉閃過；miniToRef＝迷你賽況目前顯示的分數
+  const [mini, setMini] = useState<MiniState | null>(null)
+  const snapRef = useRef<((ids: Set<string>) => MiniPlayer[]) | null>(null)
+  const flashedRef = useRef(0)
+  const miniToRef = useRef<Record<string, number> | null>(null)
+  const miniTimer = useRef<number | null>(null)
 
   const evalSeeing = useCallback(() => {
     const typing = document.activeElement instanceof HTMLInputElement
@@ -161,12 +170,11 @@ export default function ScoreViz({
     cuTimer.current = window.setTimeout(step, CATCH_START_MS)
   }, [])
 
-  // 賽馬區塊的元素：登記給提示條（知道要捲去哪），並監看它在不在畫面內
+  // 賽馬區塊的元素：監看它在不在畫面內
   const attach = useCallback(
     (el: HTMLElement | null) => {
       ioObs.current?.disconnect()
       ioObs.current = null
-      registerViz(table.id, el)
       if (!el || typeof IntersectionObserver === 'undefined') return
       const o = new IntersectionObserver(
         ([e]) => {
@@ -178,7 +186,7 @@ export default function ScoreViz({
       o.observe(el)
       ioObs.current = o
     },
-    [table.id, evalSeeing],
+    [evalSeeing],
   )
 
   // 輸入框獲得或失去焦點＝鍵盤開或收
@@ -198,20 +206,37 @@ export default function ScoreViz({
     }
   }, [evalSeeing])
 
-  // 每次重畫後：看得到就把「看過的」更新到現在；看不到就通知計分紙「有幾項還沒看到」（終局全部揭曉、不需要）
+  // 每次重畫後：看得到就把「看過的」更新到現在；看不到（鍵盤開著）而且有新揭曉的項目，就在鍵盤上方浮出迷你賽況（終局全部揭曉、電視播放中都不需要）
   useEffect(() => {
     const cur = shownIdsRef.current
     if (!seenRef.current) seenRef.current = new Set(cur)
-    if (revealAllRef.current) {
+    if (revealAllRef.current || seeingRef.current) {
       seenRef.current = new Set(cur)
-      setUnseen(table.id, 0)
-    } else if (seeingRef.current) {
-      seenRef.current = new Set(cur)
-      setUnseen(table.id, 0)
-    } else {
-      const seen = seenRef.current
-      setUnseen(table.id, cur.filter((id) => !seen.has(id)).length)
+      flashedRef.current = 0
+      return
     }
+    const seen = seenRef.current
+    const n = cur.filter((id) => !seen.has(id)).length
+    if (n <= flashedRef.current) return
+    flashedRef.current = n
+    const snap = snapRef.current
+    if (!snap || tvBusyRef.current || !(document.activeElement instanceof HTMLInputElement)) return
+    const to = snap(new Set(cur))
+    const fromNets = miniToRef.current ?? Object.fromEntries(snap(seen).map((m) => [m.id, m.net]))
+    miniToRef.current = Object.fromEntries(to.map((m) => [m.id, m.net]))
+    const all = to.flatMap((m) => [m.net, fromNets[m.id] ?? 0])
+    setMini((prev) => ({
+      key: (prev?.key ?? 0) + 1,
+      lo: Math.min(0, ...all),
+      hi: Math.max(1, ...all),
+      players: to.map((m) => ({ ...m, from: fromNets[m.id] ?? 0 })),
+    }))
+    if (miniTimer.current !== null) window.clearTimeout(miniTimer.current)
+    miniTimer.current = window.setTimeout(() => {
+      miniTimer.current = null
+      miniToRef.current = null
+      setMini(null)
+    }, MINI_SHOW_MS)
   })
 
   const rows = table.scoreRows
@@ -237,7 +262,7 @@ export default function ScoreViz({
       if (cuTimer.current !== null) window.clearTimeout(cuTimer.current)
       if (forceTimer.current !== null) window.clearTimeout(forceTimer.current)
       clearMyTv(table.id)
-      setUnseen(table.id, 0)
+      if (miniTimer.current !== null) window.clearTimeout(miniTimer.current)
       if (holdRef.current) endTv(table.id)
     },
     [table.id],
@@ -256,6 +281,13 @@ export default function ScoreViz({
   const rawIdx = rows.map((_, i) => i).filter((i) => shownRow[i] || (lateDone && lateIds.includes(rows[i].id)))
 
   const nameFor = (p: GameTableData['players'][number]) => (nameOf ? nameOf(p) : p.name)
+  snapRef.current = (ids) =>
+    live.map((p, i) => ({
+      id: p.id,
+      letter: (nameFor(p) || '?').slice(0, 1),
+      color: PLAYER_COLORS[i % PLAYER_COLORS.length],
+      net: rows.reduce((sum, row) => (ids.has(row.id) ? sum + rowPoints(row, cellValue(table, row, p.id)) : sum), 0),
+    }))
   const pointsAt = (pid: string, ri: number) => rowPoints(rows[ri], cellValue(table, rows[ri], pid))
   // 依 seq 揭曉到第 k 項時的淨分
   const netAt = (pid: string, seq: number[], k: number) => seq.slice(0, k).reduce((sum, ri) => sum + pointsAt(pid, ri), 0)
@@ -383,6 +415,7 @@ export default function ScoreViz({
       ) : (
         <ScoreLine series={series} k={rows.length} selP={selP} />
       )}
+      {mini && !tv && <MiniRace key={mini.key} mini={mini} />}
       {tv && raceOk && (
         <TvSet
           tv={tv}
@@ -501,5 +534,50 @@ function TvSet({
         </button>
       </div>
     </div>
+  )
+}
+
+// 〔規則 186〕迷你賽況：一人一條細條（顏色圓點＋橫條＋分數），照座位順序排、不依分數換位，條從舊分數長到新分數。
+// 浮在手機鍵盤正上方，半透明、點擊穿透（pointer-events: none），不搶鍵盤焦點；有開減少動態效果就不做長的動畫。
+type MiniPlayer = { id: string; letter: string; color: string; net: number }
+type MiniState = { key: number; lo: number; hi: number; players: (MiniPlayer & { from: number })[] }
+
+function MiniRace({ mini }: { mini: MiniState }) {
+  const [go, setGo] = useState(false)
+  const [kb, setKb] = useState(0)
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setGo(true))
+    return () => window.cancelAnimationFrame(id)
+  }, [])
+  useLayoutEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const update = () => setKb(Math.max(0, window.innerHeight - vv.height - vv.offsetTop))
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+    }
+  }, [])
+  const span = Math.max(1, mini.hi - mini.lo)
+  const frac = (v: number) => Math.min(1, Math.max(0.02, (v - mini.lo) / span))
+  const h = Math.max(12, Math.min(18, Math.floor(110 / mini.players.length)))
+  return createPortal(
+    <div className="mr-float on" style={{ bottom: kb + 8, '--mr-h': `${h}px` } as CSSProperties} aria-hidden="true">
+      {mini.players.map((m) => (
+        <div className="mr-lane" key={m.id}>
+          <span className="mr-dot" style={{ background: m.color }}>
+            {m.letter}
+          </span>
+          <span className="mr-track">
+            <span className="mr-bar" style={{ background: m.color, transform: `scaleX(${frac(go ? m.net : m.from)})` }} />
+          </span>
+          <span className="mr-num">{fmt(go ? m.net : m.from)}</span>
+        </div>
+      ))}
+    </div>,
+    document.body,
   )
 }

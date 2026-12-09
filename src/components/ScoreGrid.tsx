@@ -4,7 +4,7 @@ import IconView from './IconView'
 import { PLAYER_COLORS } from './ScoreRace'
 import { cellValue, clampValue, linkedResource, type GameTableData, type TablePlayer } from '../lib/gameTable'
 import { fmt } from '../lib/scoreSheet'
-import { missingIds, revealedTotal, showViz, useTvStatus, useUnseen } from '../lib/scoreReveal'
+import { missingIds, revealedTotal, useTvStatus } from '../lib/scoreReveal'
 import { useBackClose } from '../lib/useBackClose'
 import '../styles/score-sheet.css'
 import '../styles/score-paper.css'
@@ -26,7 +26,6 @@ function ScoreCell({
   hidden,
   label,
   reg,
-  onFocusCell,
   onCommit,
   onEnter,
 }: {
@@ -36,7 +35,6 @@ function ScoreCell({
   hidden: boolean
   label: string
   reg: (el: HTMLInputElement | null) => void
-  onFocusCell: () => void
   onCommit: (n: number) => void
   onEnter: () => void
 }) {
@@ -57,7 +55,6 @@ function ScoreCell({
       aria-label={label}
       onFocus={(e) => {
         setDraft(hidden || value === undefined ? '' : String(value))
-        onFocusCell()
         e.currentTarget.select()
       }}
       onChange={(e) => {
@@ -102,7 +99,6 @@ export default function ScoreGrid({
   revealAll?: boolean
 }) {
   useTvStatus(table.id) // 電視轉播播放中，最後三分之一先不揭曉；播完才重畫
-  const unseen = useUnseen(table.id) // 鍵盤開著時，下方賽馬有幾項新揭曉還沒看到
   const rows = table.scoreRows
   const live = order.filter((p) => !p.left)
   const liveIds = live.map((p) => p.id)
@@ -151,9 +147,6 @@ export default function ScoreGrid({
     if (!canEdit(p)) continue
     for (const row of rows) if (!linkedResource(table, row)) editable.push(keyOf(p.id, row.id))
   }
-  const [active, setActive] = useState<string | null>(null)
-  const [typing, setTyping] = useState(false)
-  const [kbBottom, setKbBottom] = useState(0)
   // 全螢幕：只顯示完整計分表（不含賽馬、折線圖）；手機返回鍵先收全螢幕
   const [full, setFull] = useState(false)
   useBackClose(() => setFull(false), full)
@@ -162,11 +155,6 @@ export default function ScoreGrid({
     if (!k) return
     const el = inputs.current.get(k)
     if (el) el.focus()
-  }
-  const hopTo = (dir: 1 | -1): string | undefined => {
-    if (!active) return undefined
-    const i = editable.indexOf(active)
-    return i < 0 ? undefined : editable[i + dir]
   }
   // Enter：同一欄的下一項；已經是最後一項就收鍵盤
   function enter(pid: string, rowId: string) {
@@ -177,36 +165,14 @@ export default function ScoreGrid({
     else (document.activeElement as HTMLElement | null)?.blur()
   }
 
-  // 手機鍵盤高度：讓「上一格｜下一格｜完成」貼在鍵盤上方
-  useLayoutEffect(() => {
-    if (!typing) return
-    const vv = window.visualViewport
-    if (!vv) return
-    const update = () => setKbBottom(Math.max(0, window.innerHeight - vv.height - vv.offsetTop))
-    update()
-    vv.addEventListener('resize', update)
-    vv.addEventListener('scroll', update)
-    return () => {
-      vv.removeEventListener('resize', update)
-      vv.removeEventListener('scroll', update)
-    }
-  }, [typing])
-
-  const noFocus = (event: { preventDefault: () => void }) => event.preventDefault()
   // 欄寬：自己的欄比較寬，其他人等寬；人少時撐滿整張紙，人多時才橫向捲動
   const BASE = { big: 92, mid: 60, small: 52 }
   const boardMin = 64 + cols.reduce((sum, p) => sum + BASE[sizeOf(p)], 0)
   const nameShown = (n: string) => (AUTO_RE.test(n.trim()) ? '' : n)
 
   const paper = (
-    <div className={`sg-paper${typing ? ' sg-typing' : ''}${full ? ' sg-full' : ''}`} style={{ '--sg-rows': Math.max(1, rows.length) } as CSSProperties}>
-      <div
-        className="sg-scroll"
-        onFocus={(e) => setTyping(e.target instanceof HTMLInputElement)}
-        onBlur={(e) => {
-          if (!(e.relatedTarget instanceof HTMLInputElement)) setTyping(false)
-        }}
-      >
+    <div className={`sg-paper${full ? ' sg-full' : ''}`} style={{ '--sg-rows': Math.max(1, rows.length) } as CSSProperties}>
+      <div className="sg-scroll">
         <div className="sg-board" style={{ minWidth: boardMin }}>
           <div className="sg-labels">
             <div className="sg-head sg-lab-head">
@@ -276,7 +242,6 @@ export default function ScoreGrid({
                             if (el) inputs.current.set(k, el)
                             else inputs.current.delete(k)
                           }}
-                          onFocusCell={() => setActive(k)}
                           onCommit={(n) => onSet(p.id, row.id, n)}
                           onEnter={() => enter(p.id, row.id)}
                         />
@@ -297,28 +262,6 @@ export default function ScoreGrid({
         </div>
       </div>
 
-      {typing &&
-        createPortal(
-          <>
-          {unseen > 0 && (
-            <button type="button" className="ss-kb-hint" style={{ bottom: kbBottom }} onMouseDown={noFocus} onClick={() => showViz(table.id)}>
-              🐎 賽況有 {unseen} 項更新 ↓
-            </button>
-          )}
-          <div className="ss-kbbar" style={{ bottom: kbBottom }} role="toolbar" aria-label="輸入工具列">
-            <button type="button" disabled={!hopTo(-1)} onMouseDown={noFocus} onClick={() => focusKey(hopTo(-1))}>
-              上一格
-            </button>
-            <button type="button" disabled={!hopTo(1)} onMouseDown={noFocus} onClick={() => focusKey(hopTo(1))}>
-              下一格
-            </button>
-            <button type="button" className="ss-kb-done" onMouseDown={noFocus} onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>
-              完成
-            </button>
-          </div>
-          </>,
-          document.body,
-        )}
     </div>
   )
   return full ? createPortal(paper, document.body) : paper
