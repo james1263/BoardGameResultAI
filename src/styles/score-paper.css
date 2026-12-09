@@ -28,9 +28,6 @@
   content: '';
   transform: translateX(-50%) rotate(-2deg);
 }
-.sg-paper.sg-typing {
-  padding-bottom: 70px;
-}
 .sg-scroll {
   overflow: auto;
   max-height: min(52vh, 400px);
