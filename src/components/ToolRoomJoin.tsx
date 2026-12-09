@@ -3,19 +3,21 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { signInWithGoogle } from '../lib/googleLogin'
 import { useBackClose } from '../lib/useBackClose'
+import { useToolRoomRollRows } from '../lib/useToolRoomRolls'
 import { useToolRoomValues } from '../lib/useToolRoomValues'
 import { MAX_DICE, newDiceGroup, rollGroup } from '../lib/gameTable'
 import type { RollPart } from '../lib/diceRollSync'
 import IconView from './IconView'
-import ToolRoomRolls from './ToolRoomRolls'
+import { DiceTicker, RollsView } from './DiceRollPanel'
 import {
-  claimToolSeat,
   clearToolToken,
+  fetchMyNickname,
   fetchToolRoomInfo,
   joinToolRoom,
   readToolToken,
   diceToolOf,
   releaseToolSeat,
+  renameToolSeat,
   resToolOf,
   rollToolRoom,
   scoreToolOf,
@@ -27,7 +29,7 @@ import {
 } from '../lib/toolRoom'
 import '../styles/tool-room.css'
 
-// 掃小工具房間 QR Code 進來的人：登入 → 選「玩家 N」入座 → 自己那位置頂放大。
+// 掃小工具房間 QR Code 進來的人：登入 → 自動入座（依序拿下一格，名字＝暱稱，點名字可改）→ 自己那位置頂放大。
 // 入座後可以改自己那位的資源數字（即時同步）；骰子、計分表的同步是之後的批次。App.tsx 掛一個 <ToolRoomJoin /> 就好。
 const MAX_ROOM_VALUE = 9999
 type Phase =
@@ -42,8 +44,8 @@ export default function ToolRoomJoin() {
   const [info, setInfo] = useState<ToolRoomInfo | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
-  // 已入座後，按「換位」才回到選位置
-  const [changing, setChanging] = useState(false)
+  // 改自己這一格的名字：null＝沒在改，字串＝輸入中的內容
+  const [editName, setEditName] = useState<string | null>(null)
   // 已經進到房間就不要因為登入狀態事件（換分頁回來也會觸發）重跑加入檢查
   const inRoomRef = useRef(false)
   // 資源數字（key＝座位|列 id）：進房讀回來的、別人改的、自己剛改的；沒有就用起始值
@@ -61,7 +63,7 @@ export default function ToolRoomJoin() {
     setToken(null)
     setInfo(null)
     setNote('')
-    setChanging(false)
+    setEditName(null)
     setServed({})
   }, [])
 
@@ -79,7 +81,9 @@ export default function ToolRoomJoin() {
         return
       }
       setPhase({ kind: 'checking' })
-      const res = await joinToolRoom(token as string)
+      const nick = await fetchMyNickname()
+      if (cancelled) return
+      const res = await joinToolRoom(token as string, nick)
       if (cancelled) return
       if ('error' in res) {
         setPhase({ kind: 'message', text: res.error })
@@ -93,6 +97,8 @@ export default function ToolRoomJoin() {
         setPhase({ kind: 'message', text: '這個房間已經結束了。' })
       } else if (res.status === 'ended') {
         setPhase({ kind: 'message', text: '加入時間已過（連結只有 30 分鐘），請房主重新建立房間。' })
+      } else if (res.status === 'full') {
+        setPhase({ kind: 'message', text: '這個房間已經滿了（最多 8 人）。' })
       } else if (res.status === 'not_logged_in') {
         setPhase({ kind: 'login' })
       } else if (res.room) {
@@ -133,6 +139,7 @@ export default function ToolRoomJoin() {
 
   // 入座後才讀得到數字；Realtime 只轉送別人改的
   const seatedRoom = info && info.mySeat !== null ? roomId : null
+  const rollRows = useToolRoomRollRows(seatedRoom)
   useToolRoomValues(seatedRoom, (e) => {
     if (e.tool === 'score') {
       setServedScore((cur) => ({ ...cur, [`${e.seat}|${e.row}`]: e.value }))
@@ -216,27 +223,37 @@ export default function ToolRoomJoin() {
     })
   }
 
-  async function pick(seat: number) {
-    if (!roomId || busy) return
+  // 離開後（或被房主移除後）再掃同一個連結的效果：重新加入，回到原位或拿下一個空格
+  async function rejoin() {
+    if (!token || busy) return
     setBusy(true)
     setNote('')
-    const res = await claimToolSeat(roomId, seat)
+    const nick = await fetchMyNickname()
+    const res = await joinToolRoom(token, nick)
     setBusy(false)
-    if (typeof res === 'object') {
+    if ('error' in res) {
       setNote(res.error)
-    } else if (res === 'taken') {
-      setNote('這個位置剛剛被別人選走了，請選另一個。')
-    } else if (res === 'ended') {
+    } else if (res.status === 'full') {
+      setNote('這個房間已經滿了（最多 8 人）。')
+    } else if (res.status === 'ended') {
       setNote('加入時間已過，新的人不能入座了。')
-    } else if (res === 'closed') {
+    } else if (res.status === 'closed') {
       setNote('這個房間已經結束了。')
-    } else if (res === 'not_vip') {
+    } else if (res.status === 'not_vip') {
       setNote('需要 VIP 才能入座。')
-    } else if (res !== 'ok') {
-      setNote('入座失敗（' + res + '）。')
-    } else {
-      setChanging(false)
+    } else if (res.status === 'invalid') {
+      setNote('這個連結無效，或房間已經被清掉。')
     }
+    await refresh()
+  }
+
+  async function saveName() {
+    if (!roomId || editName === null || busy) return
+    setBusy(true)
+    const ok = await renameToolSeat(roomId, editName)
+    setBusy(false)
+    if (!ok) setNote('名字沒有改成功，請確認網路。')
+    setEditName(null)
     await refresh()
   }
 
@@ -245,13 +262,12 @@ export default function ToolRoomJoin() {
     setBusy(true)
     await releaseToolSeat(roomId)
     setBusy(false)
-    setChanging(false)
     await refresh()
   }
 
   if (!token) return null
 
-  const seated = info && info.mySeat !== null && !changing
+  const seated = info && info.mySeat !== null
   let body: ReactNode
 
   if (phase.kind === 'checking') {
@@ -277,7 +293,27 @@ export default function ToolRoomJoin() {
       <>
         <div className="tr-mine">
           <span className="tr-mine-tag">你是</span>
-          <b>{seatLabel(info.names, mine)}</b>
+          {editName === null ? (
+            <button type="button" className="tr-name-btn" aria-label="改名字" onClick={() => setEditName(info.names[mine] ?? '')}>
+              <b>{seatLabel(info.names, mine)}</b>
+            </button>
+          ) : (
+            <>
+              <input
+                className="tr-name-input"
+                value={editName}
+                maxLength={20}
+                autoFocus
+                onChange={(event) => setEditName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') void saveName()
+                }}
+              />
+              <button type="button" className="tr-btn tr-sub" disabled={busy} onClick={() => void saveName()}>
+                儲存
+              </button>
+            </>
+          )}
           <small>玩家 {mine + 1}</small>
         </div>
         {resTool ? (
@@ -411,7 +447,11 @@ export default function ToolRoomJoin() {
             </button>
           </div>
         )}
-        {roomId && (resTool || diceTool) && <ToolRoomRolls roomId={roomId} />}
+        {roomId && diceTool && (
+          <RollsView rolls={rollRows} error="" canClear={false} onClear={() => undefined} high>
+            <DiceTicker />
+          </RollsView>
+        )}
         <ul className="tr-list">
           {/* 規則 70：自己置頂，下面從自己的下一位開始、環狀排列（例如 4 人、自己是玩家 3 → 4、1、2）；沒有順位資料時照玩家 N 編號 */}
           {info.names
@@ -430,14 +470,11 @@ export default function ToolRoomJoin() {
                     ))}
                   </span>
                 )}
-                <small>{info.taken.includes(s) ? '已入座' : '還沒人'}</small>
+                <small>{info.taken.includes(s) ? '已入座' : info.left.includes(s) ? '已離開' : '還沒人'}</small>
               </li>
             ))}
         </ul>
         <div className="tr-actions">
-          <button type="button" className="tr-btn tr-sub" disabled={busy} onClick={() => setChanging(true)}>
-            換位置
-          </button>
           <button type="button" className="tr-btn tr-sub" disabled={busy} onClick={() => void leave()}>
             離開座位
           </button>
@@ -445,34 +482,14 @@ export default function ToolRoomJoin() {
       </>
     )
   } else {
-    const open = info.open || info.mySeat !== null
     body = (
       <>
-        <p className="tr-note">{open ? '選一個玩家位置，只能改自己那位的數字。' : '加入時間已過，新的人不能入座。'}</p>
-        <div className="tr-seats">
-          {info.names.map((_, s) => {
-            const takenByOther = info.taken.includes(s) && s !== info.mySeat
-            return (
-              <button
-                key={s}
-                type="button"
-                className={`tr-seat${s === info.mySeat ? ' mine' : ''}`}
-                disabled={busy || !open || takenByOther}
-                onClick={() => void pick(s)}
-              >
-                <b>{seatLabel(info.names, s)}</b>
-                <small>{takenByOther ? '已有人' : s === info.mySeat ? '你目前在這裡' : '可選'}</small>
-              </button>
-            )
-          })}
+        <p className="tr-note">你目前不在這個房間的座位上（已離開，或被房主移出）。</p>
+        <div className="tr-actions">
+          <button type="button" className="tr-btn" disabled={busy} onClick={() => void rejoin()}>
+            重新加入
+          </button>
         </div>
-        {changing && (
-          <div className="tr-actions">
-            <button type="button" className="tr-btn tr-sub" onClick={() => setChanging(false)}>
-              取消換位
-            </button>
-          </div>
-        )}
       </>
     )
   }

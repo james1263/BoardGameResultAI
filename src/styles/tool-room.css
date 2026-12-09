@@ -51,3 +51,25 @@
 .tr-totals li.me { border-width: 2px; font-weight: 700; }
 :root[data-theme="dark"] .tr-totals li { border-color: rgba(255, 255, 255, 0.25); }
 :root[data-theme="dark"] .tr-neg { color: #f2b8b5; }
+/* 接在 src\styles\tool-room.css 最後面（新元素，沒有舊規則可改）：入座後點自己名字改名 */
+.tr-name-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tr-name-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

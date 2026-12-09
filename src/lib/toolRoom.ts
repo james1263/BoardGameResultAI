@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import type { RollPart } from './diceRollSync'
 
-// 小工具房間（規則 64／68）：建房、掃碼連結、入座。資料表與函式見 BoardGameSQL/tool_rooms.sql。
+// 小工具房間（規則 64／68／178④）：建房、掃碼連結、自動入座。資料表與函式見 BoardGameSQL/tool_rooms.sql 與 tool_room_auto_seat.sql。
 // 掃碼連結用 ?tool=<token>，和聚會報到的 ?join= 分開存、分開處理。
 
 export const TOOL_ROOM_KEY = 'boardgame-toolroom-token'
@@ -107,6 +107,8 @@ export type ToolRoomInfo = {
   names: string[]
   count: number
   taken: number[]
+  // 已離開的座位（格子保留，房主可移除；再掃同一個連結會回到原位）
+  left: number[]
   mySeat: number | null
   open: boolean
   closed: boolean
@@ -156,6 +158,19 @@ export function clearToolToken() {
   }
 }
 
+// 自己的暱稱：建房、入座時帶進去當座位名字；查不到就回空字串（畫面顯示「玩家N」）
+export async function fetchMyNickname(): Promise<string> {
+  try {
+    const { data: auth } = await supabase.auth.getUser()
+    const uid = auth.user?.id
+    if (!uid) return ''
+    const { data } = await supabase.from('player_profiles').select('nickname').eq('id', uid).maybeSingle()
+    return String((data as { nickname?: string | null } | null)?.nickname ?? '').trim()
+  } catch {
+    return ''
+  }
+}
+
 function errText(message: string): string {
   if (message.includes('not vip')) return '建立房間需要 VIP。'
   if (message.includes('not logged in')) return '請先登入。'
@@ -165,25 +180,30 @@ function errText(message: string): string {
   return message
 }
 
+// 建房：房主自動占第 1 格（名字＝暱稱），一開始只有 1 人，之後掃碼的 VIP 依序自動入座
 export async function createToolRoom(
   title: string,
-  names: string[],
+  name: string,
 ): Promise<{ id: string; token: string } | { error: string }> {
-  const { data, error } = await supabase.rpc('tool_room_create', { p_title: title, p_names: names })
+  const { data, error } = await supabase.rpc('tool_room_create', { p_title: title, p_name: name })
   if (error) return { error: errText(error.message) }
   const row = (data as Array<{ out_room: string; out_token: string }> | null)?.[0]
   if (!row) return { error: '建房失敗，沒有回傳資料。' }
   return { id: row.out_room, token: row.out_token }
 }
 
-export type JoinStatus = 'not_logged_in' | 'invalid' | 'not_vip' | 'owner' | 'already' | 'closed' | 'ended' | 'ok'
+export type JoinStatus = 'not_logged_in' | 'invalid' | 'not_vip' | 'owner' | 'already' | 'closed' | 'ended' | 'full' | 'ok'
 
-export async function joinToolRoom(token: string): Promise<{ status: JoinStatus; room: string | null } | { error: string }> {
-  const { data, error } = await supabase.rpc('tool_room_join', { p_token: token })
+// 掃碼加入並自動入座（一次完成）：ok＝剛坐下、already＝以前坐過（含離開後回來）、owner＝房主
+export async function joinToolRoom(
+  token: string,
+  name: string,
+): Promise<{ status: JoinStatus; room: string | null; seat: number | null } | { error: string }> {
+  const { data, error } = await supabase.rpc('tool_room_join', { p_token: token, p_name: name })
   if (error) return { error: errText(error.message) }
-  const row = (data as Array<{ out_status: JoinStatus; out_room: string | null }> | null)?.[0]
+  const row = (data as Array<{ out_status: JoinStatus; out_room: string | null; out_seat: number | null }> | null)?.[0]
   if (!row) return { error: '加入失敗，沒有回傳資料。' }
-  return { status: row.out_status, room: row.out_room }
+  return { status: row.out_status, room: row.out_room, seat: row.out_seat }
 }
 
 export async function fetchToolRoomInfo(room: string): Promise<ToolRoomInfo | { error: string }> {
@@ -195,6 +215,7 @@ export async function fetchToolRoomInfo(room: string): Promise<ToolRoomInfo | { 
       out_names: unknown
       out_count: number
       out_taken: unknown
+      out_left: unknown
       out_my_seat: number | null
       out_open: boolean
       out_closed: boolean
@@ -205,11 +226,13 @@ export async function fetchToolRoomInfo(room: string): Promise<ToolRoomInfo | { 
   if (!row) return { error: '找不到這個房間。' }
   const names = Array.isArray(row.out_names) ? row.out_names.map((n) => String(n ?? '')) : []
   const taken = Array.isArray(row.out_taken) ? row.out_taken.map((n) => Number(n)) : []
+  const left = Array.isArray(row.out_left) ? row.out_left.map((n) => Number(n)) : []
   return {
     title: row.out_title,
     names,
     count: row.out_count,
     taken,
+    left,
     mySeat: row.out_my_seat,
     open: row.out_open,
     closed: row.out_closed,
@@ -218,12 +241,16 @@ export async function fetchToolRoomInfo(room: string): Promise<ToolRoomInfo | { 
   }
 }
 
-export type ClaimResult = 'ok' | 'taken' | 'ended' | 'closed' | 'not_vip' | 'not_logged_in' | 'no_room' | 'bad_seat'
+// 改自己這一格的名字（房主也是自己那格）；空白＝顯示「玩家N」
+export async function renameToolSeat(room: string, name: string): Promise<boolean> {
+  const { error } = await supabase.rpc('tool_room_rename_seat', { p_room: room, p_name: name })
+  return !error
+}
 
-export async function claimToolSeat(room: string, seat: number): Promise<ClaimResult | { error: string }> {
-  const { data, error } = await supabase.rpc('tool_room_claim_seat', { p_room: room, p_seat: seat })
-  if (error) return { error: errText(error.message) }
-  return String(data) as ClaimResult
+// 房主移除某一格（不能移除自己那格；那格的數字一併刪掉）
+export async function removeToolSeat(room: string, seat: number): Promise<boolean> {
+  const { data, error } = await supabase.rpc('tool_room_remove_seat', { p_room: room, p_seat: seat })
+  return !error && data === true
 }
 
 export async function releaseToolSeat(room: string): Promise<boolean> {

@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { summarize } from '../lib/gameTable'
 import { KEEP_ROLLS, type RollRow } from '../lib/diceRollSync'
-import '../styles/dice-feed.css'
 
-// 遊戲桌骰子分頁下方：這桌最近 5 筆擲骰結果（大家同步看到），管理者可清除
+// 一組骰子的結果：同一面放一起（×幾顆），數字由大到小，文字面照出現順序
+export function rollLine(r: string[]): string {
+  const count = new Map<string, number>()
+  for (const x of r) count.set(x, (count.get(x) ?? 0) + 1)
+  const labels = [...count.keys()]
+  if (labels.every((l) => /^-?\d+(\.\d+)?$/.test(l))) labels.sort((a, b) => Number(b) - Number(a))
+  return labels.map((l) => ((count.get(l) ?? 0) > 1 ? `${l}×${count.get(l)}` : l)).join('、')
+}
+
+// 大家的擲骰抽屜裡的清單：最新的在最上面，管理者可清除（再按一次才清）
 
 function timeText(at: number): string {
   return new Date(at).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -41,19 +48,12 @@ export default function DiceRollFeed({
     onClear()
   }
 
-  if (rolls.length === 0 && !error) return null
-
   return (
-    <div className="dtf-root">
-      <div className="dtf-head">
-        <b>大家的擲骰（最近 {KEEP_ROLLS} 筆）</b>
+    <div className="drl-list-wrap">
+      <div className="drl-sub">
+        <span>最近 {KEEP_ROLLS} 筆，最新在最上面</span>
         {canClear && rolls.length > 0 && (
-          <button
-            type="button"
-            className={`dtf-clear${armed ? ' armed' : ''}`}
-            aria-label={armed ? '再按一次，清除紀錄' : '清除紀錄'}
-            onClick={pressClear}
-          >
+          <button type="button" className={`drl-clear${armed ? ' armed' : ''}`} aria-label={armed ? '再按一次，清除紀錄' : '清除紀錄'} onClick={pressClear}>
             {armed ? (
               '再按一次'
             ) : (
@@ -64,17 +64,18 @@ export default function DiceRollFeed({
           </button>
         )}
       </div>
-      {error && <p className="dtf-err">{error}</p>}
-      <ul className="dtf-list">
+      {error && <p className="drl-err">{error}</p>}
+      {rolls.length === 0 && !error && <p className="drl-empty">還沒有人擲骰。</p>}
+      <ul className="drl-list">
         {rolls.map((x) => (
           <li key={x.id}>
-            <p className="dtf-who">
+            <p className="drl-who">
               <b>{x.who}</b>
               <span>{timeText(x.at)}</span>
             </p>
             {x.parts.map((p, i) => (
-              <p key={i} className="dtf-part">
-                <span aria-hidden="true">{p.i}</span> {p.n}：{summarize(p.r)}
+              <p key={i} className="drl-part">
+                <span aria-hidden="true">{p.i}</span> {p.n}：{rollLine(p.r)}
               </p>
             ))}
           </li>

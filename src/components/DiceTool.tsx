@@ -108,10 +108,10 @@ function SingleDice({
     // 自訂骰面：從骰面袋抽；一般骰：1 到面數
     const draw = (): Array<number | string> =>
       custom ? rollGroup({ ...custom, count: n }) : Array.from({ length: n }, () => randInt(s))
-    // 數字結果從小排到大；自訂骰面照抽出的順序
+    // 數字結果從大排到小（同點數會排在一起）；自訂骰面照抽出的順序
     const finalValues = custom
       ? draw()
-      : (draw() as number[]).sort((x, y) => x - y)
+      : (draw() as number[]).sort((x, y) => y - x)
     cup.start(() => {
       setValues(finalValues)
       if (custom) {
@@ -238,7 +238,7 @@ function SingleDice({
       </div>
       )}
 
-      <DiceCup dice={cupDice} phase={cup.phase} onTap={() => (cup.phase === 'covered' ? cup.open() : roll('tap'))} />
+      <DiceCup dice={cupDice} phase={cup.phase} onDone={cup.finish} onTap={() => (cup.phase === 'covered' ? cup.open() : roll('tap'))} />
       {done && (custom || count > 1) && (
         <p className="gt-dice-tip">{custom ? summarize(values.map(String)) : `合計 ${total}`}</p>
       )}
@@ -248,9 +248,12 @@ function SingleDice({
         <div className="gt-counts">
           <div className="gt-counts-title">各點數出現幾顆</div>
           <div className="gt-counts-grid">
-            {faceCounts.map((n, i) => (
-              <span key={i} className={`gt-count${n > 0 ? ' has' : ''}`}>
-                <span className="gt-count-face">{i + 1}</span>
+            {faceCounts
+              .map((n, i) => ({ n, face: i + 1 }))
+              .reverse()
+              .map(({ n, face }) => (
+              <span key={face} className={`gt-count${n > 0 ? ' has' : ''}`}>
+                <span className="gt-count-face">{face}</span>
                 <span className="gt-count-n">{n}</span>
               </span>
             ))}
@@ -293,9 +296,9 @@ function labelOf(g: DiceGroup): string {
   return g.faces.every((f) => NUM_RE.test(f.label) && f.qty === 1) ? `d${g.faces.length}` : '自訂骰'
 }
 
-// 同類型排在一起：數字由小到大；文字／符號照骰面順序
+// 同類型排在一起：數字由大到小；文字／符號照骰面順序
 function sortResults(g: DiceGroup, list: string[]): string[] {
-  if (list.every((x) => NUM_RE.test(x))) return [...list].sort((a, b) => Number(a) - Number(b))
+  if (list.every((x) => NUM_RE.test(x))) return [...list].sort((a, b) => Number(b) - Number(a))
   const order = g.faces.map((f) => f.label)
   return [...list].sort((a, b) => order.indexOf(a) - order.indexOf(b))
 }
@@ -400,16 +403,16 @@ function MultiDice({
           </li>
         ))}
       </ul>
-      <DiceCup dice={cupDice} phase={cup.phase} onTap={() => (cup.phase === 'covered' ? cup.open() : roll())} />
+      <DiceCup dice={cupDice} phase={cup.phase} onDone={cup.finish} onTap={() => (cup.phase === 'covered' ? cup.open() : roll())} />
       {done && anyNumeric && allNumeric && <p className="gt-dice-tip">全部合計 {grandTotal}</p>}
       <CupModeSelect mode={cup.mode} onChange={cup.setMode} disabled={rolling} />
 
       {done && (
         <div className="gt-counts">
           <div className="gt-counts-title">各組結果</div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7 }}>
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', gap: 8, overflowX: 'auto', fontSize: 14, lineHeight: 1.7 }}>
             {groups.filter((g) => countOf(g) > 0).map((g) => (
-              <li key={g.id}>
+              <li key={g.id} style={{ flex: '0 0 auto', whiteSpace: 'nowrap', padding: '2px 10px', border: '1px solid rgba(128,128,128,0.35)', borderRadius: 12 }}>
                 <b>{labelOf(g)}</b>：{summarize(res[g.id] ?? [])}
               </li>
             ))}

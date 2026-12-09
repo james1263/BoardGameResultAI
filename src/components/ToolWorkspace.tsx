@@ -12,7 +12,7 @@ import ToolHistory from './ToolHistory'
 import ToolRoomQr from './ToolRoomQr'
 import { useVip } from '../lib/useVip'
 import { useIsAdmin } from '../lib/useIsAdmin'
-import ToolRoomRolls from './ToolRoomRolls'
+import { DiceTicker, RollsView } from './DiceRollPanel'
 import GameSheetPicker, { type PickGame } from './GameSheetPicker'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
@@ -22,6 +22,7 @@ import { DeleteButton, SwipeRow } from './SwipeRow'
 import {
   closeToolRoom,
   createToolRoom,
+  fetchMyNickname,
   rollToolRoom,
   setToolRoomConfig,
   setToolRoomValue,
@@ -29,6 +30,7 @@ import {
   type ToolRoomTool,
 } from '../lib/toolRoom'
 import type { RollPart } from '../lib/diceRollSync'
+import { useToolRoomRollRows } from '../lib/useToolRoomRolls'
 import { useToolRoomSeats } from '../lib/useToolRoomSeats'
 import { useToolRoomValues } from '../lib/useToolRoomValues'
 import { checkVip, clearResourceSnapshot, historyKindOf, liveAmount, saveWithGame, type SheetTemplate } from '../lib/scoreSheet'
@@ -159,11 +161,13 @@ export default function ToolWorkspace({
   // 資源計數器每位玩家現在的數量（PlayView 回報，上方玩家小卡顯示用）
   const [resValues, setResValues] = useState<Array<Record<string, number>>>([])
   // 小工具房間（QR 加入）：按標題列 QR 圖示才建房；房間存在時 qrOpen 控制分享視窗
-  const [room, setRoom] = useState<{ id: string; token: string; sig: string } | null>(null)
+  const [room, setRoom] = useState<{ id: string; token: string } | null>(null)
   const [qrOpen, setQrOpen] = useState(false)
-  const roomRef = useRef<{ id: string; token: string; sig: string } | null>(null)
+  const roomRef = useRef<{ id: string; token: string } | null>(null)
   const roomBusy = useRef(false)
-  const seatTaken = useToolRoomSeats(room?.id ?? null)
+  const seatRows = useToolRoomSeats(room?.id ?? null)
+  const seatTaken = seatRows.filter((s) => !s.left).map((s) => s.seat)
+  const rollRows = useToolRoomRollRows(room?.id ?? null)
   // 房間數字同步（資源計數器）：remoteRef 由 PlayView 登記，收到別人改的數字就寫進去；
   // pushedRef 記錄「已經和房間一致」的值（key＝座位|列 id），之後只送有差異的格子
   const remoteRef = useRef<((seat: number, row: string, value: number) => void) | null>(null)
@@ -259,7 +263,7 @@ export default function ToolWorkspace({
   // 小工具房間：房主擲的骰子送進房間，掃碼的人也看得到
   function sendRoll(parts: RollPart[]) {
     const r = roomRef.current
-    if (r) void rollToolRoom(r.id, '房主', parts)
+    if (r) void rollToolRoom(r.id, players[0]?.trim() || '房主', parts)
   }
 
   function record(text: string) {
@@ -554,10 +558,7 @@ export default function ToolWorkspace({
   }
 
   roomRef.current = room
-  // 玩家名單（人數＋名字）的簽名：建房時記下來，之後不一樣就代表名單改過了
-  const playersSig = JSON.stringify(players.map((n) => n.trim()))
-
-  // 標題列 QR 圖示：第一次按建房（用目前的玩家名單），之後只是重新顯示 QR Code
+  // 標題列 QR 圖示：第一次按建房（房主用自己的暱稱占第 1 格），之後只是重新顯示 QR Code
   async function openRoom() {
     if (room) {
       setQrOpen(true)
@@ -565,40 +566,24 @@ export default function ToolWorkspace({
     }
     if (roomBusy.current) return
     roomBusy.current = true
-    const res = await createToolRoom(game?.label || '小工具', players.map((n) => n.trim()))
+    const nick = await fetchMyNickname()
+    const res = await createToolRoom(game?.label || '小工具', nick)
     roomBusy.current = false
     if ('error' in res) {
       await showNotice(res.error)
       return
     }
-    setRoom({ ...res, sig: playersSig })
+    setRoom(res)
     setQrOpen(true)
   }
 
-  // 房主改了玩家人數或名字：停手 1.5 秒後結束舊房間、用新名單建一間新的（新連結與 QR Code，舊的失效、已入座的人要重新掃）
-  async function rebuildRoom() {
-    const old = roomRef.current
-    if (!old || roomBusy.current) return
-    roomBusy.current = true
-    const names = players.map((n) => n.trim())
-    await closeToolRoom(old.id)
-    const res = await createToolRoom(game?.label || '小工具', names)
-    roomBusy.current = false
-    if ('error' in res) {
-      setRoom(null)
-      setQrOpen(false)
-      await showNotice('玩家名單改了，但重建房間失敗：' + res.error + '。舊房間已結束，請再按一次 QR 圖示重新建立。')
-      return
-    }
-    setRoom({ ...res, sig: JSON.stringify(names) })
-  }
-  const rebuildRef = useRef(rebuildRoom)
-  rebuildRef.current = rebuildRoom
+  // 有房間時，玩家名單由座位決定（第 1 格＝房主，之後掃碼的人依序進來）；空白名字顯示「玩家N」
   useEffect(() => {
-    if (!room || room.sig === playersSig) return
-    const t = window.setTimeout(() => void rebuildRef.current(), 1500)
-    return () => window.clearTimeout(t)
-  }, [room, playersSig])
+    if (!room || seatRows.length === 0) return
+    const size = Math.max(...seatRows.map((s) => s.seat)) + 1
+    const next = Array.from({ length: size }, (_, i) => seatRows.find((s) => s.seat === i)?.name ?? '')
+    setPlayers((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next))
+  }, [room, seatRows])
 
   // 可以加的工具：還沒加過、也沒排隊的
   const addable = WS_KINDS.filter((k) => !tools.some((t) => t.kind === k) && !queue.includes(k))
@@ -1067,10 +1052,13 @@ export default function ToolWorkspace({
                   {hasPlayerTool && (
                     <>
                       <p className="tw-menu-tip">玩家（人數與名字只用在這次）</p>
-                      {room && <p className="tw-menu-tip">已建立 QR 房間：人數或名字改了會自動重建房間，舊 QR Code 失效、已入座的人要重新掃。</p>}
-                      <HelpScope api={helpApi}>
-                        <PlayersSetup names={players} onChange={setPlayers} />
-                      </HelpScope>
+                      {room ? (
+                        <p className="tw-menu-tip">已建立 QR 房間：玩家由掃碼的人依序加入（上限 8 人），名字用各自的暱稱。</p>
+                      ) : (
+                        <HelpScope api={helpApi}>
+                          <PlayersSetup names={players} onChange={setPlayers} />
+                        </HelpScope>
+                      )}
                       {tools.some((t) => t.kind === 'timer') && players.length > 1 && (
                         <>
                           <p className="tw-menu-tip">計時器輪替順序（預設照玩家順序，可上下調整）</p>
@@ -1149,6 +1137,13 @@ export default function ToolWorkspace({
                   </div>
                 )}
 
+                {/* 大家的擲骰：最新一筆跑馬燈，點了開抽屜（只有開了 QR 房間才有） */}
+                {room && (
+                  <RollsView rolls={rollRows} error="" canClear={false} onClear={() => undefined}>
+                    <DiceTicker />
+                  </RollsView>
+                )}
+
                 {/* 只有一個工具時不需要分頁 */}
                 {tools.length > 1 && (
                   <div className="tw-tabs" role="tablist">
@@ -1202,7 +1197,6 @@ export default function ToolWorkspace({
                         {t.kind === 'dice' && t.dice && (
                           <div className="tw-plain">
                             <DiceTool config={t.dice} history={history} onRecord={record} onRolled={sendRoll} />
-                            {room && <ToolRoomRolls roomId={room.id} />}
                           </div>
                         )}
                         {t.kind === 'timer' && t.timer && (

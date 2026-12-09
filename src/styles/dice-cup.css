@@ -1,4 +1,4 @@
-/* 骰盅（DiceCup.tsx）：小工具與聚會房間共用 */
+/* 骰盅（DiceCup.tsx）：小工具與聚會房間共用。骰子與骰盅動畫一律播放，不理會減少動態效果（使用者決定 2026-12-09） */
 .dc-root.dc-root {
   display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%;
   padding: 8px 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; overflow: hidden;
@@ -15,7 +15,7 @@
   filter: drop-shadow(0 4px 3px rgba(0,0,0,0.45));
 }
 .dc-body {
-  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
+  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
   background: linear-gradient(145deg, #fffdf4 0%, #efe6cc 60%, #cfc29c 100%); color: #1d1d1d; font-weight: 800; line-height: 1;
 }
 .dc-s6 { border-radius: 22%; box-shadow: inset -2px -3px 5px rgba(0,0,0,0.18), inset 2px 2px 3px #fff; }
@@ -30,7 +30,7 @@
 .dc-pips i { align-self: center; justify-self: center; width: 70%; aspect-ratio: 1; border-radius: 50%; }
 .dc-pips i.on { background: #222; }
 
-/* 盅：搖的時候半透明看得到裡面，蓋住時不透明，打開時往上掀走 */
+/* 盅：idle 與 open 時不見；搖的時候半透明看得到裡面；蓋住與 reveal 時不透明 */
 .dc-cup {
   position: absolute; left: 6px; right: 6px; top: 12px; bottom: 4px; display: block; pointer-events: none;
   border-radius: 48% 48% 22px 22px / 62% 62% 22px 22px;
@@ -42,25 +42,129 @@
   position: absolute; top: -9px; left: 50%; width: 44px; height: 18px; margin-left: -22px;
   border-radius: 12px; background: #d9a441;
 }
+.dc-idle .dc-cup, .dc-open .dc-cup { transform: translateY(-115%) rotate(-12deg); opacity: 0; }
 .dc-shaking .dc-cup { opacity: 0.22; }
 .dc-shaking .dc-stage { animation: dc-jolt 0.22s linear infinite; }
-.dc-open .dc-cup { transform: translateY(-115%) rotate(-12deg); opacity: 0; }
-.dc-covered .dc-die, .dc-idle .dc-die { visibility: hidden; }
+.dc-covered .dc-die, .dc-reveal .dc-die { visibility: hidden; }
 .dc-tip { min-height: 1.4em; font-size: 13px; opacity: 0.8; }
+
+/* idle：骰子懸浮在半空，像抽卡包前的待機——上下漂浮、3D 微傾、反光掃過、底下影子隨高度縮放、背景星光閃爍 */
+.dc-shade { display: none; }
+.dc-idle .dc-die { filter: drop-shadow(0 0 7px rgba(255, 236, 160, 0.75)) drop-shadow(0 0 16px rgba(255, 210, 90, 0.35)); }
+.dc-idle .dc-body {
+  animation: dc-float 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.45s);
+}
+.dc-idle .dc-body::after {
+  content: ''; position: absolute; top: -50%; bottom: -50%; left: -50%; width: 200%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.85) 50%, transparent 58%);
+  transform: translateX(-130%); animation: dc-shine 3.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.3s);
+}
+.dc-idle .dc-shade {
+  display: block; position: absolute; left: 12%; right: 12%; bottom: -9px; height: 8px; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55); filter: blur(3px);
+  animation: dc-shade 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.45s);
+}
+.dc-idle .dc-stage { box-shadow: inset 0 6px 18px rgba(0,0,0,0.5), 0 0 0 5px #6b4426, 0 0 28px rgba(255, 226, 140, 0.35); }
+.dc-star {
+  position: absolute; width: 10px; height: 10px; margin: -5px; pointer-events: none; opacity: 0;
+  background: #fff6c0; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: dc-twinkle 2.6s ease-in-out infinite;
+}
+.dc-idle .dc-tip { animation: dc-tip 1.8s ease-in-out infinite; }
+
+/* open：骰到最大點的骰子金邊閃一下 */
+.dc-open .dc-die.dc-top { filter: drop-shadow(0 0 6px #ffd24a) drop-shadow(0 0 14px #ffb800); }
+.dc-open .dc-die.dc-top .dc-body { animation: dc-pop 0.7s ease-out; }
+
+/* reveal：最大點時盅在抖、縫隙漏光，然後金光爆開（點一下可跳過） */
+.dc-glowing .dc-cup {
+  animation: dc-tremble 0.12s linear infinite; border-color: #fff1a8;
+  box-shadow: 0 0 22px 8px rgba(255, 200, 60, 0.9), 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+.dc-fx { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 3; }
+.dc-fx-core {
+  position: absolute; left: 50%; top: 50%; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fff3b0 25%, rgba(255, 200, 60, 0.8) 50%, rgba(255, 200, 60, 0) 70%);
+  opacity: 0; animation: dc-core 1.7s ease-out forwards;
+}
+.dc-fx-rays {
+  position: absolute; left: 50%; top: 50%; width: 620px; height: 620px; margin: -310px 0 0 -310px; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 214, 90, 0.9) 0 7deg, rgba(255, 214, 90, 0) 7deg 22deg);
+  -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 62%); mask-image: radial-gradient(circle, #000 8%, transparent 62%);
+  opacity: 0; animation: dc-rays 1.7s linear forwards;
+}
+.dc-fx-all .dc-fx-rays {
+  background: repeating-conic-gradient(#ff5d5d 0 9deg, #ffd24a 9deg 18deg, #7dff8f 18deg 27deg, #55b8ff 27deg 36deg, #c58bff 36deg 45deg);
+}
+.dc-fx-ring {
+  position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  border: 4px solid #ffe08a; opacity: 0; animation: dc-ring 1.1s ease-out 0.15s forwards;
+}
+.dc-spark {
+  position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; opacity: 0;
+  background: #fff6c0; box-shadow: 0 0 8px 3px rgba(255, 210, 80, 0.9);
+  animation: dc-spark 1.1s ease-out forwards; animation-delay: var(--d, 0s);
+}
+.dc-fx-text {
+  position: absolute; left: 0; right: 0; top: 50%; margin-top: -16px; text-align: center; opacity: 0;
+  font-size: 24px; font-weight: 900; letter-spacing: 0.15em; color: #fff6c0;
+  text-shadow: 0 0 6px #ffb800, 0 0 18px #ff9d00, 0 2px 0 #7a4a00;
+  animation: dc-text 1.7s ease-out forwards;
+}
+
 .dc-mode { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; }
 .dc-mode select {
   font: inherit; color: inherit; background: rgba(128,128,128,0.12);
   border: 1px solid rgba(128,128,128,0.5); border-radius: 8px; padding: 6px 8px;
 }
 .dc-mode option { color: #111; background: #fff; }
+.dc-shake { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; margin-top: 6px; }
+.dc-shake label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.dc-shake p { margin: 0; font-size: 12px; opacity: 0.8; }
+
 @keyframes dc-jolt {
   0%, 100% { transform: translate(0, 0) rotate(0); }
   25% { transform: translate(-4px, 2px) rotate(-1.2deg); }
   75% { transform: translate(4px, -2px) rotate(1.2deg); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .dc-shaking .dc-stage { animation: none; }
-  .dc-cup { transition: none; }
+@keyframes dc-float {
+  0%, 100% { transform: perspective(260px) translateY(0) rotateX(8deg) rotateY(-10deg) rotateZ(-2deg); }
+  50% { transform: perspective(260px) translateY(-10px) rotateX(-6deg) rotateY(12deg) rotateZ(2deg); }
+}
+@keyframes dc-shade { 0%, 100% { transform: scale(1); opacity: 0.55; } 50% { transform: scale(0.7); opacity: 0.25; } }
+@keyframes dc-shine { 0% { transform: translateX(-130%); } 55%, 100% { transform: translateX(130%); } }
+@keyframes dc-twinkle { 0%, 100% { opacity: 0; transform: scale(0.3); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes dc-tip { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes dc-pop { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes dc-tremble {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  75% { transform: translate(2px, -1px); }
+}
+@keyframes dc-core {
+  0% { transform: scale(0.2); opacity: 0; }
+  20% { opacity: 1; }
+  70% { transform: scale(2.2); opacity: 0.9; }
+  100% { transform: scale(3); opacity: 0; }
+}
+@keyframes dc-rays {
+  0% { transform: rotate(0) scale(0.2); opacity: 0; }
+  25% { opacity: 1; }
+  85% { opacity: 0.9; }
+  100% { transform: rotate(110deg) scale(1); opacity: 0; }
+}
+@keyframes dc-ring { 0% { transform: scale(0.3); opacity: 0.9; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes dc-spark {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(1.2); opacity: 0; }
+}
+@keyframes dc-text {
+  0%, 25% { transform: scale(0.3); opacity: 0; }
+  40% { transform: scale(1.25); opacity: 1; }
+  50% { transform: scale(1); }
+  85% { opacity: 1; }
+  100% { transform: scale(1.05); opacity: 0; }
 }
 @media (max-width: 340px) {
   .dc-stage { zoom: 0.9; }

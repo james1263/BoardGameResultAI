@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { DeleteButton, SwipeRow } from './SwipeRow'
-import DiceCup, { CupModeSelect, useDiceCup, type CupDie } from './DiceCup'
+import DiceCup, { CupModeSelect, ShakeToggle, useDiceCup, useShakeRoll, type CupDie } from './DiceCup'
 import { DieIcon, faceCountText } from './DiceEditor'
 import { MAX_DICE, type DiceGroup } from '../lib/gameTable'
 import '../styles/dice-tray.css'
@@ -90,7 +90,7 @@ function Chip({
 
 const IS_NUM = /^-?\d+(\.\d+)?$/
 
-// 結果整理：同一面放一起、顯示各面幾顆；全是數字由小到大，文字面照骰面設定的順序
+// 結果整理：同一組骰子放一起 → 同一面放一起、顯示各面幾顆 → 全是數字由大到小，文字面照骰面設定的順序
 function grouped(g: DiceGroup): { label: string; n: number }[] {
   const count = new Map<string, number>()
   for (const r of g.results) count.set(r, (count.get(r) ?? 0) + 1)
@@ -98,7 +98,7 @@ function grouped(g: DiceGroup): { label: string; n: number }[] {
   const labels = [...count.keys()]
   const allNum = labels.every((l) => IS_NUM.test(l))
   labels.sort((a, b) =>
-    allNum ? Number(a) - Number(b) : order.indexOf(a) - order.indexOf(b) || a.localeCompare(b),
+    allNum ? Number(b) - Number(a) : order.indexOf(a) - order.indexOf(b) || a.localeCompare(b),
   )
   return labels.map((label) => ({ label, n: count.get(label) ?? 0 }))
 }
@@ -155,6 +155,9 @@ export default function DiceTray({
   const [inCup, setInCup] = useState<Record<string, number>>({})
   const rollRef = useRef(onRoll)
   rollRef.current = onRoll
+  // 搖晃手機擲骰：搖到時呼叫最新的 roll（沒選骰子或正在擲時 roll 自己會擋掉）
+  const rollNow = useRef<() => void>(() => undefined)
+  const shake = useShakeRoll(() => rollNow.current())
 
   const picked = groups.filter((g) => (pick[g.id] ?? 0) > 0)
   const totalPicked = picked.reduce((s, g) => s + (pick[g.id] ?? 0), 0)
@@ -175,6 +178,7 @@ export default function DiceTray({
     setInCup({ ...pick })
     cup.start(() => rollRef.current())
   }
+  rollNow.current = roll
 
   function change(id: string, delta: number) {
     const n = Math.max(0, Math.min(MAX_DICE, (pick[id] ?? 0) + delta))
@@ -276,9 +280,10 @@ export default function DiceTray({
       )}
 
       {cupDice.length > 0 && (
-        <DiceCup dice={cupDice} phase={cup.phase} onTap={() => (cup.phase === 'covered' ? cup.open() : roll())} />
+        <DiceCup dice={cupDice} phase={cup.phase} onDone={cup.finish} onTap={() => (cup.phase === 'covered' ? cup.open() : roll())} />
       )}
       {groups.length > 0 && <CupModeSelect mode={cup.mode} onChange={cup.setMode} disabled={cup.busy} />}
+      {groups.length > 0 && <ShakeToggle shake={shake} />}
 
       {!cup.busy && rolled.length > 0 && (
         <div className="dt-results">

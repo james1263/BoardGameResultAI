@@ -27,11 +27,13 @@ export function GameFullNav({
   bggName,
   gameName,
   extra,
+  above,
   isAdmin = false,
 }: {
   bggName: string | null
   gameName: string
   extra?: ReactNode
+  above?: ReactNode // 導覽列正上方（擲骰跑馬燈）
   isAdmin?: boolean
 }) {
   const vip = useVip()
@@ -64,8 +66,14 @@ export function GameFullNav({
   // 抽屜是一層視窗：返回鍵先關抽屜，再離開全螢幕
   useBackClose(() => setDrawer(null), drawer !== null)
 
-  if (!bggName) return <>{extra ? <div className="gtb-nav">{extra}</div> : null}</>
-  if (!data && !vip.isVip && !extra) return null
+  if (!bggName)
+    return (
+      <>
+        {above}
+        {extra ? <div className="gtb-nav">{extra}</div> : null}
+      </>
+    )
+  if (!data && !vip.isVip && !extra) return <>{above}</>
 
   function close() {
     setDrawer(null)
@@ -75,6 +83,7 @@ export function GameFullNav({
 
   return (
     <>
+      {above}
       <div className="gtb-nav">
         {data && (
           <button type="button" className="gtb-btn" onClick={() => setDrawer({ kind: 'quick', title: '快速上手', pick: [] })}>

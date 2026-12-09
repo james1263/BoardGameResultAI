@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-// 房主端：目前有哪些座位已被人坐走（Realtime 聽 tool_room_seats，房主讀得到自己房間的座位）
-export function useToolRoomSeats(roomId: string | null): number[] {
-  const [taken, setTaken] = useState<number[]>([])
+export type ToolRoomSeatRow = { seat: number; name: string; left: boolean }
+
+// 房主端：房間裡每一格的名字與是否離開（Realtime 聽 tool_room_seats，房主讀得到自己房間的座位）
+export function useToolRoomSeats(roomId: string | null): ToolRoomSeatRow[] {
+  const [rows, setRows] = useState<ToolRoomSeatRow[]>([])
 
   useEffect(() => {
     if (!roomId) {
-      setTaken([])
+      setRows([])
       return
     }
     let cancelled = false
     async function load() {
-      const { data } = await supabase.from('tool_room_seats').select('seat').eq('room_id', roomId)
+      const { data } = await supabase.from('tool_room_seats').select('seat, name, left_at').eq('room_id', roomId)
       if (cancelled || !data) return
-      setTaken((data as Array<{ seat: number }>).map((r) => r.seat))
+      const list = (data as Array<{ seat: number; name: string | null; left_at: string | null }>)
+        .map((r) => ({ seat: r.seat, name: r.name ?? '', left: r.left_at !== null }))
+        .sort((a, b) => a.seat - b.seat)
+      setRows(list)
     }
     void load()
     const channel = supabase
@@ -29,5 +34,5 @@ export function useToolRoomSeats(roomId: string | null): number[] {
     }
   }, [roomId])
 
-  return taken
+  return rows
 }

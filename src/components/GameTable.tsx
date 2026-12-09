@@ -6,7 +6,7 @@ import ScoreViz from './ScoreViz'
 import TableHoldings from './TableHoldings'
 import DiceEditor, { DiceQuickBar, customDiceName, faceCountText } from './DiceEditor'
 import DiceTray from './DiceTray'
-import DiceRollFeed from './DiceRollFeed'
+import { DiceRollsScope, DiceTicker, useRollsCtx } from './DiceRollPanel'
 import RowsTable, { ConfirmPop } from './RowsTable'
 import EndTableDialog, { type EndTool } from './EndTableDialog'
 import IconView from './IconView'
@@ -60,7 +60,7 @@ import {
   tableViewOrder,
 } from '../lib/gameTable'
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
-import { useDiceRolls, type RollPart } from '../lib/diceRollSync'
+import { type RollPart } from '../lib/diceRollSync'
 import { fetchRemoteDraft, fetchSetupLocks, useSetupDraftSync, useSetupLocks, type SetupLock } from '../lib/setupDraftSync'
 import SetupHelp, { LockBanner } from './SetupHelp'
 import { FullShell, GameFullNav } from './GameFullScreen'
@@ -919,7 +919,9 @@ function Play({
   const [renameMsg, setRenameMsg] = useState('')
   // 「…」設定畫面目前選的分頁：某個工具，或 'players'（玩家與帳號綁定）
   const [mTab, setMTab] = useState('')
-  const dr = useDiceRolls(table.id)
+  const dr = useRollsCtx()
+  // 管理者要改別人的資源：先連點兩下對方的小卡才進編輯（防誤觸）
+  const lastTap = useRef<{ id: string; t: number } | null>(null)
 
   const resOn = toolActive(table, 'resource')
   const scoreOn = toolActive(table, 'score')
@@ -1007,7 +1009,7 @@ function Play({
       log: [parts.join('；'), ...b.log].slice(0, 5),
     }))
     // 桌子沒結束、而且是管理者或這桌綁定的玩家：把結果同步給大家；其他人只在自己手機顯示
-    if (!table.closed && (isAdmin || hasMine)) void dr.roll(sync, '管理者')
+    if (!table.closed && (isAdmin || hasMine)) void dr.roll(sync, mySeat ? playerLabel(table.bggName, mySeat) : '管理者')
   }
 
   function reroll(gid: string, index: number) {
@@ -1137,6 +1139,17 @@ function Play({
               const editing = canRename && renameId === `s:${p.id}`
               const openCard = () => {
                 if (!resOn) return
+                if (isAdmin && !mine && !table.closed) {
+                  const now = Date.now()
+                  if (!lastTap.current || lastTap.current.id !== p.id || now - lastTap.current.t > 450) {
+                    lastTap.current = { id: p.id, t: now }
+                    const hint = '連點兩下小卡，才能編輯別人的資源'
+                    setRenameMsg(hint)
+                    window.setTimeout(() => setRenameMsg((cur) => (cur === hint ? '' : cur)), 2200)
+                    return
+                  }
+                  lastTap.current = null
+                }
                 setTab('players')
                 setOpenPlayer(p.id)
               }
@@ -1342,7 +1355,6 @@ function Play({
             onRoll={rollPicked}
             onReroll={reroll}
           />
-          <DiceRollFeed rolls={dr.rolls} error={dr.error} canClear={isAdmin} onClear={() => void dr.clear()} />
         </>
       )}
 
@@ -2023,6 +2035,7 @@ export default function GameTable({
     // 進行中的桌子（Let's start）用全螢幕；沒設定完成的桌子維持原本的小畫面
     const full = table.phase === 'play'
     const shell = (
+      <DiceRollsScope tableId={table.id} isAdmin={isAdmin}>
       <div className={`gtb-root gtb-root-x${full ? ' gtb-full' : ''}`}>
         <div className="gtb-head">
           <p className="gtb-title">{table.title.trim() || '未命名的一桌'}</p>
@@ -2286,6 +2299,7 @@ export default function GameTable({
             bggName={table.bggName}
             gameName={table.title.trim()}
             isAdmin={isAdmin}
+            above={<DiceTicker />}
             extra={
               <>
                 <SeatButton table={table} isAdmin={isAdmin} myId={myId} />
@@ -2316,6 +2330,7 @@ export default function GameTable({
           />
         )}
       </div>
+      </DiceRollsScope>
     )
     return full ? <FullShell onExit={() => setView({ kind: 'list' })}>{shell}</FullShell> : shell
   }

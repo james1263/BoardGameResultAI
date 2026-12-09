@@ -86,6 +86,22 @@
   text-align: left;
 }
 
+/* 全螢幕（規則 178）：跟在原規則旁，不另開蓋寫檔 */
+.tr-backdrop.tr-backdrop-x.tr-full {
+  align-items: stretch;
+  justify-content: stretch;
+  background: transparent;
+}
+
+.tr-sheet.tr-sheet-x.tr-full {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
 .tr-sheet-x .tr-sheet-head {
   display: flex;
   align-items: flex-start;

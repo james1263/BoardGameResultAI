@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
-import type { RollPart } from './diceRollSync'
+import { KEEP_ROLLS, type RollPart, type RollRow } from './diceRollSync'
 
 // 小工具房間的擲骰紀錄：進房讀最近 20 筆，之後 Realtime 收新的（自己擲的也從這裡來，畫面只信資料庫）
 export type RoomRoll = { id: string; who: string; parts: RollPart[]; at: string }
@@ -63,4 +63,19 @@ export function useToolRoomRolls(roomId: string | null): RoomRoll[] {
   }, [roomId])
 
   return rolls
+}
+
+// 給跑馬燈與抽屜用的格式（和遊戲桌的 RollRow 一樣）：只留最近 KEEP_ROLLS 筆，時間轉成毫秒
+export function useToolRoomRollRows(roomId: string | null): RollRow[] {
+  const rolls = useToolRoomRolls(roomId)
+  return useMemo(
+    () =>
+      rolls.slice(0, KEEP_ROLLS).map((r) => ({
+        id: r.id,
+        who: r.who || '玩家',
+        parts: r.parts,
+        at: Date.parse(r.at) || 0,
+      })),
+    [rolls],
+  )
 }
