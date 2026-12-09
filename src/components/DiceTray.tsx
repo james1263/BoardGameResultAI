@@ -140,7 +140,8 @@ export default function DiceTray({
   log?: string[]
   maxGroups: number
   onPick: (next: Record<string, number>) => void
-  onRoll: () => void
+  // 擲骰時呼叫。defer＝「延後執行」：要寫進房間的動作交給它，等金光播完、掀盅那一刻才送出，同桌的人才不會比擲骰的人早看到結果
+  onRoll: (defer: (fn: () => void) => void) => void
   // 舊版「點單顆重擲」已改成整批再擲一次；保留選填屬性，GameTable 仍可傳入
   onReroll?: (gid: string, index: number) => void
   // 骰子的新增、編輯、刪除只在「…」設定畫面做；玩的畫面不傳這三個，就不會出現新增鈕與「管理骰子」
@@ -176,7 +177,7 @@ export default function DiceTray({
   function roll() {
     if (cup.busy || totalPicked === 0) return
     setInCup({ ...pick })
-    cup.start(() => rollRef.current())
+    cup.start(() => rollRef.current(cup.defer))
   }
   rollNow.current = roll
 

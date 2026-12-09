@@ -255,6 +255,68 @@
   }
 }
 
+/* 終局轉播列：固定高度，字幕淡入、右邊是「跳過」 */
+.sv-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: 6px;
+}
+.sv-cap-text {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: sv-cap-in 0.35s ease-out;
+}
+@keyframes sv-cap-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.sv-capbtn {
+  flex: none;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sv-capbtn.off {
+  opacity: 0.45;
+}
+.sv-skip + .sv-capbtn {
+  margin-left: 0;
+}
+.sv-skip {
+  flex: none;
+  margin-left: auto;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 /* 折線圖 */
 .sl-svg {
   display: block;

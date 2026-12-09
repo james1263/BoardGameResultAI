@@ -437,7 +437,7 @@ export default function DiceCup({
   return (
     <button
       type="button"
-      className={`dc-root dc-${phase}${glowTier ? ' dc-glowing' : ''}`}
+      className={`dc-root dc-${phase}${glowTier ? ` dc-glowing dc-glowing-${glowTier}` : ''}`}
       disabled={disabled || phase === 'shaking' || n === 0}
       aria-label={phase === 'covered' ? '開盅' : phase === 'reveal' ? '跳過特效' : '投骰'}
       onClick={() => {
@@ -475,7 +475,14 @@ export default function DiceCup({
         </span>
         {glowTier && (
           <span className={`dc-fx dc-fx-${glowTier}`} aria-hidden="true">
-            <span className="dc-fx-rays" />
+            <span className="dc-fx-dark" />
+            <span className="dc-fx-circle" />
+            <span className="dc-fx-circle dc-fx-circle2" />
+            <span className="dc-fx-pillar" />
+            <span className="dc-fx-beam dc-fx-b1" />
+            <span className="dc-fx-beam dc-fx-b2" />
+            <span className="dc-fx-beam dc-fx-b3" />
+            <span className="dc-fx-beam dc-fx-b4" />
             <span className="dc-fx-core" />
             <span className="dc-fx-ring" />
             {SPARKS.map((s, i) => (
@@ -485,7 +492,7 @@ export default function DiceCup({
                 style={{ '--tx': `${s.tx}px`, '--ty': `${s.ty}px`, '--d': `${s.d}s` } as CSSProperties}
               />
             ))}
-            <span className="dc-fx-text">{glowTier === 'all' ? '全部最大！' : '最大點！'}</span>
+            <span className="dc-fx-flash" />
           </span>
         )}
       </span>

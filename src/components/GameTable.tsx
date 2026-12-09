@@ -988,7 +988,7 @@ function Play({
     setDiceEdit(null)
   }
 
-  function rollPicked() {
+  function rollPicked(defer: (fn: () => void) => void) {
     const pick = box.pick ?? {}
     const rolled = new Map<string, string[]>()
     const parts: string[] = []
@@ -1009,7 +1009,11 @@ function Play({
       log: [parts.join('；'), ...b.log].slice(0, 5),
     }))
     // 桌子沒結束、而且是管理者或這桌綁定的玩家：把結果同步給大家；其他人只在自己手機顯示
-    if (!table.closed && (isAdmin || hasMine)) void dr.roll(sync, mySeat ? playerLabel(table.bggName, mySeat) : '管理者')
+    // 〔規則 182〕延後寫入：金光播完、掀盅那一刻才送出，同桌的人只差網路延遲
+    if (!table.closed && (isAdmin || hasMine)) {
+      const who = mySeat ? playerLabel(table.bggName, mySeat) : '管理者'
+      defer(() => void dr.roll(sync, who))
+    }
   }
 
   function reroll(gid: string, index: number) {

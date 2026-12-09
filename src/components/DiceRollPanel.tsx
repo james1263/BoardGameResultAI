@@ -81,11 +81,16 @@ export function DiceRollsScope({ tableId, isAdmin, children }: { tableId: string
 const FRESH_MS = 15000 // 剛載入時，超過這個時間的舊結果不當成「新結果」
 const SHOW_MS = 6000 // 新結果在跑馬燈停留多久
 
+// 跑馬燈列出「所有組」的結果（和盅裡看到的一樣）；組數太多才收成「…共 N 組」
+const TICKER_MAX = 6
 function tickerText(x: RollRow): string {
-  const first = x.parts[0]
-  if (!first) return `${x.who} 擲骰`
-  const more = x.parts.length > 1 ? `　＋${x.parts.length - 1} 組` : ''
-  return `${x.who} 擲出 ${first.i} ${rollLine(first.r)}${more}`
+  if (x.parts.length === 0) return `${x.who} 擲骰`
+  const shown = x.parts
+    .slice(0, TICKER_MAX)
+    .map((p) => `${p.i} ${rollLine(p.r)}`)
+    .join('　')
+  const more = x.parts.length > TICKER_MAX ? `…共 ${x.parts.length} 組` : ''
+  return `${x.who} 擲出 ${shown}${more}`
 }
 
 export function DiceTicker() {
