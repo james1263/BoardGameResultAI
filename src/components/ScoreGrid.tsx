@@ -4,7 +4,7 @@ import IconView from './IconView'
 import { PLAYER_COLORS } from './ScoreRace'
 import { cellValue, clampValue, linkedResource, type GameTableData, type TablePlayer } from '../lib/gameTable'
 import { fmt } from '../lib/scoreSheet'
-import { missingIds, revealedTotal, useTvStatus } from '../lib/scoreReveal'
+import { missingIds, revealedTotal, showViz, useTvStatus, useUnseen } from '../lib/scoreReveal'
 import { useBackClose } from '../lib/useBackClose'
 import '../styles/score-sheet.css'
 import '../styles/score-paper.css'
@@ -102,6 +102,7 @@ export default function ScoreGrid({
   revealAll?: boolean
 }) {
   useTvStatus(table.id) // 電視轉播播放中，最後三分之一先不揭曉；播完才重畫
+  const unseen = useUnseen(table.id) // 鍵盤開著時，下方賽馬有幾項新揭曉還沒看到
   const rows = table.scoreRows
   const live = order.filter((p) => !p.left)
   const liveIds = live.map((p) => p.id)
@@ -298,6 +299,12 @@ export default function ScoreGrid({
 
       {typing &&
         createPortal(
+          <>
+          {unseen > 0 && (
+            <button type="button" className="ss-kb-hint" style={{ bottom: kbBottom }} onMouseDown={noFocus} onClick={() => showViz(table.id)}>
+              🐎 賽況有 {unseen} 項更新 ↓
+            </button>
+          )}
           <div className="ss-kbbar" style={{ bottom: kbBottom }} role="toolbar" aria-label="輸入工具列">
             <button type="button" disabled={!hopTo(-1)} onMouseDown={noFocus} onClick={() => focusKey(hopTo(-1))}>
               上一格
@@ -308,7 +315,8 @@ export default function ScoreGrid({
             <button type="button" className="ss-kb-done" onMouseDown={noFocus} onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>
               完成
             </button>
-          </div>,
+          </div>
+          </>,
           document.body,
         )}
     </div>

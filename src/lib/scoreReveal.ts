@@ -38,6 +38,43 @@ export function useTvStatus(id: string): TvStatus | undefined {
   )
 }
 
+// 〔使用者決定 2026-12-09，規則 185③ 補充〕賽況提示：鍵盤開著時看不到下方的賽馬，
+// 有新揭曉的項目就通知計分紙（ScoreGrid）冒出提示條；點提示條才收鍵盤並捲到賽馬。只存在這支手機的這次開網頁。
+const unseenMap = new Map<string, number>()
+const unseenListeners = new Set<() => void>()
+export function setUnseen(id: string, n: number) {
+  if ((unseenMap.get(id) ?? 0) === n) return
+  if (n === 0) unseenMap.delete(id)
+  else unseenMap.set(id, n)
+  unseenListeners.forEach((f) => f())
+}
+export function useUnseen(id: string): number {
+  return useSyncExternalStore(
+    (cb) => {
+      unseenListeners.add(cb)
+      return () => {
+        unseenListeners.delete(cb)
+      }
+    },
+    () => unseenMap.get(id) ?? 0,
+  )
+}
+// 賽馬區塊（ScoreViz）登記自己的元素，讓提示條知道要捲去哪
+const vizEls = new Map<string, HTMLElement>()
+export function registerViz(id: string, el: HTMLElement | null) {
+  if (el) vizEls.set(id, el)
+  else vizEls.delete(id)
+}
+// 收鍵盤，等畫面高度回復後把賽馬捲到中央（有開減少動態效果就不用平滑捲動）
+export function showViz(id: string) {
+  const active = document.activeElement
+  if (active instanceof HTMLElement) active.blur()
+  window.setTimeout(() => {
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    vizEls.get(id)?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+  }, 350)
+}
+
 export type ScoreRowT = GameTableData['scoreRows'][number]
 
 export function isFilled(table: GameTableData, pid: string, row: ScoreRowT): boolean {

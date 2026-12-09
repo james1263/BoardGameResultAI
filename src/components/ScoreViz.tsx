@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cellValue, type GameTableData } from '../lib/gameTable'
-import { endTv, isFilled, lateRows, revealedTotal, rowRevealed, startTv, tvStatus, useTvStatus } from '../lib/scoreReveal'
+import { endTv, isFilled, lateRows, registerViz, revealedTotal, rowRevealed, setUnseen, startTv, tvStatus, useTvStatus } from '../lib/scoreReveal'
 import { fmt, rowPoints } from '../lib/scoreSheet'
 import ScoreRace, { HorsePawn, MOVE_MS, PLAYER_COLORS, loadStyle, type RaceLane } from './ScoreRace'
 import ScoreLine, { type LineSeries } from './ScoreLine'
@@ -17,6 +17,12 @@ const STEP_MS = 2200
 // 電視打開後先停一下，讓大家看清楚起跑位置
 const TV_START_MS = 1200
 const TV_END_MS = 2000
+// 〔使用者決定 2026-12-09，規則 185③ 補充〕補播：鍵盤開著或賽馬不在畫面時揭曉的項目，下次看到賽馬時從「上次看到的位置」一項一項補跑到現在
+const CATCH_MAX = 5 // 最多補最近 5 項，更早的直接跳到現在
+const CATCH_START_MS = 700
+const CATCH_STEP_MS = 900
+const CATCH_TWEEN_MS = 800
+const CATCH_TAIL_MS = 1200
 // 〔使用者決定 2026-12-09〕字幕可關閉，存這支手機的瀏覽器，預設開；關了馬照跑
 const CAP_KEY = 'boardgame-race-caption'
 function loadCap(): boolean {
@@ -52,6 +58,107 @@ export default function ScoreViz({
   const autoRef = useRef<() => void>(() => undefined)
   const holdRef = useRef(false)
 
+  // ── 補播與賽況提示 ──
+  const [pend, setPend] = useState<string[]>([]) // 補播中還沒「揭曉」的項目 id
+  const [cu, setCu] = useState(false) // 補播中（賽馬用較短的補間時間）
+  const [cuKey, setCuKey] = useState(0) // 補播開始時重建賽馬，讓它先站在上次看到的位置
+  const seenRef = useRef<Set<string> | null>(null) // 上次看到賽馬時已揭曉的項目 id
+  const shownIdsRef = useRef<string[]>([]) // 現在已揭曉的項目 id（每次重畫更新）
+  const revealAllRef = useRef(false)
+  const tvBusyRef = useRef(false)
+  const ioRef = useRef(typeof IntersectionObserver === 'undefined') // 賽馬區塊在畫面內
+  const seeingRef = useRef(true) // 真的看得到：在畫面內且沒開著數字鍵盤（iOS 鍵盤蓋住也算在畫面內，所以另外看有沒有輸入框在打字）
+  const ioObs = useRef<IntersectionObserver | null>(null)
+  const cuTimer = useRef<number | null>(null)
+
+  const evalSeeing = useCallback(() => {
+    const typing = document.activeElement instanceof HTMLInputElement
+    const now = ioRef.current && !typing
+    const was = seeingRef.current
+    seeingRef.current = now
+    if (!now || was) return
+    // 剛從看不到變成看得到
+    const seen = seenRef.current
+    const cur = shownIdsRef.current
+    seenRef.current = new Set(cur)
+    if (!seen || revealAllRef.current || tvBusyRef.current) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const missed = cur.filter((id) => !seen.has(id)).slice(-CATCH_MAX)
+    if (missed.length === 0) return
+    if (cuTimer.current !== null) window.clearTimeout(cuTimer.current)
+    setCuKey((k) => k + 1)
+    setCu(true)
+    setPend(missed)
+    let left = missed.length
+    const step = () => {
+      setPend((q) => q.slice(1))
+      left -= 1
+      cuTimer.current = window.setTimeout(
+        left > 0
+          ? step
+          : () => {
+              cuTimer.current = null
+              setCu(false)
+            },
+        left > 0 ? CATCH_STEP_MS : CATCH_TAIL_MS,
+      )
+    }
+    cuTimer.current = window.setTimeout(step, CATCH_START_MS)
+  }, [])
+
+  // 賽馬區塊的元素：登記給提示條（知道要捲去哪），並監看它在不在畫面內
+  const attach = useCallback(
+    (el: HTMLElement | null) => {
+      ioObs.current?.disconnect()
+      ioObs.current = null
+      registerViz(table.id, el)
+      if (!el || typeof IntersectionObserver === 'undefined') return
+      const o = new IntersectionObserver(
+        ([e]) => {
+          ioRef.current = e.isIntersecting && (e.intersectionRatio >= 0.3 || e.intersectionRect.height >= 200)
+          evalSeeing()
+        },
+        { threshold: [0, 0.3, 0.6, 1] },
+      )
+      o.observe(el)
+      ioObs.current = o
+    },
+    [table.id, evalSeeing],
+  )
+
+  // 輸入框獲得或失去焦點＝鍵盤開或收
+  useEffect(() => {
+    let t: number | null = null
+    const onIn = () => evalSeeing()
+    const onOut = () => {
+      if (t !== null) window.clearTimeout(t)
+      t = window.setTimeout(evalSeeing, 80)
+    }
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    return () => {
+      document.removeEventListener('focusin', onIn)
+      document.removeEventListener('focusout', onOut)
+      if (t !== null) window.clearTimeout(t)
+    }
+  }, [evalSeeing])
+
+  // 每次重畫後：看得到就把「看過的」更新到現在；看不到就通知計分紙「有幾項還沒看到」（終局全部揭曉、不需要）
+  useEffect(() => {
+    const cur = shownIdsRef.current
+    if (!seenRef.current) seenRef.current = new Set(cur)
+    if (revealAllRef.current) {
+      seenRef.current = new Set(cur)
+      setUnseen(table.id, 0)
+    } else if (seeingRef.current) {
+      seenRef.current = new Set(cur)
+      setUnseen(table.id, 0)
+    } else {
+      const seen = seenRef.current
+      setUnseen(table.id, cur.filter((id) => !seen.has(id)).length)
+    }
+  })
+
   const rows = table.scoreRows
   const live = (order ?? table.players).filter((p) => !p.left)
   const lateIds = lateRows(table).map((r) => r.id)
@@ -62,6 +169,9 @@ export default function ScoreViz({
     if (revealAll || !lateDone || tvStatus(table.id) !== undefined) return
     startTv(table.id)
     holdRef.current = true
+    // 〔規則 185③〕電視開始：這支手機還開著數字鍵盤就收起來（失焦會把打到一半的數字存起來，底部「上一格｜下一格｜完成」列跟著收）
+    const el = document.activeElement
+    if (el instanceof HTMLInputElement) el.blur()
     autoRef.current()
   }, [revealAll, lateDone, table.id])
 
@@ -69,6 +179,8 @@ export default function ScoreViz({
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current)
+      if (cuTimer.current !== null) window.clearTimeout(cuTimer.current)
+      setUnseen(table.id, 0)
       if (holdRef.current) endTv(table.id)
     },
     [table.id],
@@ -78,6 +190,11 @@ export default function ScoreViz({
 
   const liveIds = live.map((p) => p.id)
   const shownRow = rows.map((row) => revealAll || rowRevealed(table, row, liveIds))
+  shownIdsRef.current = rows.filter((_, i) => shownRow[i]).map((r) => r.id)
+  revealAllRef.current = revealAll
+  tvBusyRef.current = tv !== null || tvStatus(table.id) === 'playing'
+  // 補播中：還沒輪到的項目先當作沒揭曉（賽馬、折線圖、排行都只算 shownEff）
+  const shownEff = rows.map((row, i) => shownRow[i] && !pend.includes(row.id))
   // 電視要播的項目：已揭曉的，加上電視壓住的最後三分之一（照項目順序）
   const rawIdx = rows.map((_, i) => i).filter((i) => shownRow[i] || (lateDone && lateIds.includes(rows[i].id)))
 
@@ -153,13 +270,16 @@ export default function ScoreViz({
     if (rawIdx.length > 0) playTv(rawIdx, 0, false)
   }
 
-  const netOf = (pid: string) => revealedTotal(table, pid, liveIds, revealAll)
+  const netOf = (pid: string) =>
+    pend.length === 0
+      ? revealedTotal(table, pid, liveIds, revealAll)
+      : rows.reduce((sum, row, ri) => (shownEff[ri] ? sum + rowPoints(row, cellValue(table, row, pid)) : sum), 0)
 
   const lanes: RaceLane[] = live.map((p) => {
     let filled = 0
     let pendingPen = 0
     rows.forEach((row, ri) => {
-      if (shownRow[ri]) filled += 1
+      if (shownEff[ri]) filled += 1
       else if (row.sign === -1) pendingPen += 1
     })
     return { p: p.id, name: nameFor(p), net: netOf(p.id), filled, total: rows.length, pendingPen }
@@ -169,7 +289,7 @@ export default function ScoreViz({
     let sum = 0
     const pts = [{ i: 0, v: 0 }]
     rows.forEach((row, ri) => {
-      if (!shownRow[ri]) return
+      if (!shownEff[ri]) return
       sum += rowPoints(row, cellValue(table, row, p.id))
       pts.push({ i: ri + 1, v: sum })
     })
@@ -180,16 +300,17 @@ export default function ScoreViz({
   const raceOk = lanes.length >= 2 && lanes[0]?.total !== 0
 
   return (
-    <section className="sv-root" aria-label="分數顯示">
+    <section ref={attach} className="sv-root" aria-label="分數顯示">
       {raceOk ? (
         <ScoreRace
+          key={cuKey}
           lanes={lanes}
           selP={selP}
           rowCount={rows.length}
-          moveMs={MOVE_MS}
+          moveMs={cu ? CATCH_TWEEN_MS : MOVE_MS}
           below={<ScoreLine series={series} k={rows.length} selP={selP} mini />}
           corner={
-            <button type="button" className="sv-replay" aria-label="重播" disabled={rawIdx.length === 0 || tv !== null} onClick={replay}>
+            <button type="button" className="sv-replay" aria-label="重播" disabled={rawIdx.length === 0 || tv !== null || cu} onClick={replay}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7" />
                 <path d="M3 4v5h5" />
@@ -234,6 +355,15 @@ function TvSet({
   onToggleCap: () => void
 }) {
   const kind = loadStyle()
+  const setRef = useRef<HTMLDivElement | null>(null)
+  // 〔規則 185③〕電視出現時捲進畫面中央；等鍵盤收起、畫面高度回復後再捲（尊重減少動態效果）
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      setRef.current?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+    }, 350)
+    return () => window.clearTimeout(t)
+  }, [])
   const n = live.length
   const laneH = Math.max(18, Math.min(34, 240 / n))
   const W = 320
@@ -248,7 +378,7 @@ function TvSet({
   const xOf = (v: number) => X0 + ((v - lo) / (hi - lo)) * (X1 - X0)
   const w = Math.min(laneH * 1.5, 34)
   return (
-    <div className="tv-set" role="img" aria-label="電視轉播">
+    <div ref={setRef} className="tv-set" role="img" aria-label="電視轉播">
       <div className="tv-screen">
         <svg className="tv-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
           <line className="tv-start" x1={xOf(0)} x2={xOf(0)} y1={2} y2={H - 4} />

@@ -507,4 +507,26 @@
   background: #4f8a5d;
   color: #ffffff;
 }
+/* 鍵盤開著時的賽況提示條：貼在輸入工具列正上方（工具列高約 53px） */
+.ss-kb-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 99999;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto 60px;
+  padding: 8px 16px;
+  border: 1px solid #2f5d3a;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #26331f;
+  font-size: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+:root[data-theme="dark"] .ss-kb-hint {
+  border-color: #4f8a5d;
+  background: #2a372d;
+  color: #e8efe0;
+}
 
