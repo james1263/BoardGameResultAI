@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cellValue, type GameTableData } from '../lib/gameTable'
-import { revealedTotal, rowRevealed } from '../lib/scoreReveal'
+import { endTv, isFilled, lateRows, revealedTotal, rowRevealed, startTv, tvStatus, useTvStatus } from '../lib/scoreReveal'
 import { fmt, rowPoints } from '../lib/scoreSheet'
-import ScoreRace, { MOVE_MS, PLAYER_COLORS, type RaceLane } from './ScoreRace'
+import ScoreRace, { HorsePawn, MOVE_MS, PLAYER_COLORS, loadStyle, type RaceLane } from './ScoreRace'
 import ScoreLine, { type LineSeries } from './ScoreLine'
 import '../styles/score-race.css'
 
 // 分數顯示（2026-12-08 使用者決定：不再有「賽馬｜折線圖｜兩者」分頁，固定顯示兩者；第二版版面）：
 // 右邊橢圓賽馬軌道（置中，右下角有「重播」鈕），左上總分排行（名次、名字、總分），左下折線圖。
 // 只算「所有在場玩家都填完」的項目（revealAll＝終局，全部算）。聚會房間的計分頁與終局記分板共用。
-// 重播：從 0 分開始，依計分項目順序一項一項播到目前的結果，每個項目 1.2 秒（項目越多總時間越長）；播放中再按一次就從頭；播完回到目前的即時結果。
-const STEP_MS = 1200
-// 先停在 0 分一下，讓棋子退回起點，再開始播第 1 項
-const REPLAY_START_MS = 400
-// 〔使用者決定 2026-12-09，規則 182，回「照建議」〕終局揭曉自動播一次（同一桌同一次開網頁只播一次），播的時候下方有「轉播字幕」，隨時可「跳過」直接看結果。
-// 字幕由程式依分數變化產生（超前、被扣分、這項拿幾分），不用 AI、零費用。跳過只影響按的人自己的畫面。
-const autoPlayed = new Set<string>()
-const CAPTION_END_MS = 3500
+// 〔使用者決定 2026-12-09〕電視轉播（取代先前的終局轉播列）：最後三分之一全部填完的那一刻，一台電視蓋住跑道和分數條，
+// 螢幕是橫向跑道的特寫（馬的位置依分數），自動播短動畫跑出結果，字幕在電視下方（💬 鈕可關字幕）；電視播完才放出分數。
+// 重播鈕也用電視：從 0 分一項一項播到目前結果。第一版沒有「跳過」（要所有人都點才能跳過，需要新 SQL，之後再做）。
+// 每個項目 2.2 秒（以前 1.2、1.5 秒，使用者覺得棋子像噴出去）。
+const STEP_MS = 2200
+// 電視打開後先停一下，讓大家看清楚起跑位置
+const TV_START_MS = 1200
+const TV_END_MS = 2000
 // 〔使用者決定 2026-12-09〕字幕可關閉，存這支手機的瀏覽器，預設開；關了馬照跑
 const CAP_KEY = 'boardgame-race-caption'
 function loadCap(): boolean {
@@ -26,6 +26,8 @@ function loadCap(): boolean {
     return true
   }
 }
+
+type TvState = { seq: number[]; k: number; go: boolean; ended: boolean }
 
 export default function ScoreViz({
   table,
@@ -42,53 +44,57 @@ export default function ScoreViz({
   // 終局：全部揭曉。否則只算「所有在場玩家都填完」的項目
   revealAll?: boolean
 }) {
-  // step＝null：顯示即時結果；數字：重播中，目前播到第幾個項目
-  const [step, setStep] = useState<number | null>(null)
+  useTvStatus(table.id) // 電視播放中／播完要重畫
+  const [tv, setTv] = useState<TvState | null>(null)
   const timer = useRef<number | null>(null)
-  const capTimer = useRef<number | null>(null)
   const [caption, setCaption] = useState<string | null>(null)
   const [capOn, setCapOn] = useState(loadCap)
-  const replayRef = useRef<() => void>(() => undefined)
-  useEffect(
-    () => () => {
-      if (timer.current !== null) window.clearTimeout(timer.current)
-      if (capTimer.current !== null) window.clearTimeout(capTimer.current)
-    },
-    [],
-  )
-
-  // 揭曉的當下自動播一次（終局、或有人按了「結束」讓分數全揭曉）
-  const ready = table.scoreRows.length > 0 && (order ?? table.players).some((p) => !p.left)
-  useEffect(() => {
-    if (!revealAll || !ready || autoPlayed.has(table.id)) return
-    autoPlayed.add(table.id)
-    replayRef.current()
-  }, [revealAll, ready, table.id])
+  const autoRef = useRef<() => void>(() => undefined)
+  const holdRef = useRef(false)
 
   const rows = table.scoreRows
   const live = (order ?? table.players).filter((p) => !p.left)
+  const lateIds = lateRows(table).map((r) => r.id)
+  const lateDone = lateIds.length > 0 && live.length >= 2 && live.every((p) => lateRows(table).every((r) => isFilled(table, p.id, r)))
+
+  // 最後三分之一全部填完：開電視（先在畫面更新前把這幾項壓住，分數才不會閃出來）
+  useLayoutEffect(() => {
+    if (revealAll || !lateDone || tvStatus(table.id) !== undefined) return
+    startTv(table.id)
+    holdRef.current = true
+    autoRef.current()
+  }, [revealAll, lateDone, table.id])
+
+  // 離開畫面：停計時器；還在播的話放出分數，不要卡住
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+      if (holdRef.current) endTv(table.id)
+    },
+    [table.id],
+  )
+
   if (rows.length === 0 || live.length === 0) return null
 
   const liveIds = live.map((p) => p.id)
   const shownRow = rows.map((row) => revealAll || rowRevealed(table, row, liveIds))
-  const shownIdx = rows.map((_, i) => i).filter((i) => shownRow[i])
-  // 這一刻要算進去的項目：重播時只算播到的那幾個
-  const showRow = step !== null ? rows.map((_, ri) => shownIdx.indexOf(ri) >= 0 && shownIdx.indexOf(ri) < step) : shownRow
+  // 電視要播的項目：已揭曉的，加上電視壓住的最後三分之一（照項目順序）
+  const rawIdx = rows.map((_, i) => i).filter((i) => shownRow[i] || (lateDone && lateIds.includes(rows[i].id)))
 
   const nameFor = (p: GameTableData['players'][number]) => (nameOf ? nameOf(p) : p.name)
   const pointsAt = (pid: string, ri: number) => rowPoints(rows[ri], cellValue(table, rows[ri], pid))
-  // 揭曉到第 k 項時的淨分
-  const netAtStep = (pid: string, k: number) => shownIdx.slice(0, k).reduce((sum, ri) => sum + pointsAt(pid, ri), 0)
-  const leadersAt = (k: number) => {
-    const nets = live.map((p) => ({ p, net: netAtStep(p.id, k) }))
+  // 依 seq 揭曉到第 k 項時的淨分
+  const netAt = (pid: string, seq: number[], k: number) => seq.slice(0, k).reduce((sum, ri) => sum + pointsAt(pid, ri), 0)
+  const leadersAt = (seq: number[], k: number) => {
+    const nets = live.map((p) => ({ p, net: netAt(p.id, seq, k) }))
     const top = Math.max(...nets.map((x) => x.net))
     return nets.filter((x) => x.net === top).map((x) => x.p)
   }
   // 剛揭曉第 s 項（1 起算）的轉播字幕：新的第一名 → 被扣分 → 這項最高分
-  function captionAt(s: number): string {
-    const ri = shownIdx[s - 1]
-    const before = leadersAt(s - 1)
-    const after = leadersAt(s)
+  function captionAt(seq: number[], s: number): string {
+    const ri = seq[s - 1]
+    const before = leadersAt(seq, s - 1)
+    const after = leadersAt(seq, s)
     if (s > 1 && after.length === 1 && !(before.length === 1 && before[0].id === after[0].id)) return `🏁 ${nameFor(after[0])} 衝到第一！`
     const gains = live.map((p) => ({ p, pts: pointsAt(p.id, ri) }))
     const worst = gains.reduce((a, b) => (b.pts < a.pts ? b : a))
@@ -101,7 +107,6 @@ export default function ScoreViz({
   function toggleCap() {
     const next = !capOn
     setCapOn(next)
-    if (!next) setCaption(null)
     try {
       localStorage.setItem(CAP_KEY, next ? '1' : '0')
     } catch {
@@ -109,67 +114,66 @@ export default function ScoreViz({
     }
   }
 
-  function stopTimers() {
+  // 播電視：seq＝要播的項目順序，k0＝從第幾項之後開始（前面的馬先站在那個位置）；hold＝播完要放出被壓住的分數
+  function playTv(seq: number[], k0: number, hold: boolean) {
     if (timer.current !== null) window.clearTimeout(timer.current)
-    if (capTimer.current !== null) window.clearTimeout(capTimer.current)
-    timer.current = null
-    capTimer.current = null
-  }
-
-  // 跳過：不播了，直接回到目前的結果
-  function skip() {
-    stopTimers()
-    setStep(null)
-    setCaption(null)
-  }
-
-  function replay() {
-    stopTimers()
-    const k = shownIdx.length
-    if (k === 0) return
-    let s = 0
-    setStep(0)
+    let k = k0
+    setTv({ seq, k, go: false, ended: false })
     setCaption('🐎 各就各位……')
+    const close = () => {
+      timer.current = null
+      setTv(null)
+      setCaption(null)
+      if (hold) {
+        holdRef.current = false
+        endTv(table.id)
+      }
+    }
     const tick = () => {
-      s += 1
-      if (s > k) {
-        timer.current = null
-        setStep(null)
-        const win = leadersAt(k).map(nameFor).join('、')
-        setCaption(`🏆 ${win} 獲勝！`)
-        capTimer.current = window.setTimeout(() => setCaption(null), CAPTION_END_MS)
+      k += 1
+      if (k > seq.length) {
+        setTv({ seq, k: seq.length, go: false, ended: true })
+        setCaption(`🏆 ${leadersAt(seq, seq.length).map(nameFor).join('、')} 獲勝！`)
+        timer.current = window.setTimeout(close, TV_END_MS)
       } else {
-        setStep(s)
-        setCaption(captionAt(s))
+        setTv({ seq, k, go: true, ended: false })
+        setCaption(captionAt(seq, k))
         timer.current = window.setTimeout(tick, STEP_MS)
       }
     }
-    timer.current = window.setTimeout(tick, REPLAY_START_MS)
+    timer.current = window.setTimeout(tick, TV_START_MS)
   }
-  replayRef.current = replay
+  // 自動播：從「前 2/3」之後開始，只播最後三分之一
+  autoRef.current = () => {
+    const pre = rawIdx.filter((i) => !lateIds.includes(rows[i].id))
+    const late = rawIdx.filter((i) => lateIds.includes(rows[i].id))
+    playTv([...pre, ...late], pre.length, true)
+  }
+  const replay = () => {
+    if (rawIdx.length > 0) playTv(rawIdx, 0, false)
+  }
 
-  const netOf = (pid: string) =>
-    step === null ? revealedTotal(table, pid, liveIds, revealAll) : rows.reduce((sum, row, ri) => (showRow[ri] ? sum + rowPoints(row, cellValue(table, row, pid)) : sum), 0)
+  const netOf = (pid: string) => revealedTotal(table, pid, liveIds, revealAll)
 
   const lanes: RaceLane[] = live.map((p) => {
     let filled = 0
     let pendingPen = 0
     rows.forEach((row, ri) => {
-      if (showRow[ri]) filled += 1
-      else if (!shownRow[ri] && row.sign === -1) pendingPen += 1
+      if (shownRow[ri]) filled += 1
+      else if (row.sign === -1) pendingPen += 1
     })
-    return { p: p.id, name: nameOf ? nameOf(p) : p.name, net: netOf(p.id), filled, total: rows.length, pendingPen }
+    return { p: p.id, name: nameFor(p), net: netOf(p.id), filled, total: rows.length, pendingPen }
   })
 
   const series: LineSeries[] = live.map((p, idx) => {
     let sum = 0
     const pts = [{ i: 0, v: 0 }]
     rows.forEach((row, ri) => {
-      if (!showRow[ri]) return
+      if (!shownRow[ri]) return
       sum += rowPoints(row, cellValue(table, row, p.id))
       pts.push({ i: ri + 1, v: sum })
     })
-    return { id: p.id, name: nameOf ? nameOf(p) : p.name, color: PLAYER_COLORS[idx % PLAYER_COLORS.length], pts }
+    return { id: p.id, name: nameFor(p), color: PLAYER_COLORS[idx % PLAYER_COLORS.length], pts }
   })
 
   // 賽馬至少要 2 位玩家；不夠人就只顯示折線圖
@@ -181,12 +185,11 @@ export default function ScoreViz({
         <ScoreRace
           lanes={lanes}
           selP={selP}
-          mute={step === 0}
-          // 重播時每項 1.2 秒，棋子在下一項開始前跑到位；平常 2 秒慢慢跑
-          moveMs={step === null ? MOVE_MS : Math.round(STEP_MS * 0.9)}
+          rowCount={rows.length}
+          moveMs={MOVE_MS}
           below={<ScoreLine series={series} k={rows.length} selP={selP} mini />}
           corner={
-            <button type="button" className="sv-replay" aria-label="重播" disabled={shownIdx.length === 0} onClick={replay}>
+            <button type="button" className="sv-replay" aria-label="重播" disabled={rawIdx.length === 0 || tv !== null} onClick={replay}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7" />
                 <path d="M3 4v5h5" />
@@ -197,24 +200,96 @@ export default function ScoreViz({
       ) : (
         <ScoreLine series={series} k={rows.length} selP={selP} />
       )}
-      {/* 終局才有轉播列；高度固定，字幕出現與消失版面不跳動 */}
-      {revealAll && raceOk && (
-        <div className="sv-cap" aria-live="polite">
-          {capOn && caption && (
-            <span key={caption} className="sv-cap-text">
-              {caption}
-            </span>
-          )}
-          {step !== null && (
-            <button type="button" className="sv-skip" onClick={skip}>
-              跳過
-            </button>
-          )}
-          <button type="button" className={`sv-capbtn${capOn ? '' : ' off'}`} aria-pressed={capOn} aria-label={capOn ? '關閉轉播字幕' : '開啟轉播字幕'} onClick={toggleCap}>
-            💬
-          </button>
-        </div>
+      {tv && raceOk && (
+        <TvSet
+          tv={tv}
+          live={live}
+          nameFor={nameFor}
+          netAt={netAt}
+          caption={capOn ? caption : null}
+          capOn={capOn}
+          onToggleCap={toggleCap}
+        />
       )}
     </section>
+  )
+}
+
+// 一台電視：螢幕是橫向跑道特寫（一位玩家一條跑道，馬依分數排位置）；下方是轉播字幕與 💬 鈕
+function TvSet({
+  tv,
+  live,
+  nameFor,
+  netAt,
+  caption,
+  capOn,
+  onToggleCap,
+}: {
+  tv: TvState
+  live: GameTableData['players']
+  nameFor: (p: GameTableData['players'][number]) => string
+  netAt: (pid: string, seq: number[], k: number) => number
+  caption: string | null
+  capOn: boolean
+  onToggleCap: () => void
+}) {
+  const kind = loadStyle()
+  const n = live.length
+  const laneH = Math.max(18, Math.min(34, 240 / n))
+  const W = 320
+  const X0 = 30
+  const X1 = 270
+  const H = n * laneH + 12
+  // 整場動畫用同一把尺：全程最低分到最高分
+  const all: number[] = []
+  for (let k = 0; k <= tv.seq.length; k++) for (const p of live) all.push(netAt(p.id, tv.seq, k))
+  const lo = Math.min(0, ...all)
+  const hi = Math.max(1, ...all)
+  const xOf = (v: number) => X0 + ((v - lo) / (hi - lo)) * (X1 - X0)
+  const w = Math.min(laneH * 1.5, 34)
+  return (
+    <div className="tv-set" role="img" aria-label="電視轉播">
+      <div className="tv-screen">
+        <svg className="tv-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+          <line className="tv-start" x1={xOf(0)} x2={xOf(0)} y1={2} y2={H - 4} />
+          <line className="tv-goal" x1={X1 + 14} x2={X1 + 14} y1={2} y2={H - 4} />
+          {live.map((p, i) => {
+            const y = 6 + i * laneH + laneH / 2
+            const net = netAt(p.id, tv.seq, tv.k)
+            const color = PLAYER_COLORS[i % PLAYER_COLORS.length]
+            const letter = (nameFor(p) || '?').slice(0, 1)
+            return (
+              <g key={p.id}>
+                <rect className="tv-lane" x={X0 - 14} y={y - laneH / 2 + 2} width={X1 - X0 + 34} height={laneH - 4} rx={laneH / 3} />
+                <circle cx={10} cy={y} r={Math.min(8, laneH / 2.6)} fill={color} />
+                <text className="tv-letter" x={10} y={y + 3.2} textAnchor="middle">
+                  {letter}
+                </text>
+                <g className="tv-h" style={{ transform: `translateX(${xOf(net)}px)`, transitionDuration: `${Math.round(STEP_MS * 0.9)}ms` }}>
+                  {kind === 'dot' ? (
+                    <circle cx={0} cy={y} r={Math.min(7, laneH / 3)} fill={color} />
+                  ) : (
+                    <HorsePawn x={0} y={y} w={w} color={color} letter={letter} face={1} moving={tv.go} me={false} hit={false} kind={kind} />
+                  )}
+                </g>
+                <text className="tv-score" x={W - 4} y={y + 3.5} textAnchor="end">
+                  {fmt(net)}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+      <div className="tv-cap" aria-live="polite">
+        {caption && (
+          <span key={caption} className="tv-cap-text">
+            {caption}
+          </span>
+        )}
+        <button type="button" className={`tv-capbtn${capOn ? '' : ' off'}`} aria-pressed={capOn} aria-label={capOn ? '關閉轉播字幕' : '開啟轉播字幕'} onClick={onToggleCap}>
+          💬
+        </button>
+      </div>
+    </div>
   )
 }

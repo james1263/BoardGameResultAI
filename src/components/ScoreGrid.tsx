@@ -4,7 +4,7 @@ import IconView from './IconView'
 import { PLAYER_COLORS } from './ScoreRace'
 import { cellValue, clampValue, linkedResource, type GameTableData, type TablePlayer } from '../lib/gameTable'
 import { fmt } from '../lib/scoreSheet'
-import { missingIds, revealedTotal } from '../lib/scoreReveal'
+import { missingIds, revealedTotal, useTvStatus } from '../lib/scoreReveal'
 import { useBackClose } from '../lib/useBackClose'
 import '../styles/score-sheet.css'
 import '../styles/score-paper.css'
@@ -101,6 +101,7 @@ export default function ScoreGrid({
   // 終局（記分板出現或已結束）：全部揭曉
   revealAll?: boolean
 }) {
+  useTvStatus(table.id) // 電視轉播播放中，最後三分之一先不揭曉；播完才重畫
   const rows = table.scoreRows
   const live = order.filter((p) => !p.left)
   const liveIds = live.map((p) => p.id)

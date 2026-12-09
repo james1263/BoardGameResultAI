@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { cellValue, linkedResource, totalOf, type GameTableData } from './gameTable'
 import { rowPoints } from './scoreSheet'
 
@@ -6,6 +7,36 @@ import { rowPoints } from './scoreSheet'
 // 〔使用者決定 2026-12-08〕終局（記分板出現或結束這桌）一律全部揭曉。
 // 〔使用者決定 2026-12-09〕計分項目的「最後三分之一」要等所有在場玩家把這幾項都填完才一起揭曉（中途別人看到「?」，賽馬、折線圖、總分也都不算）。
 // 〔AI 預設，使用者未指定〕三分之一的項目數＝總項目數 ÷ 3 四捨五入（至少 1 項）；總項目少於 3 項時不適用。
+
+// 〔使用者決定 2026-12-09〕電視轉播：最後三分之一全部填完時，ScoreViz 開始播電視（狀態 playing），播的期間這幾項對所有人都還「不算揭曉」；
+// 電視播完（done）才放出分數。只存在這支手機的這次開網頁；ScoreViz 離開畫面時會自動結束，不會卡住。
+type TvStatus = 'playing' | 'done'
+const tvMap = new Map<string, TvStatus>()
+const tvListeners = new Set<() => void>()
+const tvEmit = () => tvListeners.forEach((f) => f())
+export const tvStatus = (id: string): TvStatus | undefined => tvMap.get(id)
+export function startTv(id: string) {
+  if (tvMap.has(id)) return
+  tvMap.set(id, 'playing')
+  tvEmit()
+}
+export function endTv(id: string) {
+  if (tvMap.get(id) === 'done') return
+  tvMap.set(id, 'done')
+  tvEmit()
+}
+// 讓畫面跟著電視狀態重畫（分數表與 ScoreViz 都要呼叫）
+export function useTvStatus(id: string): TvStatus | undefined {
+  return useSyncExternalStore(
+    (cb) => {
+      tvListeners.add(cb)
+      return () => {
+        tvListeners.delete(cb)
+      }
+    },
+    () => tvMap.get(id),
+  )
+}
 
 export type ScoreRowT = GameTableData['scoreRows'][number]
 
@@ -23,8 +54,12 @@ export function lateRows(table: GameTableData): ScoreRowT[] {
 // 這一排還沒揭曉所缺的在場玩家 id。一般項目：沒填這一排的人；最後三分之一：沒把那幾項全填完的人
 export function missingIds(table: GameTableData, row: ScoreRowT, liveIds: string[]): string[] {
   const late = lateRows(table)
-  const group = late.some((r) => r.id === row.id) ? late : [row]
-  return liveIds.filter((id) => !group.every((r) => isFilled(table, id, r)))
+  const inLate = late.some((r) => r.id === row.id)
+  const group = inLate ? late : [row]
+  const miss = liveIds.filter((id) => !group.every((r) => isFilled(table, id, r)))
+  // 電視還在播：最後三分之一對大家都先當作沒揭曉
+  if (inLate && miss.length === 0 && liveIds.length > 0 && tvMap.get(table.id) === 'playing') return liveIds
+  return miss
 }
 
 export function rowRevealed(table: GameTableData, row: ScoreRowT, liveIds: string[]): boolean {

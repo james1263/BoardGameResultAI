@@ -30,8 +30,28 @@ const CX = 100
 const CY = 164
 const RX = 92 // 最外圈水平半徑
 const RY = 140 // 最外圈垂直半徑
-// 棋子跑到新位置要花的時間（毫秒）。以前 0.7 秒太快看不清楚，改成 2 秒；重播時由外面依每一項的間隔傳進來
-export const MOVE_MS = 2000
+// 棋子跑到新位置要花的時間（毫秒）。以前 0.7 秒太快看不清楚，2 秒也還是像噴的，2026-12-09 改成 3 秒、慢起慢停；重播時由外面依每一項的間隔傳進來
+export const MOVE_MS = 3000
+
+// 〔使用者決定 2026-12-09〕計分項目越多，跑道的彎道越多、越曲折：項目少於 3 項是平滑橢圓；之後每多一項多一個彎，最多 12 個。
+// 跑道沿橢圓加上正弦起伏：半徑 ×（1 + a·sin(kθ)）；彎越多、起伏越小，窄欄才畫得下。起跑線在正上方（θ＝0，起伏為 0）。
+function bendsOf(rowCount: number): { k: number; a: number } {
+  const k = rowCount < 3 ? 0 : Math.min(12, rowCount)
+  return { k, a: k === 0 ? 0 : Math.min(0.12, 0.9 / k) }
+}
+const CURVE_STEPS = 180
+function curvePoint(rx: number, ry: number, theta: number, k: number, a: number) {
+  const f = 1 + a * Math.sin(k * theta)
+  return { x: CX + rx * Math.sin(theta) * f, y: CY - ry * Math.cos(theta) * f }
+}
+function curvePath(rx: number, ry: number, k: number, a: number): string {
+  let d = ''
+  for (let s = 0; s < CURVE_STEPS; s++) {
+    const pt = curvePoint(rx, ry, (s / CURVE_STEPS) * Math.PI * 2, k, a)
+    d += `${s === 0 ? 'M' : 'L'}${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`
+  }
+  return `${d}Z`
+}
 
 // 〔使用者決定 2026-12-09，規則 182〕棋子風格可切換：動畫小馬（程式畫的）／羊毛氈小馬（圖片）／圓點；存這支手機的瀏覽器，預設動畫小馬。
 // 羊毛氈圖放 public/race/horse-stand.webp（站姿，沒在跑時）與 horse-run.webp（奔跑，棋子移動中）；圖載不到就自動退回動畫小馬。
@@ -40,7 +60,7 @@ const STYLE_KEY = 'boardgame-race-style'
 const STYLES: RaceStyle[] = ['horse', 'felt', 'dot']
 const STYLE_ICON: Record<RaceStyle, string> = { horse: '🐎', felt: '🧶', dot: '⚪' }
 const STYLE_NAME: Record<RaceStyle, string> = { horse: '動畫小馬', felt: '羊毛氈小馬', dot: '圓點' }
-function loadStyle(): RaceStyle {
+export function loadStyle(): RaceStyle {
   try {
     const v = localStorage.getItem(STYLE_KEY)
     if (v === 'horse' || v === 'felt' || v === 'dot') return v
@@ -52,7 +72,7 @@ function loadStyle(): RaceStyle {
 const felt = (k: 'stand' | 'run') => `${import.meta.env.BASE_URL}race/horse-${k}.webp`
 
 // 一隻小馬（朝右畫；往左跑時左右翻面）。w＝整隻的寬（viewBox 單位）。身體顏色＝玩家顏色，背上有名字第一個字。
-function HorsePawn({
+export function HorsePawn({
   x,
   y,
   w,
@@ -132,7 +152,7 @@ function useTween(target: Record<string, number>, ms: number): Record<string, nu
     if (raf.current !== null) cancelAnimationFrame(raf.current)
     const tick = (now: number) => {
       const t = Math.min(1, (now - t0) / ms)
-      const e = 1 - Math.pow(1 - t, 3) // 先快後慢
+      const e = 0.5 - Math.cos(Math.PI * t) / 2 // 慢起慢停，中間勻速（以前先快後慢，看起來像噴出去）
       const next: Record<string, number> = {}
       for (const k of Object.keys(to)) {
         const a = from[k] ?? to[k]
@@ -158,6 +178,7 @@ export default function ScoreRace({
   corner,
   mute = false,
   moveMs = MOVE_MS,
+  rowCount = 0,
 }: {
   lanes: RaceLane[]
   selP: number | string | null
@@ -168,6 +189,8 @@ export default function ScoreRace({
   // 重播從頭開始那一格：分數回到 0，不要跳「−N」
   mute?: boolean
   moveMs?: number
+  // 計分項目數：決定跑道有幾個彎
+  rowCount?: number
 }) {
   const prev = useRef<Record<string, number>>({})
   const [pops, setPops] = useState<Record<string, { d: number; k: number }>>({})
@@ -250,7 +273,12 @@ export default function ScoreRace({
     .map((l, i) => ({ l, i }))
     .sort((a, b) => b.l.net - a.l.net || a.i - b.i)
   const slot = new Map(sorted.map((s, idx) => [s.i, idx]))
-  const innerRx = RX - (n - 1) * gap
+  const { k: bendK, a: bendA } = bendsOf(rowCount)
+  // 有起伏時整體縮小，彎到最外也不會超出畫面
+  const sc = 1 / (1 + bendA)
+  const RXe = RX * sc
+  const RYe = RY * sc
+  const innerRx = RXe - (n - 1) * gap
 
   return (
     <section className="sr-root" aria-label="算分賽馬">
@@ -294,11 +322,11 @@ export default function ScoreRace({
         <div className="sr-stage">
           <svg className="sr-svg" viewBox={`0 0 ${VB_W} ${VB_H}`} role="img" aria-label={`橢圓跑道，每 ${LAP} 分跑一圈`}>
             {lanes.map((lane, i) => (
-              <ellipse key={`ring-${lane.p}`} className="sr-ring" cx={CX} cy={CY} rx={RX - i * gap} ry={RY - i * gap} strokeWidth={Math.max(3, gap - 2)} />
+              <path key={`ring-${lane.p}`} className="sr-ring" d={curvePath(RXe - i * gap, RYe - i * gap, bendK, bendA)} strokeWidth={Math.max(3, gap - 2)} strokeLinejoin="round" />
             ))}
             {/* 起跑／終點線在正上方 */}
-            <line className="sr-start" x1={CX} x2={CX} y1={CY - RY - gap / 2} y2={CY - (RY - (n - 1) * gap) + gap / 2} />
-            <text className="sr-flag" x={CX} y={CY - RY - gap / 2 - 3} textAnchor="middle">
+            <line className="sr-start" x1={CX} x2={CX} y1={CY - RYe - gap / 2} y2={CY - (RYe - (n - 1) * gap) + gap / 2} />
+            <text className="sr-flag" x={CX} y={CY - RYe - gap / 2 - 3} textAnchor="middle">
               🏁
             </text>
             {innerRx >= 30 && (
@@ -316,14 +344,15 @@ export default function ScoreRace({
               // 自己畫在最上面
               .sort((u, v) => Number(u.lane.p === selP) - Number(v.lane.p === selP))
               .map(({ lane, i }) => {
-                const rx = RX - i * gap
-                const ry = RY - i * gap
+                const rx = RXe - i * gap
+                const ry = RYe - i * gap
                 const me = lane.p === selP
                 const key = String(lane.p)
                 const cur = shown[key] ?? lane.net
                 const theta = (cur / LAP) * Math.PI * 2
-                const px = CX + rx * Math.sin(theta)
-                const py = CY - ry * Math.cos(theta)
+                const { x: px, y: py } = curvePoint(rx, ry, theta, bendK, bendA)
+                // 水平移動方向（往左跑就左右翻面）
+                const dx = rx * (Math.cos(theta) * (1 + bendA * Math.sin(bendK * theta)) + Math.sin(theta) * bendA * bendK * Math.cos(bendK * theta))
                 const hit = !!pops[key]
                 const color = PLAYER_COLORS[i % PLAYER_COLORS.length]
                 const letter = (lane.name || '?').slice(0, 1)
@@ -351,7 +380,7 @@ export default function ScoreRace({
                     w={w}
                     color={color}
                     letter={letter}
-                    face={Math.cos(theta) >= 0 ? 1 : -1}
+                    face={dx >= 0 ? 1 : -1}
                     moving={moving}
                     me={me}
                     hit={hit}
