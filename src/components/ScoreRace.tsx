@@ -33,6 +33,92 @@ const RY = 140 // 最外圈垂直半徑
 // 棋子跑到新位置要花的時間（毫秒）。以前 0.7 秒太快看不清楚，改成 2 秒；重播時由外面依每一項的間隔傳進來
 export const MOVE_MS = 2000
 
+// 〔使用者決定 2026-12-09，規則 182〕棋子風格可切換：動畫小馬（程式畫的）／羊毛氈小馬（圖片）／圓點；存這支手機的瀏覽器，預設動畫小馬。
+// 羊毛氈圖放 public/race/horse-stand.webp（站姿，沒在跑時）與 horse-run.webp（奔跑，棋子移動中）；圖載不到就自動退回動畫小馬。
+export type RaceStyle = 'horse' | 'felt' | 'dot'
+const STYLE_KEY = 'boardgame-race-style'
+const STYLES: RaceStyle[] = ['horse', 'felt', 'dot']
+const STYLE_ICON: Record<RaceStyle, string> = { horse: '🐎', felt: '🧶', dot: '⚪' }
+const STYLE_NAME: Record<RaceStyle, string> = { horse: '動畫小馬', felt: '羊毛氈小馬', dot: '圓點' }
+function loadStyle(): RaceStyle {
+  try {
+    const v = localStorage.getItem(STYLE_KEY)
+    if (v === 'horse' || v === 'felt' || v === 'dot') return v
+  } catch {
+    // 讀不到就用預設
+  }
+  return 'horse'
+}
+const felt = (k: 'stand' | 'run') => `${import.meta.env.BASE_URL}race/horse-${k}.webp`
+
+// 一隻小馬（朝右畫；往左跑時左右翻面）。w＝整隻的寬（viewBox 單位）。身體顏色＝玩家顏色，背上有名字第一個字。
+function HorsePawn({
+  x,
+  y,
+  w,
+  color,
+  letter,
+  face,
+  moving,
+  me,
+  hit,
+  kind,
+}: {
+  x: number
+  y: number
+  w: number
+  color: string
+  letter: string
+  face: 1 | -1
+  moving: boolean
+  me: boolean
+  hit: boolean
+  kind: 'horse' | 'felt'
+}) {
+  const k = w / 40
+  const dark = `color-mix(in srgb, ${color} 68%, #000)`
+  const chipR = w * 0.12
+  return (
+    <g transform={`translate(${x} ${y})`} aria-hidden="true">
+      <ellipse className={`sr-shadow${hit ? ' hit' : ''}${me ? ' me' : ''}`} cx={0} cy={w * 0.3} rx={w * 0.36} ry={w * 0.07} fill={color} />
+      <g className={`sr-bob${moving ? ' on' : ''}`}>
+        {kind === 'felt' ? (
+          <>
+            <g transform={`scale(${face} 1)`}>
+              <image href={felt(moving ? 'run' : 'stand')} x={-w / 2} y={-w / 2} width={w} height={w} />
+            </g>
+            <circle cx={0} cy={-w * 0.08} r={chipR} fill={color} stroke="#ffffff" strokeWidth={0.8} />
+            {chipR >= 2.6 && (
+              <text className="sr-letter" x={0} y={-w * 0.08 + chipR * 0.36} textAnchor="middle" style={{ fontSize: chipR * 1.2 }}>
+                {letter}
+              </text>
+            )}
+          </>
+        ) : (
+          <g className={moving ? 'sr-run' : ''} transform={`scale(${face * k} ${k}) translate(-20 -14)`}>
+            <path d="M6 8 Q-1 8 1 19 Q4 14 7.5 12 Z" fill={dark} />
+            <rect className="sr-leg a back" x={9} y={16} width={2.8} height={9.5} rx={1.4} fill={dark} />
+            <rect className="sr-leg b back" x={24.5} y={16} width={2.8} height={9.5} rx={1.4} fill={dark} />
+            <rect x={6} y={6.5} width={24.5} height={11.5} rx={5.7} fill={color} />
+            <path d="M25 10 L31 1.5 Q35 -0.5 37.5 2.5 L32.5 14 Z" fill={color} />
+            <path d="M25.5 9.5 L31 1.8 L33 2.8 L28.5 11.5 Z" fill={dark} />
+            <ellipse cx={36.6} cy={5.2} rx={4.8} ry={3} transform="rotate(28 36.6 5.2)" fill={color} />
+            <path d="M32.6 2.4 L33 -1 L35.4 1.4 Z" fill={color} />
+            <circle cx={37.2} cy={4.1} r={0.8} fill="#2b2b2b" />
+            <rect className="sr-leg b" x={13} y={16} width={2.8} height={9.5} rx={1.4} fill={color} />
+            <rect className="sr-leg a" x={27.5} y={16} width={2.8} height={9.5} rx={1.4} fill={color} />
+          </g>
+        )}
+      </g>
+      {kind === 'horse' && chipR >= 2.4 && (
+        <text className="sr-letter" x={-w * 0.04 * face} y={-w * 0.02} textAnchor="middle" style={{ fontSize: w * 0.2 }}>
+          {letter}
+        </text>
+      )}
+    </g>
+  )
+}
+
 // 數字平滑追上目標值（棋子沿著橢圓慢慢跑，不是瞬間跳過去）
 function useTween(target: Record<string, number>, ms: number): Record<string, number> {
   const [cur, setCur] = useState<Record<string, number>>(target)
@@ -86,6 +172,35 @@ export default function ScoreRace({
   const prev = useRef<Record<string, number>>({})
   const [pops, setPops] = useState<Record<string, { d: number; k: number }>>({})
   const timers = useRef<number[]>([])
+  const [style, setStyleState] = useState<RaceStyle>(loadStyle)
+  const [feltOk, setFeltOk] = useState(true)
+  const kind: RaceStyle = style === 'felt' && !feltOk ? 'horse' : style
+
+  function cycleStyle() {
+    const next = STYLES[(STYLES.indexOf(style) + 1) % STYLES.length]
+    setStyleState(next)
+    try {
+      localStorage.setItem(STYLE_KEY, next)
+    } catch {
+      // 存不了就算了
+    }
+  }
+
+  // 選了羊毛氈才預載圖；載不到就退回動畫小馬
+  useEffect(() => {
+    if (style !== 'felt') return
+    let alive = true
+    for (const k of ['stand', 'run'] as const) {
+      const im = new Image()
+      im.onerror = () => {
+        if (alive) setFeltOk(false)
+      }
+      im.src = felt(k)
+    }
+    return () => {
+      alive = false
+    }
+  }, [style])
 
   // 離開畫面才清計時器（不能跟著每次重畫清掉，否則「−N」會卡住不消失）
   useEffect(
@@ -196,27 +311,58 @@ export default function ScoreRace({
                 </text>
               </>
             )}
-            {lanes.map((lane, i) => {
-              const rx = RX - i * gap
-              const ry = RY - i * gap
-              const me = lane.p === selP
-              const theta = ((shown[String(lane.p)] ?? lane.net) / LAP) * Math.PI * 2
-              const px = CX + rx * Math.sin(theta)
-              const py = CY - ry * Math.cos(theta)
-              const pr = me ? pawnR + 1.5 : pawnR
-              const hit = !!pops[String(lane.p)]
-              return (
-                <g key={`pawn-${lane.p}`} aria-hidden="true">
-                  <circle cx={px} cy={py} r={pr} fill={PLAYER_COLORS[i % PLAYER_COLORS.length]} className={`sr-dot${hit ? ' hit' : ''}${me ? ' me' : ''}`} />
-                  {pr >= 6.5 && (
-                    <text className="sr-letter" x={px} y={py + 3.5} textAnchor="middle">
-                      {(lane.name || '?').slice(0, 1)}
-                    </text>
-                  )}
-                </g>
-              )
-            })}
+            {lanes
+              .map((lane, i) => ({ lane, i }))
+              // 自己畫在最上面
+              .sort((u, v) => Number(u.lane.p === selP) - Number(v.lane.p === selP))
+              .map(({ lane, i }) => {
+                const rx = RX - i * gap
+                const ry = RY - i * gap
+                const me = lane.p === selP
+                const key = String(lane.p)
+                const cur = shown[key] ?? lane.net
+                const theta = (cur / LAP) * Math.PI * 2
+                const px = CX + rx * Math.sin(theta)
+                const py = CY - ry * Math.cos(theta)
+                const hit = !!pops[key]
+                const color = PLAYER_COLORS[i % PLAYER_COLORS.length]
+                const letter = (lane.name || '?').slice(0, 1)
+                if (kind === 'dot') {
+                  const pr = me ? pawnR + 1.5 : pawnR
+                  return (
+                    <g key={`pawn-${lane.p}`} aria-hidden="true">
+                      <circle cx={px} cy={py} r={pr} fill={color} className={`sr-dot${hit ? ' hit' : ''}${me ? ' me' : ''}`} />
+                      {pr >= 6.5 && (
+                        <text className="sr-letter" x={px} y={py + 3.5} textAnchor="middle">
+                          {letter}
+                        </text>
+                      )}
+                    </g>
+                  )
+                }
+                // 小馬：還沒跑到目標分數＝正在跑；往左半圈時左右翻面
+                const moving = Math.abs(cur - (target[key] ?? cur)) > 0.03
+                const w = Math.max(18, Math.min(34, gap * 2.4)) * (me ? 1.12 : 1)
+                return (
+                  <HorsePawn
+                    key={`pawn-${lane.p}`}
+                    x={px}
+                    y={py}
+                    w={w}
+                    color={color}
+                    letter={letter}
+                    face={Math.cos(theta) >= 0 ? 1 : -1}
+                    moving={moving}
+                    me={me}
+                    hit={hit}
+                    kind={kind}
+                  />
+                )
+              })}
           </svg>
+          <button type="button" className="sr-style" aria-label={`棋子風格：${STYLE_NAME[kind]}（點一下換）`} onClick={cycleStyle}>
+            {STYLE_ICON[kind]}
+          </button>
           {corner}
         </div>
       </div>

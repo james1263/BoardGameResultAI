@@ -116,12 +116,12 @@ function SingleDice({
       setValues(finalValues)
       if (custom) {
         onRecord(`${custom.name || '自訂骰'}：${summarize(finalValues.map(String))}`)
-        onRolled?.([{ n: custom.name || '自訂骰', i: custom.icon ?? '🎲', r: finalValues.map(String) }])
+        cup.defer(() => onRolled?.([{ n: custom.name || '自訂骰', i: custom.icon ?? '🎲', r: finalValues.map(String) }]))
       } else {
         const nums = finalValues as number[]
         const sum = nums.reduce((x, y) => x + y, 0)
         onRecord(n === 1 ? `1d${s}：${nums[0] ?? ''}` : `${n}d${s}：${nums.join(' + ')} = ${sum}`)
-        onRolled?.([{ n: `${n}d${s}`, i: '🎲', r: nums.map(String) }])
+        cup.defer(() => onRolled?.([{ n: `${n}d${s}`, i: '🎲', r: nums.map(String) }]))
       }
       if (source === 'shake' && needOk) setLocked(true)
     })
@@ -351,10 +351,12 @@ function MultiDice({
           .map((g) => `${labelOf(g)}：${summarize(final[g.id] ?? [])}`)
           .join('；'),
       )
-      onRolled?.(
-        groups
-          .filter((g) => countOf(g) > 0)
-          .map((g) => ({ n: labelOf(g), i: g.icon ?? '🎲', r: final[g.id] ?? [] })),
+      cup.defer(() =>
+        onRolled?.(
+          groups
+            .filter((g) => countOf(g) > 0)
+            .map((g) => ({ n: labelOf(g), i: g.icon ?? '🎲', r: final[g.id] ?? [] })),
+        ),
       )
     })
   }

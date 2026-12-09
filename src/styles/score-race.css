@@ -57,6 +57,7 @@
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
 }
 .sr-ring {
   fill: none;
@@ -92,6 +93,66 @@
 .sr-dot.hit {
   stroke: #d33a3a;
   stroke-width: 2.6;
+}
+.sr-shadow {
+  opacity: 0.38;
+}
+.sr-shadow.me {
+  opacity: 0.6;
+  stroke: #ffffff;
+  stroke-width: 1;
+}
+.sr-shadow.hit {
+  stroke: #d33a3a;
+  stroke-width: 1.6;
+  opacity: 0.8;
+}
+/* 小馬：移動時上下輕跳、腿前後擺（只用 transform；〔使用者決定〕不理會減少動態效果） */
+.sr-bob.on {
+  animation: sr-bob 0.34s ease-in-out infinite alternate;
+}
+@keyframes sr-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.6px);
+  }
+}
+.sr-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+}
+.sr-run .sr-leg.a {
+  animation: sr-leg 0.34s ease-in-out infinite alternate;
+}
+.sr-run .sr-leg.b {
+  animation: sr-leg 0.34s ease-in-out infinite alternate-reverse;
+}
+@keyframes sr-leg {
+  from {
+    transform: rotate(-32deg);
+  }
+  to {
+    transform: rotate(32deg);
+  }
+}
+.sr-style {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
 }
 .sr-letter {
   fill: #ffffff;

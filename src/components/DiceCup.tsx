@@ -37,6 +37,8 @@ export function useDiceCup() {
   const [phase, setPhase] = useState<CupPhase>('idle')
   const timer = useRef<number | null>(null)
   const pending = useRef<(() => void) | null>(null)
+  // 延後送出：結果本機先決定、先顯示；要寫進房間的動作等金光播完（掀盅那一刻）才執行，同桌的人才不會比擲骰的人早看到
+  const later = useRef<(() => void) | null>(null)
 
   function clear() {
     if (timer.current !== null) window.clearTimeout(timer.current)
@@ -54,10 +56,22 @@ export function useDiceCup() {
   }
 
   // reveal 結束（金光播完、被點掉，或沒有最大點）→ 掀盅
-  const finish = useCallback(() => setPhase((p) => (p === 'reveal' ? 'open' : p)), [])
+  const finish = useCallback(() => {
+    const fn = later.current
+    later.current = null
+    setPhase((p) => (p === 'reveal' ? 'open' : p))
+    fn?.()
+  }, [])
+
+  // 一鍵出結果沒有金光，直接執行；其餘存起來等 finish
+  function defer(fn: () => void) {
+    if (mode === 'instant') fn()
+    else later.current = fn
+  }
 
   function start(commit: () => void) {
     clear()
+    later.current = null
     pending.current = commit
     if (mode === 'instant') {
       open()
@@ -74,6 +88,7 @@ export function useDiceCup() {
   function reset() {
     clear()
     pending.current = null
+    later.current = null
     setPhase('idle')
   }
 
@@ -91,6 +106,7 @@ export function useDiceCup() {
     setMode,
     phase,
     start,
+    defer,
     open,
     finish,
     reset,
