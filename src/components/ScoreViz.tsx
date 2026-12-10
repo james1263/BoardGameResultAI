@@ -186,8 +186,9 @@ export default function ScoreViz({
     seeingRef.current = now
     if (!now || was) return
     // 剛從看不到變成看得到
-    const seen = seenRef.current
     const cur = shownIdsRef.current
+    // 再來一局：分數清掉後，已不在「已揭曉」裡的項目要從「看過的」拿掉，下次填完才會再算新的
+    const seen = seenRef.current ? new Set([...seenRef.current].filter((id) => cur.includes(id))) : seenRef.current
     seenRef.current = new Set(cur)
     if (!seen || revealAllRef.current || tvBusyRef.current) return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
@@ -242,6 +243,11 @@ export default function ScoreViz({
       seenRef.current = new Set(cur)
       flashedRef.current = 0
       return
+    }
+    // 再來一局：分數清掉後，把已不在「已揭曉」裡的項目從「看過的」與計數拿掉，否則新填的項目會被當成看過、不會浮出賽況
+    if (seenRef.current.size > 0 && [...seenRef.current].some((id) => !cur.includes(id))) {
+      seenRef.current = new Set([...seenRef.current].filter((id) => cur.includes(id)))
+      flashedRef.current = 0
     }
     const seen = seenRef.current
     const n = cur.filter((id) => !seen.has(id)).length

@@ -350,7 +350,8 @@
 
 /* 進行畫面 */
 .gtb-root.gtb-root .gtb-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 6px;
   margin-top: 10px;
 }

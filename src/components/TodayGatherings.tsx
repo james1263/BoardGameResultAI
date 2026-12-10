@@ -65,8 +65,8 @@ function RoomDialog({
 }) {
   useBackClose(onClose)
   const [tableOpen, setTableOpen] = useState(false)
-  // 〔使用者決定 2026-12-09〕聚會房間預設全螢幕，右上角可切回一般大小（不記住，每次進房都從全螢幕開始）
-  const [full, setFull] = useState(true)
+  // 〔使用者決定 2026-12-10〕今日聚會視窗不要全螢幕（進行中的桌子本身已是全螢幕）
+  const full = false
   // 管理者中途新增遊戲／成員（一開始沒設定到的遊戲、臨時加入的人）
   const [adding, setAdding] = useState<AddKind | null>(null)
   // 聚會連結：管理者在標題列按分享圖示，手機叫出分享選單、電腦複製
@@ -160,11 +160,6 @@ function RoomDialog({
                 </svg>
               </button>
             )}
-            <button type="button" className="tr-x" aria-label={full ? '縮小成一般大小' : '全螢幕'} aria-pressed={full} onClick={() => setFull((v) => !v)}>
-              <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
-              </svg>
-            </button>
             <button type="button" className="tr-x" aria-label="關閉" onClick={onClose}>
               ✕
             </button>

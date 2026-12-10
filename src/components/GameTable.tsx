@@ -876,7 +876,7 @@ function InlineNameEdit({ name, onSave, onCancel }: { name: string; onSave: (val
   )
 }
 
-type Tab = 'players' | 'dice' | 'score'
+type Tab = 'players' | 'res' | 'cards' | 'dice' | 'score'
 
 function Play({
   table,
@@ -921,8 +921,6 @@ function Play({
   // 「…」設定畫面目前選的分頁：某個工具，或 'players'（玩家與帳號綁定）
   const [mTab, setMTab] = useState('')
   const dr = useRollsCtx()
-  // 管理者要改別人的資源：先連點兩下對方的小卡才進編輯（防誤觸）
-  const lastTap = useRef<{ id: string; t: number } | null>(null)
 
   const resOn = toolActive(table, 'resource')
   const scoreOn = toolActive(table, 'score')
@@ -936,15 +934,18 @@ function Play({
   const [roleSkip, setRoleSkip] = useState(false)
   // 骰子說明的「!」放在「骰子」分頁按鈕裡，點了在骰子畫面上方展開說明
   const [diceHelp, setDiceHelp] = useState(false)
+  // 資源分頁：管理者按「編輯他的資源」解鎖的那位玩家
+  const [unlockRes, setUnlockRes] = useState<string | null>(null)
   const takenRoles = new Set(table.players.map((x) => x.roleKey).filter((x): x is string => !!x))
   const tabs: Tab[] = []
-  // 沒勾資源計數器就不顯示玩家資源畫面；管理者仍需要玩家分頁（離場），沒有其他分頁時也要有一頁可看
-  if (resOn || isAdmin || holdSpec) tabs.push('players')
+  // 〔使用者決定 2026-12-10〕「玩家」分頁一律有（統整資訊：改名、順位、角色）；資源、卡表各自一個分頁，用來調整
+  tabs.push('players')
+  if (resOn) tabs.push('res')
+  if (holdSpec) tabs.push('cards')
   if (diceOn) tabs.push('dice')
   if (scoreOn) tabs.push('score')
-  if (tabs.length === 0) tabs.push('players')
   const shownTab: Tab = tabs.includes(tab) ? tab : tabs[0]
-  const TAB_LABEL: Record<Tab, string> = { players: '玩家', dice: '骰子', score: '計分' }
+  const TAB_LABEL: Record<Tab, string> = { players: '玩家', res: '資源', cards: '卡片', dice: '骰子', score: '計分' }
 
   // 誰能改：桌子沒結束，而且是管理者，或這一格綁定的就是我
   function canEdit(p: TablePlayer): boolean {
@@ -1095,7 +1096,7 @@ function Play({
   }
 
   // 「…」設定畫面的分頁：每個已加入的工具一頁，最後一頁是玩家與帳號綁定
-  const mTabs: string[] = [...ALL_TOOLS.filter((tool) => table.tools.includes(tool)), 'players']
+  const mTabs: string[] = ['tools', ...ALL_TOOLS.filter((tool) => table.tools.includes(tool)), 'players']
   const shownM = mTabs.includes(mTab) ? mTab : mTabs[0]
 
   const settings = isAdmin && manageOpen
@@ -1114,8 +1115,8 @@ function Play({
       )}
 
       {roleSet && !table.closed && mySeat && !mySeat.roleKey && !roleSkip && (
-        <div className="gtb-rolepick" role="dialog" aria-label={`選擇${roleSet.title}`}>
-          <div className="gtb-rolepick-card">
+        <div className="gtb-rolepick" role="dialog" aria-label={`選擇${roleSet.title}`} onClick={() => setRoleSkip(true)}>
+          <div className="gtb-rolepick-card" onClick={(e) => e.stopPropagation()}>
             <h4>選擇你的{roleSet.title}</h4>
             <p>已被選走的會變灰；選好之後，你的名字會顯示成「{roleSet.title}（暱稱）」。</p>
             <ul className="gtb-rolepick-list">
@@ -1143,18 +1144,6 @@ function Play({
               const canRename = mine && !isAdmin && !table.closed
               const editing = canRename && renameId === `s:${p.id}`
               const openCard = () => {
-                if (!resOn) return
-                if (isAdmin && !mine && !table.closed) {
-                  const now = Date.now()
-                  if (!lastTap.current || lastTap.current.id !== p.id || now - lastTap.current.t > 450) {
-                    lastTap.current = { id: p.id, t: now }
-                    const hint = '連點兩下小卡，才能編輯別人的資源'
-                    setRenameMsg(hint)
-                    window.setTimeout(() => setRenameMsg((cur) => (cur === hint ? '' : cur)), 2200)
-                    return
-                  }
-                  lastTap.current = null
-                }
                 setTab('players')
                 setOpenPlayer(p.id)
               }
@@ -1163,7 +1152,7 @@ function Play({
                   key={p.id}
                   role="button"
                   tabIndex={0}
-                  style={{ cursor: resOn ? 'pointer' : 'default' }}
+                  style={{ cursor: 'pointer' }}
                   className={`gtb-pcard${mine ? ' me' : ''}${p.left ? ' left' : ''}${roundOn(table) && currentTurnPlayer(table)?.id === p.id ? ' cur' : ''}`}
                   onClick={openCard}
                   onKeyDown={(e) => {
@@ -1195,6 +1184,11 @@ function Play({
                       </>
                     )}
                   </span>
+                  {holdSpec && holdSummary(holdSpec, table.holdings[p.id]) && (
+                    <span className="gtb-pres" style={{ justifyContent: 'center', textAlign: 'center' }}>
+                      {holdSummary(holdSpec, table.holdings[p.id])}
+                    </span>
+                  )}
                   {resOn && (
                     <span className="gtb-pres" style={{ justifyContent: 'center', textAlign: 'center' }}>
                       {table.resRows.slice(0, 3).map((r) => (
@@ -1214,8 +1208,8 @@ function Play({
       {renameMsg && <p className="gtb-muted">{renameMsg}</p>}
 
       <div className="gtb-tabs">
-        {tabs.map((k) => (
-          <button key={k} type="button" className={shownTab === k ? 'on' : ''} onClick={() => setTab(k)}>
+        {tabs.map((k, ti) => (
+          <button key={k} type="button" className={shownTab === k ? 'on' : ''} style={{ gridColumn: `span ${tabSpan(tabs.length, ti)}` }} onClick={() => setTab(k)}>
             {TAB_LABEL[k]}
             {k === 'dice' && (
               <span
@@ -1253,6 +1247,11 @@ function Play({
 
       {shownTab === 'players' && (
         <>
+          {(roundOn(table) || timerOn) && !table.closed && (
+            <div className="gtb-line">
+              <SeatButton table={table} isAdmin={isAdmin} myId={myId} />
+            </div>
+          )}
           <ul className="gtb-players">
             {ordered.map((p) => {
               const open = openPlayer === p.id
@@ -1267,6 +1266,7 @@ function Play({
                         <button type="button" className="gtb-pname" onClick={() => setOpenPlayer(open ? null : p.id)} aria-expanded={open}>
                           <b>{playerLabel(table.bggName, p)}</b>
                           {nickOf(p) && <small className="gtb-nick">（{nickOf(p)}）</small>}
+                          {seatNo(table, p.id) !== null && <span className="gs-seat">{seatNo(table, p.id)}</span>}
                           {mine && <span className="gtb-me">你</span>}
                           {p.left && <small>已離場</small>}
                         </button>
@@ -1281,7 +1281,7 @@ function Play({
                       </>
                     )}
                   </div>
-                  {open && roleSet && !table.closed && (mine || isAdmin) && (
+                  {roleSet && !table.closed && (mine || isAdmin) && (
                     <div className="gtb-role-line">
                       <select
                         className="gtb-in"
@@ -1299,7 +1299,7 @@ function Play({
                       {p.roleKey && <p className="gtb-muted">{roleSet.roles.find((r) => r.key === p.roleKey)?.hint}</p>}
                     </div>
                   )}
-                  {resOn && !open && (
+                  {resOn && (
                     <p className="gtb-sumline">
                       {table.resRows.map((r) => (
                         <span key={r.id}>
@@ -1309,15 +1309,42 @@ function Play({
                       ))}
                     </p>
                   )}
-                  {resOn && open && canEdit(p) && (
-                    <ul className="gtb-resedit">
-                      {table.resRows.map((r) => {
-                        const v = resValue(table, p.id, r)
-                        return (
-                          <li key={r.id}>
-                            <span className="gtb-rname">
-                              <IconView icon={r.icon} /> {r.name}
-                            </span>
+                  {holdSpec && holdSummary(holdSpec, table.holdings[p.id]) && <p className="gtb-sumline">{holdSummary(holdSpec, table.holdings[p.id])}</p>}
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+
+      {shownTab === 'res' && (
+        <ul className="gtb-players">
+          {ordered.map((p) => {
+            const mine = myId !== null && p.userId === myId
+            // 管理者改別人的資源要先按「編輯他的資源」（規則 177 的連點確認改成明確按鈕）
+            const editable = canEdit(p) && (mine || !isAdmin || unlockRes === p.id)
+            return (
+              <li key={p.id} className={`${p.left ? 'left' : ''}${mine ? ' mine' : ''}`}>
+                <div className="gtb-phead">
+                  <b>{playerLabel(table.bggName, p)}</b>
+                  {mine && <span className="gtb-me">你</span>}
+                  {p.left && <small>已離場</small>}
+                  {canEdit(p) && isAdmin && !mine && (
+                    <button type="button" className="gtb-link" onClick={() => setUnlockRes(unlockRes === p.id ? null : p.id)}>
+                      {unlockRes === p.id ? '完成' : '編輯他的資源'}
+                    </button>
+                  )}
+                </div>
+                <ul className="gtb-resedit">
+                  {table.resRows.map((r) => {
+                    const v = resValue(table, p.id, r)
+                    return (
+                      <li key={r.id}>
+                        <span className="gtb-rname">
+                          <IconView icon={r.icon} /> {r.name}
+                        </span>
+                        {editable ? (
+                          <>
                             <button type="button" className="gtb-sq" aria-label={`${r.name} 減 1`} onClick={() => api.setValue(p.id, 'res', r.id, v - 1)}>
                               －
                             </button>
@@ -1325,49 +1352,51 @@ function Play({
                             <button type="button" className="gtb-sq" aria-label={`${r.name} 加 1`} onClick={() => api.setValue(p.id, 'res', r.id, v + 1)}>
                               ＋
                             </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                  {resOn && open && !canEdit(p) && (
-                    <ul className="gtb-resedit">
-                      {table.resRows.map((r) => (
-                        <li key={r.id}>
-                          <span className="gtb-rname">
-                            <IconView icon={r.icon} /> {r.name}
-                          </span>
-                          <span className="gtb-rovalue">{resValue(table, p.id, r)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {holdSpec && !open && holdSummary(holdSpec, table.holdings[p.id]) && (
-                    <p className="gtb-sumline">{holdSummary(holdSpec, table.holdings[p.id])}</p>
-                  )}
-                  {holdSpec && open && (
-                    <HoldingsEditor
-                      spec={holdSpec}
-                      table={table}
-                      playerId={p.id}
-                      title={mine ? '我的卡片' : '持有的卡片'}
-                      editable={canEdit(p)}
-                      onCount={(pid, itemId, count) => api.setValue(pid, 'hold', itemId, count)}
-                    />
-                  )}
+                          </>
+                        ) : (
+                          <span className="gtb-rovalue">{v}</span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {shownTab === 'cards' && holdSpec && (
+        <>
+          <ul className="gtb-players">
+            {ordered.map((p) => {
+              const mine = myId !== null && p.userId === myId
+              return (
+                <li key={p.id} className={`${p.left ? 'left' : ''}${mine ? ' mine' : ''}`}>
+                  <div className="gtb-phead">
+                    <b>{playerLabel(table.bggName, p)}</b>
+                    {mine && <span className="gtb-me">你</span>}
+                    {p.left && <small>已離場</small>}
+                  </div>
+                  <HoldingsEditor
+                    spec={holdSpec}
+                    table={table}
+                    playerId={p.id}
+                    title={mine ? '我的卡片' : '持有的卡片'}
+                    editable={canEdit(p)}
+                    onCount={(pid, itemId, count) => api.setValue(pid, 'hold', itemId, count)}
+                  />
                 </li>
               )
             })}
           </ul>
-          {holdSpec && (
-            <HoldingsTools
-              spec={holdSpec}
-              table={table}
-              isAdmin={isAdmin}
-              nameOf={(p) => playerLabel(table.bggName, p)}
-              onSets={(sets) => void api.saveSetup(table, { holdSets: sets })}
-            />
-          )}
+          <HoldingsTools
+            spec={holdSpec}
+            table={table}
+            isAdmin={isAdmin}
+            nameOf={(p) => playerLabel(table.bggName, p)}
+            onSets={(sets) => void api.saveSetup(table, { holdSets: sets })}
+          />
         </>
       )}
 
@@ -1424,13 +1453,12 @@ function Play({
                     style={{ flex: '0 0 auto' }}
                     onClick={() => setMTab(k)}
                   >
-                    {k === 'players' ? '玩家' : `${TOOL_INFO[k as TableTool].icon} ${TOOL_INFO[k as TableTool].label}`}
+                    {k === 'players' ? '玩家' : k === 'tools' ? '工具' : `${TOOL_INFO[k as TableTool].icon} ${TOOL_INFO[k as TableTool].label}`}
                   </button>
                 ))}
               </div>
               {table.tools.length === 0 && <p className="gtb-muted">還沒有工具，用標題旁的「＋」加入。</p>}
-              {shownM !== 'players' && <p className="gtb-sub">按 ✕ 停用這個工具，停用後不會出現在房間裡</p>}
-              <ul className="gtb-toollist gtb-toolsets" style={{ display: 'grid', gap: 12 }}>
+                            <ul className="gtb-toollist gtb-toolsets" style={{ display: 'grid', gap: 12 }}>
                 {ALL_TOOLS.filter((tool) => table.tools.includes(tool) && tool === shownM).map((tool) => {
                   const off = table.disabled.includes(tool)
                   const kind: 'resource' | 'score' | null = tool === 'resource' ? 'resource' : tool === 'score' ? 'score' : null
@@ -1467,22 +1495,7 @@ function Play({
                             調整順位
                           </button>
                         )}
-                        {off ? (
-                          <button type="button" className="gtb-btn" onClick={() => toggleDisabled(tool)}>
-                            重新啟用
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="ui-iconbtn"
-                            aria-label={`停用${TOOL_INFO[tool].label}`}
-                            onClick={() => setAskOff(tool)}
-                          >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                              <path d="M6 6l12 12M18 6L6 18" />
-                            </svg>
-                          </button>
-                        )}
+                        {off && <span className="gtb-muted">到「工具」分頁重新啟用</span>}
                       </div>
                       {kind && rows && !off && (
                         <RowsTable
@@ -1545,6 +1558,29 @@ function Play({
                 })}
               </ul>
 
+              {shownM === 'tools' && (
+                <>
+                  <p className="gtb-sub">這桌已加入的工具。停用後不會出現在房間裡，可以再啟用；官方工具只能在這裡啟用。要加其他工具，用標題旁的「＋」。</p>
+                  <ul className="gtb-list">
+                    {table.tools.map((tool) => {
+                      const off = table.disabled.includes(tool)
+                      const isOfficial = table.official.includes(tool as OfficialKind)
+                      return (
+                        <li key={tool} className="gtb-line gtb-wrap">
+                          <b className="gtb-grow">
+                            {TOOL_INFO[tool].icon} {TOOL_INFO[tool].label}
+                            {isOfficial ? '（官方）' : ''}
+                            {off ? '（已停用）' : ''}
+                          </b>
+                          <button type="button" className="gtb-btn" onClick={() => (off ? toggleDisabled(tool) : setAskOff(tool))}>
+                            {off ? '啟用' : '停用'}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </>
+              )}
               {shownM === 'players' && (
               <>
               <p className="gtb-sub">玩家與帳號綁定（綁定的人可以自己改自己的數字；移除玩家會一併刪掉他的數字）</p>
@@ -1708,6 +1744,20 @@ function GameCover({
   )
 }
 
+// 小卡下方的分頁按鈕：每排最多 4 個、各排數量盡量平均（5 個＝2／3、6 個＝3／3、7 個＝3／4），用 12 欄格線算每顆佔幾欄
+function tabSpan(total: number, index: number): number {
+  const rows = Math.ceil(total / 4)
+  const base = Math.floor(total / rows)
+  const extra = total % rows
+  let start = 0
+  for (let r = 0; r < rows; r++) {
+    const size = base + (r >= rows - extra ? 1 : 0)
+    if (index < start + size) return 12 / size
+    start += size
+  }
+  return 12
+}
+
 export default function GameTable({
   gatheringId,
   isAdmin,
@@ -1743,6 +1793,8 @@ export default function GameTable({
   const [busy, setBusy] = useState(false)
   const [startMsg, setStartMsg] = useState('')
   const [plusOpen, setPlusOpen] = useState(false)
+  // 〔使用者決定 2026-12-10〕進行中的桌子可縮回一般大小（結束這桌、「…」仍在），不記住，每次開桌都從全螢幕開始
+  const [shrunk, setShrunk] = useState(false)
   const [intent, setIntent] = useState<{ tool: TableTool; n: number } | null>(null)
   // 全螢幕標題列「⋯」：開＝顯示工具與設定，再按一次回到遊戲畫面
   const [manageOpen, setManageOpen] = useState(false)
@@ -2044,22 +2096,24 @@ export default function GameTable({
 
   if (table) {
     const box = local.dice[table.id] ?? emptyDice()
-    const addable = ALL_TOOLS.filter((tool) => !table.tools.includes(tool))
+    // 〔使用者決定 2026-12-10〕「＋」只能加還沒加入的工具；已加入的官方工具要先在「…」的「工具」分頁停用，之後「＋」才能改加一般版（官方工具要重新啟用只能在「工具」分頁）
+    const addable = ALL_TOOLS.filter((tool) => !table.tools.includes(tool) || (table.disabled.includes(tool) && table.official.includes(tool as OfficialKind)))
     const canPlus = isAdmin && table.phase === 'play' && !table.closed && addable.length > 0
     // 進行中的桌子（Let's start）用全螢幕；沒設定完成的桌子維持原本的小畫面
-    const full = table.phase === 'play'
+    const isPlay = table.phase === 'play'
+    const full = isPlay && !shrunk
     const shell = (
       <DiceRollsScope tableId={table.id} isAdmin={isAdmin}>
       <div className={`gtb-root gtb-root-x${full ? ' gtb-full' : ''}`}>
         <div className="gtb-head">
           <p className="gtb-title">{table.title.trim() || '未命名的一桌'}</p>
           <span className="gtb-badge">{table.phase === 'setup' ? '未完成' : table.closed ? '已結束' : '進行中'}</span>
-          {full && isAdmin && !table.closed && (
+          {isPlay && isAdmin && !table.closed && (
             <button type="button" className="gtb-link" onClick={() => setAskClose(true)}>
               結束這桌
             </button>
           )}
-          {full && isAdmin && table.closed && (
+          {isPlay && isAdmin && table.closed && (
             <>
               <button
                 type="button"
@@ -2104,12 +2158,22 @@ export default function GameTable({
                         role="menuitem"
                         onClick={() => {
                           setPlusOpen(false)
-                          void api.saveSetup(table, { tools: [...table.tools, tool] })
+                          if (table.tools.includes(tool)) {
+                            // 停用的官方工具改加一般版：拿掉官方標記與停用，內容清空重新設定
+                            void api.saveSetup(table, {
+                              official: table.official.filter((x) => x !== tool),
+                              disabled: table.disabled.filter((x) => x !== tool),
+                              ...(tool === 'resource' ? { resRows: [] } : tool === 'score' ? { scoreRows: [] } : {}),
+                            })
+                          } else {
+                            void api.saveSetup(table, { tools: [...table.tools, tool] })
+                          }
                           setIntent({ tool, n: Date.now() })
                           if (tool === 'resource' || tool === 'score' || tool === 'dice') setManageOpen(true)
                         }}
                       >
                         <span aria-hidden="true">{TOOL_INFO[tool].icon}</span> {TOOL_INFO[tool].label}
+                        {table.tools.includes(tool) ? '（一般版）' : ''}
                       </button>
                     ))}
                   </span>
@@ -2117,7 +2181,14 @@ export default function GameTable({
               )}
             </span>
           )}
-          {full && isAdmin && (
+          {isPlay && (
+            <button type="button" className="ui-iconbtn" aria-label={full ? '縮小成一般大小' : '全螢幕'} aria-pressed={full} onClick={() => setShrunk((v) => !v)}>
+              <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+              </svg>
+            </button>
+          )}
+          {isPlay && isAdmin && (
             <button type="button" className="ui-iconbtn gtb-more" aria-label="工具與設定" aria-pressed={manageOpen} onClick={() => setManageOpen((v) => !v)}>
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="5" cy="12" r="1.8" />
@@ -2306,8 +2377,8 @@ export default function GameTable({
             onCancel={() => setReopenPick(null)}
           />
         )}
-        {full && <RoundHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
-        {full && <SeatHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
+        {isPlay && <RoundHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
+        {isPlay && <SeatHost table={table} api={api} gatheringId={gatheringId} isAdmin={isAdmin} myId={myId} />}
         {full && (
           <GameFullNav
             bggName={table.bggName}
@@ -2330,7 +2401,7 @@ export default function GameTable({
             }
           />
         )}
-        {full && (
+        {isPlay && (
           <FinalBoard
             table={table}
             myId={myId}
