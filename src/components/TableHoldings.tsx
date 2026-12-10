@@ -1,278 +1,338 @@
 import { useMemo, useState } from 'react'
-import {
-  KAMI_CARDS,
-  KIND_LABEL,
-  SEASON_CARDS,
-  SEASON_CARD_SETS,
-  SEASON_LABEL,
-  type SeasonCardKind,
-  type SeasonKey,
-} from '../data/component/risingSunCards'
+import { activeGroups, type HoldItem, type HoldSpec } from '../data/component/holdables'
 import { type GameTableData } from '../lib/gameTable'
 import SectionHelp from './SectionHelp'
 import '../styles/table-holdings.css'
 
-// 旭日「持有」分頁（4b-1：存在資料庫，同桌的人即時看到；資料在 table.holdings＝{玩家id:{卡id:張數}}、table.holdSets＝這桌用到的組別）
-// 同桌所有人都看得到彼此持有的卡，點卡名看中文效果（效果為自譯、待核對）。
-// 誰能改：管理者改全部；玩家只能改自己綁定的那一格（canEdit 由外面決定）；組別只有管理者能改。
+// 持有卡牌（旭日、羅倫佐共用；哪款有什麼卡由 data/component/holdables.ts 登記，這裡不 import 任何一款的卡表）。
+// 資料存在資料庫（同桌即時看到）：table.holdings＝{玩家id:{項目id:張數}}、table.holdSets＝這桌用到的組別。
+// 畫面併在聚會房間「玩家」分頁：小卡顯示摘要（holdSummary）、玩家展開後是「我的卡片」（HoldingsEditor）、
+// 清單下方是「這局用的組別」與「全桌統計」（HoldingsTools）。
+// 誰能改：管理者改全部；玩家只能改自己綁定的那一格（editable 由外面決定）；組別只有管理者能改。
 
-type Kind = SeasonCardKind | 'kami'
-type Item = {
-  id: string
-  set: string
-  kind: Kind
-  season: SeasonKey | null
-  name: string
-  cost: number | null
-  max: number
-  lines: string[]
+type Held = Record<string, number> | undefined
+
+function heldTotal(h: Held): number {
+  return Object.values(h ?? {}).reduce((s, n) => s + n, 0)
 }
 
-const KIND_TEXT: Record<Kind, string> = { ...KIND_LABEL, kami: '神靈' }
-const KIND_ORDER: Kind[] = ['virtue', 'enhancement', 'warUpgrade', 'winterUpgrade', 'monster', 'kami']
+// 例如「領袖 2・發展卡 5」；一張都沒有回空字串
+export function holdSummary(spec: HoldSpec, held: Held): string {
+  if (!held) return ''
+  return spec.cats
+    .map((c) => ({
+      label: c.label,
+      n: Object.entries(held).reduce((s, [id, n]) => s + (spec.byId.get(id)?.cat === c.key ? n : 0), 0),
+    }))
+    .filter((x) => x.n > 0)
+    .map((x) => `${x.label} ${x.n}`)
+    .join('・')
+}
 
-const ALL_ITEMS: Item[] = [
-  ...SEASON_CARDS.map((c): Item => ({
-    id: c.id,
-    set: c.set,
-    kind: c.kind,
-    season: c.season,
-    name: c.nameZh || c.nameEn,
-    cost: c.cost,
-    max: Math.max(1, c.copies),
-    lines: [c.timing ? `時機：${c.timing}` : '', c.effectZh].filter(Boolean),
-  })),
-  ...KAMI_CARDS.map((k): Item => ({
-    id: k.id,
-    set: 'mountain',
-    kind: 'kami',
-    season: null,
-    name: k.nameZh || k.nameEn,
-    cost: null,
-    max: 1,
-    lines: [k.title, `神殿：${k.shrineZh}`, `神靈：${k.kamiZh}`],
-  })),
-]
-const ITEM_BY_ID = new Map(ALL_ITEMS.map((i) => [i.id, i]))
-const SET_KEYS = Object.keys(SEASON_CARD_SETS)
-
-export default function TableHoldings({
-  table,
-  isAdmin,
-  canEdit,
-  onCount,
-  onSets,
-}: {
-  table: GameTableData
-  isAdmin: boolean
-  canEdit: (playerId: string) => boolean
-  onCount: (playerId: string, itemId: string, count: number) => void
-  onSets: (sets: string[]) => void
-}) {
-  const [view, setView] = useState<'edit' | 'stats'>('edit')
-  const [pid, setPid] = useState<string>(
-    () => table.players.find((p) => canEdit(p.id))?.id ?? table.players[0]?.id ?? '',
+function Detail({ item }: { item: HoldItem }) {
+  return (
+    <div className="gth-detail">
+      {item.lines.map((l, i) => (
+        <p key={i}>{l}</p>
+      ))}
+      {item.draft && <small>中文效果是自譯摘要，【待核對】，請以實體卡為準。</small>}
+    </div>
   )
-  const [showSets, setShowSets] = useState(false)
-  const [seasonF, setSeasonF] = useState<'all' | SeasonKey>('all')
-  const [kindF, setKindF] = useState<'all' | Kind>('all')
+}
+
+function Stepper({
+  item,
+  n,
+  editable,
+  onSet,
+}: {
+  item: HoldItem
+  n: number
+  editable: boolean
+  onSet: (v: number) => void
+}) {
+  return (
+    <>
+      <button type="button" className="gtb-sq" aria-label={`${item.name} 減 1`} disabled={!editable || n <= 0} onClick={() => onSet(n - 1)}>
+        －
+      </button>
+      <span className="gth-n">{n}</span>
+      <button type="button" className="gtb-sq" aria-label={`${item.name} 加 1`} disabled={!editable || n >= item.max} onClick={() => onSet(n + 1)}>
+        ＋
+      </button>
+    </>
+  )
+}
+
+function ItemRow({
+  item,
+  n,
+  editable,
+  open,
+  onToggle,
+  onSet,
+}: {
+  item: HoldItem
+  n: number
+  editable: boolean
+  open: boolean
+  onToggle: () => void
+  onSet: (v: number) => void
+}) {
+  return (
+    <li className={n > 0 ? 'has' : ''}>
+      <div className="gth-row">
+        <button type="button" className="gth-name" aria-expanded={open} onClick={onToggle}>
+          <b>{item.name}</b>
+          <small>{item.meta}</small>
+          {item.brief && <small className="gth-brief">{item.brief}</small>}
+        </button>
+        <Stepper item={item} n={n} editable={editable} onSet={onSet} />
+      </div>
+      {open && <Detail item={item} />}
+    </li>
+  )
+}
+
+const PICK_LIMIT = 60
+
+// 玩家展開後的「我的卡片」：先列已持有的，按「＋ 選卡」才開完整清單（搜尋、種類、第二個篩選）
+export function HoldingsEditor({
+  spec,
+  table,
+  playerId,
+  title,
+  editable,
+  onCount,
+}: {
+  spec: HoldSpec
+  table: GameTableData
+  playerId: string
+  title: string
+  editable: boolean
+  onCount: (playerId: string, itemId: string, count: number) => void
+}) {
+  const [picking, setPicking] = useState(false)
+  const [q, setQ] = useState('')
+  const [catF, setCatF] = useState<string>('all')
+  const [tagF, setTagF] = useState<string>('all')
   const [openId, setOpenId] = useState<string | null>(null)
 
-  const sets = table.holdSets.length > 0 ? table.holdSets : ['core']
-  const holdings = table.holdings
+  const held = table.holdings[playerId]
+  const groups = useMemo(() => activeGroups(spec, table.holdSets), [spec, table.holdSets])
 
-  const visible = useMemo(
+  const mine = useMemo(
     () =>
-      ALL_ITEMS.filter(
-        (i) =>
-          sets.includes(i.set) &&
-          (seasonF === 'all' || i.season === seasonF) &&
-          (kindF === 'all' || i.kind === kindF),
-      ),
-    [sets, seasonF, kindF],
+      Object.entries(held ?? {})
+        .map(([id, n]) => ({ item: spec.byId.get(id), n }))
+        .filter((x): x is { item: HoldItem; n: number } => !!x.item && x.n > 0)
+        .sort(
+          (a, b) =>
+            spec.cats.findIndex((c) => c.key === a.item.cat) - spec.cats.findIndex((c) => c.key === b.item.cat) ||
+            a.item.id.localeCompare(b.item.id),
+        ),
+    [held, spec],
   )
 
-  const player = table.players.find((p) => p.id === pid) ?? table.players[0]
-  const editable = !!player && canEdit(player.id)
+  // 選卡清單：只有這桌勾選的組別；先套種類，再看第二個篩選有哪些選項
+  const inCat = useMemo(
+    () => spec.items.filter((i) => groups.includes(i.group) && (catF === 'all' || i.cat === catF)),
+    [spec, groups, catF],
+  )
+  const tagsPresent = spec.tags.filter((t) => inCat.some((i) => i.tag === t.key))
+  const needle = q.trim().toLowerCase()
+  const matches = useMemo(
+    () => inCat.filter((i) => (tagF === 'all' || i.tag === tagF) && (!needle || i.search.includes(needle))),
+    [inCat, tagF, needle],
+  )
 
-  function toggleSet(key: string) {
-    if (key === 'core' || !isAdmin) return
-    const cur = table.holdSets.length > 0 ? table.holdSets : ['core']
-    onSets(cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key])
+  function setCount(item: HoldItem, v: number) {
+    onCount(playerId, item.id, Math.max(0, Math.min(item.max, Math.round(v))))
   }
-
-  function setCount(playerId: string, item: Item, n: number) {
-    const v = Math.max(0, Math.min(item.max, Math.round(n)))
-    onCount(playerId, item.id, v)
-  }
-
-  function countOf(playerId: string, id: string): number {
-    return holdings[playerId]?.[id] ?? 0
-  }
-
-  function Detail({ item }: { item: Item }) {
-    return (
-      <div className="gth-detail">
-        {item.lines.map((l, i) => (
-          <p key={i}>{l}</p>
-        ))}
-        {item.kind !== 'kami' && <small>中文效果是自譯摘要，【待核對】，請以實體卡為準。</small>}
-      </div>
-    )
-  }
-
-  function meta(item: Item): string {
-    const parts: string[] = [KIND_TEXT[item.kind]]
-    if (item.season) parts.push(SEASON_LABEL[item.season])
-    if (item.cost !== null) parts.push(`費用 ${item.cost}`)
-    return parts.join('・')
-  }
-
-  const kindsPresent = KIND_ORDER.filter((k) => ALL_ITEMS.some((i) => sets.includes(i.set) && i.kind === k))
+  const countOf = (id: string) => held?.[id] ?? 0
 
   return (
     <div className="gth">
+      <p className="gtb-sub">
+        {title}
+        {mine.length > 0 ? `（${heldTotal(held)}）` : ''}
+      </p>
+      {mine.length === 0 && <p className="gtb-muted">還沒有記錄任何卡。</p>}
+      {mine.length > 0 && (
+        <ul className="gth-list">
+          {mine.map(({ item, n }) => (
+            <ItemRow
+              key={item.id}
+              item={item}
+              n={n}
+              editable={editable}
+              open={openId === item.id}
+              onToggle={() => setOpenId(openId === item.id ? null : item.id)}
+              onSet={(v) => setCount(item, v)}
+            />
+          ))}
+        </ul>
+      )}
+
+      {editable && (
+        <div className="gtb-chips">
+          <button type="button" className={picking ? 'on' : ''} onClick={() => setPicking((v) => !v)}>
+            {picking ? '收起選卡' : '＋ 選卡'}
+          </button>
+        </div>
+      )}
+
+      {editable && picking && (
+        <>
+          <input
+            className="gtb-in gth-search"
+            type="search"
+            value={q}
+            placeholder="搜尋卡名或效果"
+            aria-label="搜尋卡片"
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <div className="gtb-chips">
+            <button
+              type="button"
+              className={catF === 'all' ? 'on' : ''}
+              onClick={() => {
+                setCatF('all')
+                setTagF('all')
+              }}
+            >
+              全部種類
+            </button>
+            {spec.cats.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                className={catF === c.key ? 'on' : ''}
+                onClick={() => {
+                  setCatF(c.key)
+                  setTagF('all')
+                }}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          {tagsPresent.length > 1 && (
+            <div className="gtb-chips">
+              <button type="button" className={tagF === 'all' ? 'on' : ''} onClick={() => setTagF('all')}>
+                全部
+              </button>
+              {tagsPresent.map((t) => (
+                <button key={t.key} type="button" className={tagF === t.key ? 'on' : ''} onClick={() => setTagF(t.key)}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <ul className="gth-list">
+            {matches.length === 0 && <li className="gtb-muted">這個篩選沒有卡。</li>}
+            {matches.slice(0, PICK_LIMIT).map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                n={countOf(item.id)}
+                editable={editable}
+                open={openId === item.id}
+                onToggle={() => setOpenId(openId === item.id ? null : item.id)}
+                onSet={(v) => setCount(item, v)}
+              />
+            ))}
+          </ul>
+          {matches.length > PICK_LIMIT && (
+            <p className="gtb-muted">還有 {matches.length - PICK_LIMIT} 張沒列出，請用搜尋或篩選縮小範圍。</p>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+// 玩家清單下方：這局用的組別（管理者可改）、全桌統計
+export function HoldingsTools({
+  spec,
+  table,
+  isAdmin,
+  nameOf,
+  onSets,
+}: {
+  spec: HoldSpec
+  table: GameTableData
+  isAdmin: boolean
+  nameOf: (p: GameTableData['players'][number]) => string
+  onSets: (sets: string[]) => void
+}) {
+  const [panel, setPanel] = useState<'sets' | 'stats' | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const groups = activeGroups(spec, table.holdSets)
+  const holdings = table.holdings
+  const countOf = (pid: string, id: string) => holdings[pid]?.[id] ?? 0
+
+  function toggleGroup(key: string) {
+    if (key === spec.requiredGroup || !isAdmin) return
+    onSets(groups.includes(key) ? groups.filter((x) => x !== key) : [...groups, key])
+  }
+
+  const heldItems = spec.items.filter((i) => table.players.some((p) => countOf(p.id, i.id) > 0))
+
+  return (
+    <div className="gth gth-tools">
       <div className="gtb-chips">
-        <button type="button" className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}>
-          記錄持有
-        </button>
-        <button type="button" className={view === 'stats' ? 'on' : ''} onClick={() => setView('stats')}>
-          全桌統計
-        </button>
-        <button type="button" className={showSets ? 'on' : ''} onClick={() => setShowSets((v) => !v)}>
-          這局用的組別
+        {spec.groups.length > 1 && (
+          <button type="button" className={panel === 'sets' ? 'on' : ''} onClick={() => setPanel(panel === 'sets' ? null : 'sets')}>
+            這局用的組別
+          </button>
+        )}
+        <button type="button" className={panel === 'stats' ? 'on' : ''} onClick={() => setPanel(panel === 'stats' ? null : 'stats')}>
+          全桌持有統計
         </button>
       </div>
 
-      {showSets && (
+      {panel === 'sets' && (
         <div className="gtb-card">
           <SectionHelp
             tag="h4"
             className="gtb-sub"
             noteClass="gtb-muted"
             title="這局用的牌組"
-            help={isAdmin ? '勾選這局有用到的牌組（核心盒必選；神靈在「山組」）' : '這局用到的牌組，只有管理者能改。'}
+            help={isAdmin ? '勾選這局有用到的盒別或擴充（第一個是基本盒，不能取消）。' : '這局用到的盒別或擴充，只有管理者能改。'}
           />
           <div className="gtb-chips">
-            {SET_KEYS.map((k) => (
+            {spec.groups.map((g) => (
               <button
-                key={k}
+                key={g.key}
                 type="button"
-                className={sets.includes(k) ? 'on' : ''}
-                disabled={k === 'core' || !isAdmin}
-                onClick={() => toggleSet(k)}
+                className={groups.includes(g.key) ? 'on' : ''}
+                disabled={g.key === spec.requiredGroup || !isAdmin}
+                onClick={() => toggleGroup(g.key)}
               >
-                {sets.includes(k) ? '✓ ' : ''}
-                {SEASON_CARD_SETS[k]}
+                {groups.includes(g.key) ? '✓ ' : ''}
+                {g.label}
               </button>
             ))}
           </div>
         </div>
       )}
 
-      {view === 'edit' && (
-        <>
-          <p className="gtb-sub">選擇玩家</p>
-          <div className="gtb-chips">
-            {table.players.map((p) => {
-              const total = Object.values(holdings[p.id] ?? {}).reduce((s, n) => s + n, 0)
-              return (
-                <button key={p.id} type="button" className={p.id === player?.id ? 'on' : ''} onClick={() => setPid(p.id)}>
-                  {p.name}（{total}）
-                </button>
-              )
-            })}
-          </div>
-          {player && !editable && (
-            <p className="gtb-muted">
-              {table.closed ? '這桌已結束，只能看。' : '這位的持有只有他本人或管理者能改，你可以先看。'}
-            </p>
-          )}
-
-          <p className="gtb-sub">篩選</p>
-          <div className="gtb-chips">
-            {(['all', 's', 'm', 'a'] as const).map((s) => (
-              <button key={s} type="button" className={seasonF === s ? 'on' : ''} onClick={() => setSeasonF(s)}>
-                {s === 'all' ? '全部季節' : SEASON_LABEL[s]}
-              </button>
-            ))}
-          </div>
-          <div className="gtb-chips">
-            <button type="button" className={kindF === 'all' ? 'on' : ''} onClick={() => setKindF('all')}>
-              全部類型
-            </button>
-            {kindsPresent.map((k) => (
-              <button key={k} type="button" className={kindF === k ? 'on' : ''} onClick={() => setKindF(k)}>
-                {KIND_TEXT[k]}
-              </button>
-            ))}
-          </div>
-
-          {player && (
-            <ul className="gth-list">
-              {visible.length === 0 && <li className="gtb-muted">這個篩選沒有卡。</li>}
-              {visible.map((item) => {
-                const n = countOf(player.id, item.id)
-                const open = openId === item.id
-                return (
-                  <li key={item.id} className={n > 0 ? 'has' : ''}>
-                    <div className="gth-row">
-                      <button type="button" className="gth-name" aria-expanded={open} onClick={() => setOpenId(open ? null : item.id)}>
-                        <b>{item.name}</b>
-                        <small>
-                          {meta(item)}
-                          {item.set !== 'core' && item.kind !== 'kami' ? `・${SEASON_CARD_SETS[item.set]}` : ''}
-                        </small>
-                      </button>
-                      <button
-                        type="button"
-                        className="gtb-sq"
-                        aria-label={`${item.name} 減 1`}
-                        disabled={!editable || n <= 0}
-                        onClick={() => setCount(player.id, item, n - 1)}
-                      >
-                        －
-                      </button>
-                      <span className="gth-n">{n}</span>
-                      <button
-                        type="button"
-                        className="gtb-sq"
-                        aria-label={`${item.name} 加 1`}
-                        disabled={!editable || n >= item.max}
-                        onClick={() => setCount(player.id, item, n + 1)}
-                      >
-                        ＋
-                      </button>
-                    </div>
-                    {open && <Detail item={item} />}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </>
-      )}
-
-      {view === 'stats' && (
+      {panel === 'stats' && (
         <>
           <SectionHelp tag="h4" className="gtb-sub" noteClass="gtb-muted" title="每位玩家持有" help="點卡名看效果。" />
           {table.players.map((p) => {
             const mine = Object.entries(holdings[p.id] ?? {})
-              .map(([id, n]) => ({ item: ITEM_BY_ID.get(id), n }))
-              .filter((x): x is { item: Item; n: number } => !!x.item && x.n > 0)
-              .sort((a, b) => KIND_ORDER.indexOf(a.item.kind) - KIND_ORDER.indexOf(b.item.kind))
-            const sum = KIND_ORDER.map((k) => ({
-              k,
-              n: mine.filter((x) => x.item.kind === k).reduce((s, x) => s + x.n, 0),
-            })).filter((x) => x.n > 0)
+              .map(([id, n]) => ({ item: spec.byId.get(id), n }))
+              .filter((x): x is { item: HoldItem; n: number } => !!x.item && x.n > 0)
             return (
               <div key={p.id} className="gtb-card">
-                <b>{p.name}</b>
+                <b>{nameOf(p)}</b>
                 {mine.length === 0 ? (
                   <p className="gtb-muted">還沒有記錄任何卡。</p>
                 ) : (
                   <>
-                    <p className="gth-sum">{sum.map((x) => `${KIND_TEXT[x.k]} ${x.n}`).join('・')}</p>
+                    <p className="gth-sum">{holdSummary(spec, holdings[p.id])}</p>
                     <div className="gtb-chips">
                       {mine.map(({ item, n }) => (
                         <button key={item.id} type="button" className={openId === item.id ? 'on' : ''} onClick={() => setOpenId(openId === item.id ? null : item.id)}>
@@ -286,33 +346,35 @@ export default function TableHoldings({
               </div>
             )
           })}
-          {openId && ITEM_BY_ID.get(openId) && (
+          {openId && spec.byId.get(openId) && (
             <div className="gtb-card">
-              <b>{ITEM_BY_ID.get(openId)!.name}</b>
-              <Detail item={ITEM_BY_ID.get(openId)!} />
+              <b>{spec.byId.get(openId)!.name}</b>
+              <Detail item={spec.byId.get(openId)!} />
             </div>
           )}
 
-          <p className="gtb-sub">每張卡由誰持有</p>
-          <ul className="gth-list">
-            {ALL_ITEMS.filter((i) =>
-              table.players.some((p) => countOf(p.id, i.id) > 0),
-            ).map((item) => (
-              <li key={item.id} className="has">
-                <div className="gth-row">
-                  <div className="gth-name">
-                    <b>{item.name}</b>
-                    <small>
-                      {table.players
-                        .filter((p) => countOf(p.id, item.id) > 0)
-                        .map((p) => `${p.name}${countOf(p.id, item.id) > 1 ? `×${countOf(p.id, item.id)}` : ''}`)
-                        .join('、')}
-                    </small>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {heldItems.length > 0 && (
+            <>
+              <p className="gtb-sub">每張卡由誰持有</p>
+              <ul className="gth-list">
+                {heldItems.map((item) => (
+                  <li key={item.id} className="has">
+                    <div className="gth-row">
+                      <div className="gth-name">
+                        <b>{item.name}</b>
+                        <small>
+                          {table.players
+                            .filter((p) => countOf(p.id, item.id) > 0)
+                            .map((p) => `${nameOf(p)}${countOf(p.id, item.id) > 1 ? `×${countOf(p.id, item.id)}` : ''}`)
+                            .join('、')}
+                        </small>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </>
       )}
     </div>

@@ -1,7 +1,7 @@
 // 快速複習底下的「圖鑑」區塊（已登記：羅倫佐、瘋狂詭宅、旭日）（只有 VIP／管理者看得到，圖片放私有 bucket term-images）。
 // 點縮圖會放大並顯示效果說明（文字都是自譯摘要，待核對）。
 // 領袖卡與家族板塊的名稱與效果取自 lorenzoCards.ts，圖片路徑取自 lorenzoTerms.ts（領袖卡沒有圖的也列出，只是沒有圖片）。
-// 發展卡效果取自 lorenzoDevCards.ts（dev-001～dev-168 = #001～#168，編號是否與卡面一致〔未驗證〕）。
+// 發展卡效果取自 lorenzoDevCards.ts（dev-001～dev-168 = #001～#168，編號是否與卡面一致〔未驗證〕）；顏色與盒別也取自該檔（依手冊邊框顏色，使用者已確認）。
 import {
   LORENZO_LEADERS,
   LORENZO_FAMILIES,
@@ -12,7 +12,14 @@ import {
   type LorenzoFamily,
 } from '../component/lorenzoCards'
 import { LORENZO_TERM_IMAGES } from '../component/lorenzoTerms'
-import { LORENZO_DEV_EFFECTS, lorenzoDevSource } from '../component/lorenzoDevCards'
+import {
+  LORENZO_DEV_EFFECTS,
+  LORENZO_DEV_COLOR_LABEL,
+  LORENZO_DEV_PACK_LABEL,
+  lorenzoDevColor,
+  lorenzoDevPack,
+  lorenzoDevSource,
+} from '../component/lorenzoDevCards'
 import { MONSTERS, MONSTER_ABILITY, MONSTER_SET_LABEL, type MonsterSet } from '../component/mansionsOfMadnessMonsters'
 import { MANSIONS_TERM_IMAGES } from '../component/mansionsOfMadnessTerms'
 import { RISING_SUN_CLANS, clanText } from '../component/risingSunClans'
@@ -132,14 +139,18 @@ function excommItems(): GalleryItem[] {
   return out
 }
 
+const COLOR_SHORT = { green: '綠', yellow: '黃', blue: '藍', purple: '紫' } as const
+
 const DEV_ITEMS: GalleryItem[] = Array.from({ length: 168 }, (_, i) => {
   const n = i + 1
   const id = String(n).padStart(3, '0')
+  const color = lorenzoDevColor(n)
+  const pack = lorenzoDevPack(n)
   return {
     id: `dev-${id}`,
-    label: `#${id}`,
+    label: color ? `#${id} ${COLOR_SHORT[color]}` : `#${id}`,
     path: `lorenzo/dev-${id}.webp`,
-    text: LORENZO_DEV_EFFECTS[n],
+    text: color ? `${LORENZO_DEV_COLOR_LABEL[color]}・${LORENZO_DEV_PACK_LABEL[pack!]}\n${LORENZO_DEV_EFFECTS[n]}` : LORENZO_DEV_EFFECTS[n],
     src: lorenzoDevSource(n),
   }
 })

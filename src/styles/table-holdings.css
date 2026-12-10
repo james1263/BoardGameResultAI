@@ -1,4 +1,4 @@
-/* 旭日「持有」分頁（TableHoldings.tsx）：.gth- 前綴，放在 .gtb-root 裡，沿用 game-table.css 的按鈕與配色 */
+/* 持有卡牌（TableHoldings.tsx，旭日、羅倫佐共用）：.gth- 前綴，放在 .gtb-root 裡，沿用 game-table.css 的按鈕與配色 */
 .gtb-root.gtb-root .gth {
   margin-top: 8px;
 }
@@ -44,6 +44,20 @@
 .gtb-root.gtb-root .gth-name small {
   font-size: 12px;
   color: #6b6f60;
+}
+.gtb-root.gtb-root .gth-name .gth-brief {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gtb-root.gtb-root .gth-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+}
+.gtb-root.gtb-root .gth-tools {
+  margin-top: 12px;
 }
 .gtb-root.gtb-root .gth-n {
   min-width: 24px;

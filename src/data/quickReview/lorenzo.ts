@@ -404,6 +404,11 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
           src: '擴充 第 16 頁',
         },
         {
+          label: '特殊發展卡編號與顏色',
+          text: '48 張特殊發展卡（#097～#144），每種 12 張：領地綠 #097～#108、建築黃 #109～#120、角色藍 #121～#132、投資紫 #133～#144。',
+          src: '荷蘭文參考手冊 第 10～13 頁（依卡面邊框顏色）',
+        },
+        {
           label: '適應板塊',
           text: '2～4 人用有 2、3、4 符號的那塊，5 人用有 5 符號的那塊；抽 1 張剩下的特殊發展卡，依它的類型把適應板塊放到對應顏色的高塔上。',
           src: '擴充 第 16 頁',
@@ -477,7 +482,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
       items: [
         {
           label: '內容',
-          text: '24 張發展卡（#145～#168）、4 張領袖卡、2 個家族板塊、5 個 {{family-visconti}} 標記。',
+          text: '24 張發展卡（#145～#168；領地綠 #145～#150、角色藍 #151～#156、建築黃 #157～#162、投資紫 #163～#168，各 6 張）、4 張領袖卡、2 個家族板塊、5 個 {{family-visconti}} 標記。',
           src: '擴充 第 21 頁',
         },
         {

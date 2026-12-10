@@ -2,6 +2,7 @@
 // #001～#144：依荷蘭文參考手冊（BGG 使用者 happygamer031276 自製，2025 年第 1 版）第 3～13 頁自譯；#145～#168（Pazzi）：沿用快速複習 lorenzo.ts 原有的整理（依英文規則書）。
 // 全部是自譯摘要，一律【待核對】。中文用詞同 lorenzo.ts：領地＝綠、建築＝黃、角色＝藍、投資＝紫、元、僕人、軍事點數、信仰點數、議會特權、特殊標記；「分」＝勝利點。
 // 「點數」＝家族成員點數（骰子點數＋僕人）。圖片上的圖示是正式依據，這裡只是文字說明。
+// 顏色（2026-12-10）：依荷蘭文參考手冊每張卡的邊框顏色判讀，使用者已確認 #151～#152 是藍色；手冊與卡面看不出「時期」，所以不做時期欄位。
 
 export const LORENZO_DEV_EFFECTS: Record<number, string> = {
   1: '永久：1 元。',
@@ -184,4 +185,40 @@ export function lorenzoDevSource(n: number): string {
   let page = 3
   for (const [start, p] of NL_PAGE_STARTS) if (n >= start) page = p
   return `荷蘭文參考手冊 第 ${page} 頁（自譯）`
+}
+
+// 顏色與盒別（綠＝領地、黃＝建築、藍＝角色、紫＝投資）
+export type LorenzoDevColor = 'green' | 'yellow' | 'blue' | 'purple'
+export type LorenzoDevPack = 'base' | 'houses' | 'pazzi'
+
+export const LORENZO_DEV_COLOR_LABEL: Record<LorenzoDevColor, string> = {
+  green: '領地（綠）',
+  yellow: '建築（黃）',
+  blue: '角色（藍）',
+  purple: '投資（紫）',
+}
+
+export const LORENZO_DEV_PACK_LABEL: Record<LorenzoDevPack, string> = {
+  base: '基本',
+  houses: 'Houses of Renaissance',
+  pazzi: 'The Pazzi Conspiracy',
+}
+
+// [起, 迄, 顏色]；基本每色 24 張、Houses 每色 12 張、Pazzi 每色 6 張（Pazzi 的順序是綠、藍、黃、紫）
+const DEV_COLOR_RANGES: [number, number, LorenzoDevColor][] = [
+  [1, 24, 'green'], [25, 48, 'yellow'], [49, 72, 'blue'], [73, 96, 'purple'],
+  [97, 108, 'green'], [109, 120, 'yellow'], [121, 132, 'blue'], [133, 144, 'purple'],
+  [145, 150, 'green'], [151, 156, 'blue'], [157, 162, 'yellow'], [163, 168, 'purple'],
+]
+
+export function lorenzoDevColor(n: number): LorenzoDevColor | null {
+  for (const [a, b, c] of DEV_COLOR_RANGES) if (n >= a && n <= b) return c
+  return null
+}
+
+export function lorenzoDevPack(n: number): LorenzoDevPack | null {
+  if (n >= 1 && n <= 96) return 'base'
+  if (n >= 97 && n <= 144) return 'houses'
+  if (n >= 145 && n <= 168) return 'pazzi'
+  return null
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { PREFIX_TO_BGG, SUFFIX_KIND } from '../data/component/toolCoverage'
+import { hasHoldables } from '../data/component/holdables'
 import { FilterIcon } from './ToolIcons'
 import SearchToggle from './SearchToggle'
 import '../styles/tool-coverage.css'
@@ -16,6 +17,7 @@ type Row = {
     resource: Cell
     score: Cell
     dice: Cell
+    hold: Cell
     gallery: Cell
     hasOfficial: boolean
     hasAny: boolean
@@ -24,13 +26,14 @@ type Row = {
 const blank = (): Cell => ({ off: 0, shared: 0, file: false })
 
 // 篩選面板：每一列一種專屬資料，三個選項「全部／有／沒有」，後面帶款數
-type FKey = 'cards' | 'resource' | 'score' | 'dice' | 'gallery'
+type FKey = 'cards' | 'resource' | 'score' | 'dice' | 'hold' | 'gallery'
 type Mode = 'all' | 'has' | 'none'
 const FILTER_KINDS: { key: FKey; label: string }[] = [
     { key: 'cards', label: '卡表' },
     { key: 'resource', label: '資源' },
     { key: 'score', label: '計分' },
     { key: 'dice', label: '骰子' },
+    { key: 'hold', label: '持有' },
     { key: 'gallery', label: '圖鑑' },
 ]
 // 有＝官方專屬或資料檔；只有人分享的算「沒有」（這個分頁的目的是找出還缺官方專屬的遊戲）
@@ -76,7 +79,7 @@ export default function ToolCoverageAdmin({
     const [error, setError] = useState('')
     const [search, setSearch] = useState('')
     const [panel, setPanel] = useState(false)
-    const [filters, setFilters] = useState<Record<FKey, Mode>>({ cards: 'all', resource: 'all', score: 'all', dice: 'all', gallery: 'all' })
+    const [filters, setFilters] = useState<Record<FKey, Mode>>({ cards: 'all', resource: 'all', score: 'all', dice: 'all', hold: 'all', gallery: 'all' })
     const activeCount = FILTER_KINDS.filter((k) => filters[k.key] !== 'all').length
 
     useEffect(() => {
@@ -129,11 +132,13 @@ export default function ToolCoverageAdmin({
                 const resource = { ...(d?.resource ?? blank()), file: !!f?.has('resources') }
                 const score = { ...(d?.score ?? blank()), file: !!f?.has('scoring') }
                 const dice = d?.dice ?? blank()
+                // 持有卡牌：看 data/component/holdables.ts 有沒有登記這款（聚會房間「玩家」分頁的「我的卡片」）
+                const hold = { ...blank(), file: hasHoldables(game.bggName) }
                 const gallery = { ...blank(), file: !!f?.has('gallery') }
-                const toolCells = [cards, resource, score, dice]
+                const toolCells = [cards, resource, score, dice, hold]
                 const hasOfficial = toolCells.some((c) => c.off > 0 || c.file)
                 const hasAny = hasOfficial || toolCells.some((c) => c.shared > 0) || gallery.file
-                return { game, cards, resource, score, dice, gallery, hasOfficial, hasAny }
+                return { game, cards, resource, score, dice, hold, gallery, hasOfficial, hasAny }
             })
     }, [games, tpls])
 
@@ -209,15 +214,16 @@ export default function ToolCoverageAdmin({
                         </div>
                     )}
                     <p style={{ margin: '0 0 10px', opacity: 0.65, fontSize: 12 }}>
-                        官＝官方專屬、享＝已分享、檔＝資料檔（卡表、資源、計分預設、圖鑑）；骰子只看資料庫
+                        官＝官方專屬、享＝已分享、檔＝資料檔（卡表、資源、計分預設、圖鑑）；骰子只看資料庫；持有的「檔」＝已在 holdables.ts 登記
                     </p>
                     <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 14 }}>
                         <colgroup>
-                            <col style={{ width: '32%' }} />
-                            <col style={{ width: '17%' }} />
-                            <col style={{ width: '17%' }} />
-                            <col style={{ width: '17%' }} />
-                            <col style={{ width: '17%' }} />
+                            <col style={{ width: '30%' }} />
+                            <col style={{ width: '14%' }} />
+                            <col style={{ width: '14%' }} />
+                            <col style={{ width: '14%' }} />
+                            <col style={{ width: '14%' }} />
+                            <col style={{ width: '14%' }} />
                         </colgroup>
                         <thead>
                             <tr>
@@ -226,6 +232,7 @@ export default function ToolCoverageAdmin({
                                 <th style={th}>資源</th>
                                 <th style={th}>計分</th>
                                 <th style={th}>骰子</th>
+                                <th style={th}>持有</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -239,6 +246,7 @@ export default function ToolCoverageAdmin({
                                     <td style={td}>{cellText(r.resource)}</td>
                                     <td style={td}>{cellText(r.score)}</td>
                                     <td style={td}>{cellText(r.dice)}</td>
+                                    <td style={td}>{cellText(r.hold)}</td>
                                 </tr>
                             ))}
                         </tbody>

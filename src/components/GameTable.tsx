@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import RoomTimer from './RoomTimer'
 import ScoreGrid from './ScoreGrid'
 import ScoreViz from './ScoreViz'
-import TableHoldings from './TableHoldings'
+import { HoldingsEditor, HoldingsTools, holdSummary } from './TableHoldings'
 import DiceEditor, { DiceQuickBar, customDiceName, faceCountText } from './DiceEditor'
 import DiceTray from './DiceTray'
 import { DiceRollsScope, DiceTicker, useRollsCtx } from './DiceRollPanel'
@@ -68,6 +68,7 @@ import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost, TimerEndButton 
 import { SEAT_EVENT, SeatButton, SeatHost } from './GameSeats'
 import InviteMembersSheet from './InviteMembersSheet'
 import { playerLabel, rolesOf } from '../data/component/tableRoles'
+import { holdSpecOf } from '../data/component/holdables'
 import { officialKinds, officialRows, type OfficialKind } from '../data/component/officialTools'
 import '../styles/game-table.css'
 import '../styles/table-role.css'
@@ -875,7 +876,7 @@ function InlineNameEdit({ name, onSave, onCancel }: { name: string; onSave: (val
   )
 }
 
-type Tab = 'players' | 'dice' | 'score' | 'hold'
+type Tab = 'players' | 'dice' | 'score'
 
 function Play({
   table,
@@ -927,7 +928,8 @@ function Play({
   const scoreOn = toolActive(table, 'score')
   const diceOn = toolActive(table, 'dice')
   const timerOn = toolActive(table, 'timer')
-  const holdOn = table.bggName === 'Rising Sun'
+  // 持有卡牌：只有 data/component/holdables.ts 登記過的遊戲才有；併在「玩家」分頁（小卡摘要、展開後的「我的卡片」）
+  const holdSpec = holdSpecOf(table.bggName)
   // 角色／家族：只有登記過的遊戲才有；進桌第一步請自己選，管理者可以在玩家分頁幫任何人選
   const roleSet = rolesOf(table.bggName)
   const mySeat = myId === null ? null : table.players.find((x) => x.userId === myId && !x.left) ?? null
@@ -937,13 +939,12 @@ function Play({
   const takenRoles = new Set(table.players.map((x) => x.roleKey).filter((x): x is string => !!x))
   const tabs: Tab[] = []
   // 沒勾資源計數器就不顯示玩家資源畫面；管理者仍需要玩家分頁（離場），沒有其他分頁時也要有一頁可看
-  if (resOn || isAdmin) tabs.push('players')
+  if (resOn || isAdmin || holdSpec) tabs.push('players')
   if (diceOn) tabs.push('dice')
   if (scoreOn) tabs.push('score')
-  if (holdOn) tabs.push('hold')
   if (tabs.length === 0) tabs.push('players')
   const shownTab: Tab = tabs.includes(tab) ? tab : tabs[0]
-  const TAB_LABEL: Record<Tab, string> = { players: '玩家', dice: '骰子', score: '計分', hold: '持有' }
+  const TAB_LABEL: Record<Tab, string> = { players: '玩家', dice: '骰子', score: '計分' }
 
   // 誰能改：桌子沒結束，而且是管理者，或這一格綁定的就是我
   function canEdit(p: TablePlayer): boolean {
@@ -1341,10 +1342,32 @@ function Play({
                       ))}
                     </ul>
                   )}
+                  {holdSpec && !open && holdSummary(holdSpec, table.holdings[p.id]) && (
+                    <p className="gtb-sumline">{holdSummary(holdSpec, table.holdings[p.id])}</p>
+                  )}
+                  {holdSpec && open && (
+                    <HoldingsEditor
+                      spec={holdSpec}
+                      table={table}
+                      playerId={p.id}
+                      title={mine ? '我的卡片' : '持有的卡片'}
+                      editable={canEdit(p)}
+                      onCount={(pid, itemId, count) => api.setValue(pid, 'hold', itemId, count)}
+                    />
+                  )}
                 </li>
               )
             })}
           </ul>
+          {holdSpec && (
+            <HoldingsTools
+              spec={holdSpec}
+              table={table}
+              isAdmin={isAdmin}
+              nameOf={(p) => playerLabel(table.bggName, p)}
+              onSets={(sets) => void api.saveSetup(table, { holdSets: sets })}
+            />
+          )}
         </>
       )}
 
@@ -1382,19 +1405,6 @@ function Play({
           )}
           <NoteBang text="點自己那一欄的格子輸入分數，Enter 跳下一項。同一個項目所有人都填完才會一起顯示，之前別人的格子是「?」；只剩一人沒填時，他的格子會出現 ⏳。管理者可以幫忙填。" />
         </>
-      )}
-
-      {shownTab === 'hold' && (
-        <TableHoldings
-          table={table}
-          isAdmin={isAdmin}
-          canEdit={(pid) => {
-            const p = table.players.find((x) => x.id === pid)
-            return !!p && canEdit(p)
-          }}
-          onCount={(pid, itemId, count) => api.setValue(pid, 'hold', itemId, count)}
-          onSets={(sets) => void api.saveSetup(table, { holdSets: sets })}
-        />
       )}
 
         </>
