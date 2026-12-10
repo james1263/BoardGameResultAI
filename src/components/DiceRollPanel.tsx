@@ -114,7 +114,10 @@ export function DiceTicker() {
   }, [topId, topAt])
 
   if (!top) return null
-  const fresh = freshId === top.id
+  // 〔規則 194，防殘影〕新結果進來的那一次重畫，freshId 還是舊值（要等 effect 才更新），以前這一格會先閃出「🎲 擲骰紀錄 ▲」或舊畫面，下一格才換成新結果。
+  // 這裡在重畫當下就判斷：這筆還沒看過、而且不是「剛載入時就很舊的紀錄」，直接當新結果顯示。
+  const unseen = seen.current !== top.id && !(seen.current === null && Date.now() - topAt > FRESH_MS)
+  const fresh = freshId === top.id || unseen
   return (
     <button type="button" className={`drl-ticker${fresh ? ' fresh' : ''}`} aria-label="開啟大家的擲骰" onClick={() => setOpen(true)}>
       {fresh ? (

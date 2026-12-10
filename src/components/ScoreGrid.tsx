@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import IconView from './IconView'
 import { PLAYER_COLORS } from './ScoreRace'
@@ -6,6 +6,8 @@ import { cellValue, clampValue, linkedResource, type GameTableData, type TablePl
 import { fmt } from '../lib/scoreSheet'
 import { missingIds, revealedTotal, useTvStatus } from '../lib/scoreReveal'
 import { useBackClose } from '../lib/useBackClose'
+import { kpArm, kpClose, kpOpen, useKeypad } from '../lib/scoreKeypad'
+import ScoreKeypad from './ScoreKeypad'
 import '../styles/score-sheet.css'
 import '../styles/score-paper.css'
 
@@ -14,6 +16,8 @@ import '../styles/score-paper.css'
 // 只有自己那一欄能輸入（管理者可以改所有人）；電腦按 Enter 跳到下一項，手機鍵盤上方有「上一格｜下一格｜完成」。
 // 〔使用者決定 2026-12-08〕背景像一張計分紙；排序、放大、Enter、上一格／下一格都照此。
 // 〔使用者決定 2026-12-08〕打字中不送出分數：按 Enter、「下一格」、「完成」或離開輸入框才存，賽馬與折線圖才開始動。
+// 〔使用者決定 2026-12-10，規則 195〕手機（觸控裝置）不用系統數字鍵盤，改用自製數字鍵盤（ScoreKeypad，固定在畫面底部）：格子是按鈕，點到才選取；
+// 按「下一個」或點別的格子才存；那一排全部玩家都填完的那一瞬間，鍵盤區換成賽道轉播（見 ScoreViz）。電腦版維持原本的輸入框。
 // 〔使用者決定 2026-12-08〕沒主動填數字就離開，格子維持原狀（不會變 0）；某一項目所有人都填完才揭曉，揭曉前別人的格子顯示「?」；
 // 只剩一人沒填時，在那個人的格子上顯示 ⏳；管理者可以幫忙填。
 
@@ -34,7 +38,7 @@ function ScoreCell({
   // 別人的格子、還沒揭曉：只顯示「?」，點進去是空白，可以重填（管理者幫忙填用）
   hidden: boolean
   label: string
-  reg: (el: HTMLInputElement | null) => void
+  reg: (el: HTMLElement | null) => void
   onCommit: (n: number) => void
   onEnter: () => void
 }) {
@@ -75,6 +79,40 @@ function ScoreCell({
         }
       }}
     />
+  )
+}
+
+// 手機自製鍵盤用的格子：按鈕（不會叫出系統鍵盤、沒有游標與選取）；active＝目前選到的格子，selected＝原本的數字反白（第一個數字會取代它）
+function TapCell({
+  text,
+  placeholder,
+  size,
+  active,
+  selected,
+  label,
+  reg,
+  onPick,
+}: {
+  text: string
+  placeholder: string
+  size: 'big' | 'mid' | 'small'
+  active: boolean
+  selected: boolean
+  label: string
+  reg: (el: HTMLElement | null) => void
+  onPick: () => void
+}) {
+  return (
+    <button
+      ref={reg}
+      type="button"
+      className={`sg-in sg-${size}${active ? ' on' : ''}${selected ? ' sel' : ''}`}
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onPick}
+    >
+      {text !== '' ? text : active ? '' : <span className="sg-ph">{placeholder}</span>}
+    </button>
   )
 }
 
@@ -140,12 +178,19 @@ export default function ScoreGrid({
   }, [orderKey])
 
   // 輸入格：key＝玩家格 id｜項目 id；閱讀順序＝一欄一欄、由上往下
-  const inputs = useRef(new Map<string, HTMLInputElement>())
+  const inputs = useRef(new Map<string, HTMLElement>())
   const keyOf = (pid: string, rowId: string) => `${pid}|${rowId}`
   const editable: string[] = []
+  // 每個可輸入的格子：玩家、項目、別人的格子還沒揭曉（hidden）、目前存的數字（自製鍵盤存檔時用）
+  const meta = new Map<string, { p: TablePlayer; row: (typeof rows)[number]; hidden: boolean; value: number | undefined }>()
   for (const p of cols) {
     if (!canEdit(p)) continue
-    for (const row of rows) if (!linkedResource(table, row)) editable.push(keyOf(p.id, row.id))
+    for (const row of rows) {
+      if (linkedResource(table, row)) continue
+      const k = keyOf(p.id, row.id)
+      editable.push(k)
+      meta.set(k, { p, row, hidden: (missing.get(row.id)?.length ?? 0) > 0 && p.id !== meId, value: table.scores[p.id]?.[row.id] })
+    }
   }
   // 全螢幕：只顯示完整計分表（不含賽馬、折線圖）；手機返回鍵先收全螢幕
   const [full, setFull] = useState(false)
@@ -170,8 +215,101 @@ export default function ScoreGrid({
   const boardMin = 64 + cols.reduce((sum, p) => sum + BASE[sizeOf(p)], 0)
   const nameShown = (n: string) => (AUTO_RE.test(n.trim()) ? '' : n)
 
+  // ── 手機自製數字鍵盤（規則 195）：目前選到哪一格、打到一半的數字都放在 ref（鍵盤關掉、TV 開始時也能存起來），改了就 bump 重畫 ──
+  const [coarse] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches)
+  const kp = useKeypad()
+  const ks = useRef({ act: null as string | null, draft: '', repl: false })
+  const [, bump] = useReducer((x: number) => x + 1, 0)
+  const labelOf = (k: string) => {
+    const m = meta.get(k)
+    return m ? `${nameOf(m.p)}・${nameShown(m.row.name) || '這一項'}` : ''
+  }
+  // 存一格：沒主動打數字就什麼都不存（不會變 0）；有打才送出。回傳有沒有真的存
+  function commitCell(k: string, d: string): boolean {
+    const m = meta.get(k)
+    if (!m || d === '') return false
+    if (m.hidden || Number(d) !== m.value) {
+      onSet(m.p.id, m.row.id, clampValue(Number(d)))
+      return true
+    }
+    return false
+  }
+  // 選一格（點格子、上一個、下一個）：先存上一格；有真的存才「上膛」，ScoreViz 看到這之後馬上揭曉的項目才把鍵盤換成賽道轉播
+  function selectCell(k: string) {
+    const s = ks.current
+    const m = meta.get(k)
+    if (!m) return
+    if (s.act === k) {
+      kpOpen() // 轉播中點到原本那格：回到數字鍵
+      return
+    }
+    if (s.act !== null && commitCell(s.act, s.draft)) kpArm()
+    s.act = k
+    s.draft = m.hidden || m.value === undefined ? '' : String(m.value)
+    s.repl = s.draft !== ''
+    kpOpen()
+    bump()
+    window.setTimeout(() => inputs.current.get(k)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60)
+  }
+  // 收鍵盤（完成、最後一格的下一個、點別處、返回鍵、電視開始、離開畫面）：存掉打到一半的數字
+  function closePad() {
+    const s = ks.current
+    if (s.act !== null) commitCell(s.act, s.draft)
+    s.act = null
+    s.draft = ''
+    s.repl = false
+    kpClose()
+    bump()
+  }
+  function step(delta: 1 | -1) {
+    const s = ks.current
+    if (s.act === null) return
+    const next = editable[editable.indexOf(s.act) + delta]
+    if (next) selectCell(next)
+    else if (delta === 1) closePad()
+  }
+  function typeDigit(d: string) {
+    const s = ks.current
+    if (s.act === null) return
+    s.draft = s.repl ? d : (s.draft + d).slice(0, 5)
+    s.repl = false
+    bump()
+  }
+  function backspace() {
+    const s = ks.current
+    if (s.act === null) return
+    s.draft = s.repl ? '' : s.draft.slice(0, -1)
+    s.repl = false
+    bump()
+  }
+  // 事件裡要拿到最新的函式（點別處收鍵盤、電視開始從外面把鍵盤關掉）
+  const closePadRef = useRef(closePad)
+  closePadRef.current = closePad
+  useEffect(() => {
+    // 鍵盤被外面關掉（電視開始）而這裡還有選到的格子：存起來、清掉選取
+    if (!kp.open && ks.current.act !== null) closePadRef.current()
+  }, [kp.open])
+  useEffect(
+    () => () => {
+      if (ks.current.act !== null) closePadRef.current()
+    },
+    [],
+  )
+  useBackClose(() => closePadRef.current(), kp.open && ks.current.act !== null)
+  useEffect(() => {
+    if (!kp.open) return
+    // 點計分紙與鍵盤以外的地方就收鍵盤（用 click：手指滑動捲頁不會算）
+    const onClick = (e: MouseEvent) => {
+      const t = e.target as Element | null
+      if (t?.closest?.('.kp-root, .sg-paper')) return
+      closePadRef.current()
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [kp.open])
+
   const paper = (
-    <div className={`sg-paper${full ? ' sg-full' : ''}`} style={{ '--sg-rows': Math.max(1, rows.length) } as CSSProperties}>
+    <div className={`sg-paper${full ? ' sg-full' : ''}${coarse && kp.open ? ' kp-on' : ''}`} style={{ '--sg-rows': Math.max(1, rows.length) } as CSSProperties}>
       <div className="sg-scroll">
         <div className="sg-board" style={{ minWidth: boardMin }}>
           <div className="sg-labels">
@@ -233,18 +371,34 @@ export default function ScoreGrid({
                       ) : !editing ? (
                         <span className="sg-val">{hidden ? '?' : stored === undefined ? '–' : stored}</span>
                       ) : (
-                        <ScoreCell
-                          value={stored}
-                          size={size}
-                          hidden={hidden}
-                          label={`${nameOf(p)}・${nameShown(row.name) || '這一項'}`}
-                          reg={(el) => {
-                            if (el) inputs.current.set(k, el)
-                            else inputs.current.delete(k)
-                          }}
-                          onCommit={(n) => onSet(p.id, row.id, n)}
-                          onEnter={() => enter(p.id, row.id)}
-                        />
+                        coarse ? (
+                          <TapCell
+                            text={ks.current.act === k ? ks.current.draft : hidden ? (stored === undefined ? '' : '?') : stored === undefined ? '' : String(stored)}
+                            placeholder={hidden ? '?' : '–'}
+                            size={size}
+                            active={ks.current.act === k}
+                            selected={ks.current.act === k && ks.current.repl && ks.current.draft !== ''}
+                            label={`${nameOf(p)}・${nameShown(row.name) || '這一項'}`}
+                            reg={(el) => {
+                              if (el) inputs.current.set(k, el)
+                              else inputs.current.delete(k)
+                            }}
+                            onPick={() => selectCell(k)}
+                          />
+                        ) : (
+                          <ScoreCell
+                            value={stored}
+                            size={size}
+                            hidden={hidden}
+                            label={`${nameOf(p)}・${nameShown(row.name) || '這一項'}`}
+                            reg={(el) => {
+                              if (el) inputs.current.set(k, el)
+                              else inputs.current.delete(k)
+                            }}
+                            onCommit={(n) => onSet(p.id, row.id, n)}
+                            onEnter={() => enter(p.id, row.id)}
+                          />
+                        )
                       )}
                       {lastOne && (
                         <span className="sg-wait" role="img" aria-label={`還差${nameOf(p)}這一項`} title="只差這一位還沒填">
@@ -264,5 +418,24 @@ export default function ScoreGrid({
 
     </div>
   )
-  return full ? createPortal(paper, document.body) : paper
+  const actKey = ks.current.act
+  const pad =
+    coarse && kp.open && actKey !== null ? (
+      <ScoreKeypad
+        label={labelOf(actKey)}
+        canPrev={editable.indexOf(actKey) > 0}
+        last={editable.indexOf(actKey) === editable.length - 1}
+        onDigit={typeDigit}
+        onBack={backspace}
+        onPrev={() => step(-1)}
+        onNext={() => step(1)}
+        onDone={closePad}
+      />
+    ) : null
+  return (
+    <>
+      {full ? createPortal(paper, document.body) : paper}
+      {pad}
+    </>
+  )
 }

@@ -1,0 +1,205 @@
+/* 手機自製數字鍵盤（ScoreKeypad.tsx，規則 195）：固定在畫面底部，高度固定（鍵盤與賽道轉播同高，切換時版面不會跳） */
+:root {
+  --kp-h: calc(268px + env(safe-area-inset-bottom, 0px));
+}
+
+.kp-root {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9500;
+  display: flex;
+  height: var(--kp-h);
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(60, 50, 10, 0.25);
+  background: #dcd8c6;
+  color: #2c2a1f;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.18);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:root[data-theme='dark'] .kp-root {
+  border-top-color: rgba(230, 220, 170, 0.25);
+  background: #1a211c;
+  color: #efe9d2;
+}
+
+.kp-head {
+  display: flex;
+  height: 40px;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.kp-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kp-act {
+  display: grid;
+  height: 36px;
+  min-width: 44px;
+  flex: none;
+  place-items: center;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kp-act:active {
+  background: rgba(255, 255, 255, 1);
+}
+.kp-done {
+  background: #2f6b3d;
+  color: #ffffff;
+}
+:root[data-theme='dark'] .kp-act {
+  background: rgba(255, 255, 255, 0.12);
+}
+:root[data-theme='dark'] .kp-act:active {
+  background: rgba(255, 255, 255, 0.22);
+}
+:root[data-theme='dark'] .kp-done {
+  background: #3f8a52;
+}
+
+.kp-keys {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 6px;
+}
+.kp-key {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font: inherit;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kp-key:active {
+  background: #cfe6d4;
+  transform: translateY(1px);
+}
+.kp-key:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.kp-nav {
+  background: #c8c4b0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.kp-nav:active {
+  background: #b3af9a;
+}
+.kp-next {
+  background: #2f6b3d;
+  color: #ffffff;
+}
+.kp-next:active {
+  background: #25562f;
+}
+:root[data-theme='dark'] .kp-key {
+  background: #2c352e;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+:root[data-theme='dark'] .kp-key:active {
+  background: #3b4a3f;
+}
+:root[data-theme='dark'] .kp-nav {
+  background: #3a3f35;
+}
+:root[data-theme='dark'] .kp-next {
+  background: #3f8a52;
+}
+
+/* 賽道轉播（和數字鍵同一塊區域、同樣高度） */
+.kp-race {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+}
+:root[data-theme='dark'] .kp-race {
+  background: rgba(0, 0, 0, 0.25);
+}
+.mr-kp {
+  width: min(420px, 100%);
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+.mr-kp .sr-root {
+  margin: 0;
+}
+.mr-kp .sr-style,
+.mr-kp .sr-sound {
+  display: none;
+}
+
+/* 鍵盤開著時，計分紙下方留出鍵盤的高度，最後幾列才捲得上來；被選到的格子捲到鍵盤上方 */
+.sg-paper.kp-on {
+  margin-bottom: calc(var(--kp-h) + 12px);
+}
+.sg-paper.sg-full.kp-on {
+  margin-bottom: 0;
+  padding-bottom: calc(var(--kp-h) + 8px);
+}
+.sg-in {
+  scroll-margin-top: 90px;
+  scroll-margin-bottom: calc(var(--kp-h) + 20px);
+}
+
+/* 自製鍵盤的格子（用按鈕、不是輸入框：不會叫出系統鍵盤、也不會有游標與選取） */
+button.sg-in {
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sg-in.on {
+  background: #ffffff;
+  outline: 2px solid #2f6b3d;
+  outline-offset: -2px;
+}
+/* 打開格子時原本的數字反白（第一個數字會取代它） */
+.sg-in.sel {
+  background: #cfe6d4;
+}
+:root[data-theme='dark'] .sg-in.on {
+  background: #17201a;
+  outline-color: #7fbf8c;
+}
+:root[data-theme='dark'] .sg-in.sel {
+  background: #2d4a35;
+}
+.sg-ph {
+  opacity: 0.4;
+}
