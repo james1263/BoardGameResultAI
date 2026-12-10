@@ -6,7 +6,7 @@ import { rowPoints } from './scoreSheet'
 // 揭曉前，別人的分數顯示「?」，總分、名次、賽馬、折線圖都只算已揭曉的排。
 // 〔使用者決定 2026-12-08〕終局（記分板出現或結束這桌）一律全部揭曉。
 // 〔使用者決定 2026-12-09〕計分項目的「最後三分之一」要等所有在場玩家把這幾項都填完才一起揭曉（中途別人看到「?」，賽馬、折線圖、總分也都不算）。
-// 〔AI 預設，使用者未指定〕三分之一的項目數＝總項目數 ÷ 3 四捨五入（至少 1 項）；總項目少於 3 項時不適用。
+// 〔使用者決定 2026-12-10〕三分之一的項目數＝總項目數 ÷ 3 無條件進位（7 項＝3 項、4～6 項＝2 項）；總項目少於 3 項時不適用。
 
 // 〔使用者決定 2026-12-09〕電視轉播：最後三分之一全部填完時，ScoreViz 開始播電視（狀態 playing），播的期間這幾項對所有人都還「不算揭曉」；
 // 電視播完（done）才放出分數。只存在這支手機的這次開網頁；ScoreViz 離開畫面時會自動結束，不會卡住。
@@ -18,6 +18,12 @@ export const tvStatus = (id: string): TvStatus | undefined => tvMap.get(id)
 export function startTv(id: string) {
   if (tvMap.has(id)) return
   tvMap.set(id, 'playing')
+  tvEmit()
+}
+// 最後三分之一又變成沒全部填完（清掉分數、再來一局、有人改成沒填）時，把已播完的電視狀態清掉，下次填完才能再播一次；正在播的不動
+export function resetTv(id: string) {
+  if (tvMap.get(id) !== 'done') return
+  tvMap.delete(id)
   tvEmit()
 }
 export function endTv(id: string) {
@@ -94,7 +100,7 @@ export function isFilled(table: GameTableData, pid: string, row: ScoreRowT): boo
 export function lateRows(table: GameTableData): ScoreRowT[] {
   const n = table.scoreRows.length
   if (n < 3) return []
-  return table.scoreRows.slice(n - Math.max(1, Math.round(n / 3)))
+  return table.scoreRows.slice(n - Math.ceil(n / 3))
 }
 
 // 這一排還沒揭曉所缺的在場玩家 id。一般項目：沒填這一排的人；最後三分之一：沒把那幾項全填完的人

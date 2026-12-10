@@ -1,4 +1,4 @@
-/* 分數顯示：右邊橢圓賽馬軌道（ScoreRace.tsx）＋重播鈕（ScoreViz.tsx）、左上排行、左下折線圖（ScoreLine.tsx） */
+/* 分數顯示：左半＝排行＋折線圖（ScoreLine.tsx），右半＝橫向橢圓賽馬軌道（ScoreRace.tsx）＋重播鈕（ScoreViz.tsx）；兩邊各佔一半、跟著手機寬度縮放 */
 .sv-root {
   position: relative;
   margin: 14px 0 6px;
@@ -14,25 +14,22 @@
   font-size: 14px;
 }
 
-/* 左欄（排行＋折線圖）、右欄（橢圓軌道）；軌道在右欄裡上下置中，重播鈕在軌道右下角 */
+/* 左半（排行＋折線圖）、右半（橫向橢圓軌道）各佔一半；軌道在右半裡上下置中，重播鈕在軌道右下角 */
 .sr-body {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.sr-left {
+.sr-left,
+.sr-stage {
   flex: 1 1 0;
   min-width: 0;
 }
 .sr-stage {
   position: relative;
-  flex: 0 0 min(44%, 190px);
 }
 .sr-left .sl-root {
   margin: 8px 0 0;
-}
-.sr-left .sl-svg {
-  max-width: 280px;
 }
 .sv-replay {
   position: absolute;
@@ -461,6 +458,7 @@
 .mr-float .sr-root {
   margin: 4px 0 0;
 }
+
 .mr-float .sr-style {
   display: none;
 }

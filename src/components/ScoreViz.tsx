@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cellValue, type GameTableData } from '../lib/gameTable'
-import { endTv, isFilled, lateRows, clearMyTv, revealedTotal, rowRevealed, setMyTv, startTv, tvStatus, usePresence, useTvStatus } from '../lib/scoreReveal'
+import { endTv, isFilled, lateRows, clearMyTv, resetTv, revealedTotal, rowRevealed, setMyTv, startTv, tvStatus, usePresence, useTvStatus } from '../lib/scoreReveal'
 import { fmt, rowPoints } from '../lib/scoreSheet'
 import ScoreRace, { HorsePawn, MOVE_MS, PLAYER_COLORS, loadStyle, type RaceLane } from './ScoreRace'
 import ScoreLine, { type LineSeries } from './ScoreLine'
@@ -24,6 +24,11 @@ const CATCH_START_MS = 700
 const CATCH_STEP_MS = 900
 const CATCH_TWEEN_MS = 800
 const CATCH_TAIL_MS = 1200
+// 重播賽道（只播跑道，不開電視）：比補播再快一點
+const REPLAY_START_MS = 500
+const REPLAY_STEP_MS = 750
+const REPLAY_TWEEN_MS = 650
+const REPLAY_TAIL_MS = 900
 // 〔使用者決定 2026-12-09，規則 186〕鍵盤開著時有項目揭曉：鍵盤上方浮出迷你賽況（半透明、點擊穿透），這麼久後淡掉
 const MINI_SHOW_MS = 4500
 // 管理員強制跳過：把「強制」標記留 3 秒，讓其他手機有時間收到
@@ -120,6 +125,7 @@ export default function ScoreViz({
   const [pend, setPend] = useState<string[]>([]) // 補播中還沒「揭曉」的項目 id
   const [cu, setCu] = useState(false) // 補播中（賽馬用較短的補間時間）
   const [cuKey, setCuKey] = useState(0) // 補播開始時重建賽馬，讓它先站在上次看到的位置
+  const [cuMs, setCuMs] = useState(CATCH_TWEEN_MS) // 補播或重播時棋子移動一格的時間
   const seenRef = useRef<Set<string> | null>(null) // 上次看到賽馬時已揭曉的項目 id
   const shownIdsRef = useRef<string[]>([]) // 現在已揭曉的項目 id（每次重畫更新）
   const revealAllRef = useRef(false)
@@ -135,6 +141,30 @@ export default function ScoreViz({
   const miniToRef = useRef<MiniSnap | null>(null)
   const miniTimer = useRef<number | null>(null)
 
+  // 補播／重播共用：ids 先當作沒揭曉，每隔 stepMs 揭曉一項，棋子從目前位置（重播＝0 分）依序跑過去
+  const runCatchUp = useCallback((ids: string[], startMs: number, stepMs: number, tailMs: number, tweenMs: number) => {
+    if (cuTimer.current !== null) window.clearTimeout(cuTimer.current)
+    setCuKey((k) => k + 1)
+    setCuMs(tweenMs)
+    setCu(true)
+    setPend(ids)
+    let left = ids.length
+    const step = () => {
+      setPend((q) => q.slice(1))
+      left -= 1
+      cuTimer.current = window.setTimeout(
+        left > 0
+          ? step
+          : () => {
+              cuTimer.current = null
+              setCu(false)
+            },
+        left > 0 ? stepMs : tailMs,
+      )
+    }
+    cuTimer.current = window.setTimeout(step, startMs)
+  }, [])
+
   const evalSeeing = useCallback(() => {
     const typing = document.activeElement instanceof HTMLInputElement
     const now = ioRef.current && !typing
@@ -149,26 +179,8 @@ export default function ScoreViz({
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const missed = cur.filter((id) => !seen.has(id)).slice(-CATCH_MAX)
     if (missed.length === 0) return
-    if (cuTimer.current !== null) window.clearTimeout(cuTimer.current)
-    setCuKey((k) => k + 1)
-    setCu(true)
-    setPend(missed)
-    let left = missed.length
-    const step = () => {
-      setPend((q) => q.slice(1))
-      left -= 1
-      cuTimer.current = window.setTimeout(
-        left > 0
-          ? step
-          : () => {
-              cuTimer.current = null
-              setCu(false)
-            },
-        left > 0 ? CATCH_STEP_MS : CATCH_TAIL_MS,
-      )
-    }
-    cuTimer.current = window.setTimeout(step, CATCH_START_MS)
-  }, [])
+    runCatchUp(missed, CATCH_START_MS, CATCH_STEP_MS, CATCH_TAIL_MS, CATCH_TWEEN_MS)
+  }, [runCatchUp])
 
   // 賽馬區塊的元素：監看它在不在畫面內
   const attach = useCallback(
@@ -248,6 +260,11 @@ export default function ScoreViz({
     const el = document.activeElement
     if (el instanceof HTMLInputElement) el.blur()
     autoRef.current()
+  }, [revealAll, lateDone, table.id])
+
+  // 最後三分之一不再是「全部填完」（清掉、再來一局）：把已播完的電視狀態清掉，下次填完才會再開電視
+  useLayoutEffect(() => {
+    if (!revealAll && !lateDone) resetTv(table.id)
   }, [revealAll, lateDone, table.id])
 
   // 離開畫面：停計時器；還在播的話放出分數，不要卡住
@@ -373,8 +390,10 @@ export default function ScoreViz({
     const late = rawIdx.filter((i) => lateIds.includes(rows[i].id))
     playTv([...pre, ...late], pre.length, true)
   }
+  // 重播只播賽道（不開電視）：已揭曉的項目從 0 分開始依序揭曉，棋子與折線圖一起跑
   const replay = () => {
-    if (rawIdx.length > 0) playTv(rawIdx, 0, false)
+    const ids = rows.filter((_, i) => shownRow[i]).map((r) => r.id)
+    if (ids.length > 0) runCatchUp(ids, REPLAY_START_MS, REPLAY_STEP_MS, REPLAY_TAIL_MS, REPLAY_TWEEN_MS)
   }
 
   const netOf = (pid: string) =>
@@ -414,10 +433,10 @@ export default function ScoreViz({
           lanes={lanes}
           selP={selP}
           rowCount={rows.length}
-          moveMs={cu ? CATCH_TWEEN_MS : MOVE_MS}
+          moveMs={cu ? cuMs : MOVE_MS}
           below={<ScoreLine series={series} k={rows.length} selP={selP} mini />}
           corner={
-            <button type="button" className="sv-replay" aria-label="重播" disabled={rawIdx.length === 0 || tv !== null || cu} onClick={replay}>
+            <button type="button" className="sv-replay" aria-label="重播" disabled={!shownRow.some(Boolean) || tv !== null || cu} onClick={replay}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7" />
                 <path d="M3 4v5h5" />

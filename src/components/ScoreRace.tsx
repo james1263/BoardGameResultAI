@@ -23,13 +23,13 @@ export const PLAYER_COLORS = ['#c0562f', '#2f7fc0', '#3f9a5a', '#a05bb8', '#c79a
 
 const LAP = 50 // 每 50 分跑一圈
 const ROW_H = 34
-// 橢圓軌道（直的橢圓，剛好放進右邊窄欄）：viewBox 200 × 320，圓心 (100, 164)
-const VB_W = 200
-const VB_H = 320
-const CX = 100
-const CY = 164
-const RX = 92 // 最外圈水平半徑
-const RY = 140 // 最外圈垂直半徑
+// 橢圓軌道（橫的長橢圓，放在右半邊）：viewBox 320 × 230，圓心 (160, 120)；svg 寬度 100%，高度照比例，所以大小跟著手機寬度縮放
+const VB_W = 320
+const VB_H = 230
+const CX = 160
+const CY = 120
+const RX = 148 // 最外圈水平半徑
+const RY = 98 // 最外圈垂直半徑
 // 棋子跑到新位置要花的時間（毫秒）。以前 0.7 秒太快看不清楚，2 秒也還是像噴的，2026-12-09 改成 3 秒、慢起慢停；重播時由外面依每一項的間隔傳進來
 export const MOVE_MS = 3000
 
@@ -263,7 +263,7 @@ export default function ScoreRace({
   const n = lanes.length
   const rowH = ROW_H
   // 每條跑道向內縮的距離（水平、垂直一樣，跑道寬度才會一致）
-  const gap = Math.min(14, (RX - 34) / Math.max(1, n - 1))
+  const gap = Math.min(14, (RY - 34) / Math.max(1, n - 1))
   const pawnR = Math.max(3.5, gap / 2 - 0.5)
   const best = Math.max(...lanes.map((l) => l.net))
   const allDone = lanes.every((l) => l.filled >= l.total)
@@ -278,7 +278,7 @@ export default function ScoreRace({
   const sc = 1 / (1 + bendA)
   const RXe = RX * sc
   const RYe = RY * sc
-  const innerRx = RXe - (n - 1) * gap
+  const innerRy = RYe - (n - 1) * gap
 
   return (
     <section className="sr-root" aria-label="算分賽馬">
@@ -329,7 +329,7 @@ export default function ScoreRace({
             <text className="sr-flag" x={CX} y={CY - RYe - gap / 2 - 3} textAnchor="middle">
               🏁
             </text>
-            {innerRx >= 30 && (
+            {innerRy >= 22 && (
               <>
                 <text className="sr-center" x={CX} y={CY - 3} textAnchor="middle">
                   {LAP} 分
