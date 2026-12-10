@@ -16,3 +16,19 @@
 .fsc-rank { width: 22px; text-align: center; font-weight: 700; }
 .fsc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fsc-score { font-weight: 700; }
+.fsc-adminbar { display: flex; align-items: center; gap: 8px; list-style: none; }
+.fsc-edit-toggle { min-height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.fsc-edit-toggle.on { font-weight: 700; }
+.fsc-msg { font-size: 12px; opacity: 0.8; }
+.fsc-rows > li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fsc-actions, .fsc-editform { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.fsc-actions button, .fsc-editform button { min-height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.fsc-input { width: 96px; min-height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; }
+.fsc-confirm { font-size: 12px; }
+.fsc-rows .fsc-date { margin-left: 6px; opacity: 0.6; }
+.mgc-scorerow { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mgc-rank { font-size: 12px; opacity: 0.8; }
+.mgc-rank-x, .mgc-rank-show { margin-left: 4px; cursor: pointer; }
+.sid-admin { margin-left: 6px; padding: 0 6px; border-radius: 8px; border: 1px solid currentColor; font-size: 10px; }
+.mgc-rank-x, .mgc-rank-show { display: inline-flex; align-items: center; }
+.mgc-rank-x svg, .mgc-rank-show svg { display: block; }

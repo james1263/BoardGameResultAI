@@ -1,0 +1,1 @@
+-- 還原：用 final_scores_guard.sql 去掉 "if exists (... admin_edited) then raise exception 'admin edited'; end if;" 那三行後重新執行

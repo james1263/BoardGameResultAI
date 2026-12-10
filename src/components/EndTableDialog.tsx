@@ -90,7 +90,7 @@ export default function EndTableDialog({
               setMsg('')
               void onOk({ tools: saveSettings ? pick : [], saveScore: hasScore ? saveScore : false }).then((err) => {
                 setBusy(false)
-                if (err) setMsg(err)
+                if (err) setMsg(err.includes('admin edited') ? '這桌已被管理員改過分數，請到排行榜處理。' : err)
               })
             }}
           >

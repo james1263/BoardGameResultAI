@@ -565,7 +565,7 @@ export default function LoyaltyAdmin({ toolSlot }: { toolSlot?: HTMLElement | nu
     async function deleteGathering(gathering: Gathering) {
         if (
             !(await askConfirm(
-                `確定刪除 ${gatheringName(gathering)} 的聚會嗎？這場的參加名單、遊戲清單都會一起刪除，玩家的點數會跟著重新計算。`,
+                `確定刪除 ${gatheringName(gathering)} 的聚會嗎？這場的參加名單、遊戲清單都會一起刪除，玩家的點數會跟著重新計算；已存的分數會保留（測試聚會除外，分數會一起清掉）。`,
             ))
         )
             return

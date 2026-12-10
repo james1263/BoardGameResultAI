@@ -48,7 +48,10 @@ export function ScoreItemsDialog({
             {items.map((it, k) => (
               <li key={k}>
                 <span className="sid-icon">{it.i || '•'}</span>
-                <span className="sid-name">{it.n}</span>
+                <span className="sid-name">
+                  {it.n}
+                  {it.a && <small className="sid-admin">管理員</small>}
+                </span>
                 <span className={`sid-val${it.g < 0 ? ' neg' : ''}`}>
                   {it.g < 0 ? '−' : '+'}
                   {it.v}

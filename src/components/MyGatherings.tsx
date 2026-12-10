@@ -368,16 +368,63 @@ export default function MyGatherings({
                                                   <b>{game?.name ?? bggName}</b>
                                                   {trashed && <small>已從收藏移除</small>}
                                                   {(finalScores.scores.get(`${row.id}|${bggName}`) ?? []).map((sc, k) => (
+                                                    <span key={k} className="mgc-scorerow">
                                                     <ScoreChip
-                                                      key={k}
                                                       className="mgc-score"
                                                       title={game?.name ?? bggName}
                                                       total={sc.score}
                                                       items={sc.items}
                                                     >
                                                       得分 {sc.score}
-                                                      {sc.rank !== null && sc.players > 1 ? `・第 ${sc.rank} 名／${sc.players} 人` : ''}
                                                     </ScoreChip>
+                                                    {sc.rank !== null && sc.players > 1 && !sc.rankHidden && (
+                                                      <small className="mgc-rank">
+                                                        第 {sc.rank} 名／{sc.players} 人
+                                                        {sc.id && (
+                                                          <span
+                                                            role="button"
+                                                            tabIndex={0}
+                                                            className="mgc-rank-x"
+                                                            aria-label="隱藏名次"
+                                                            onClick={(e) => {
+                                                              e.stopPropagation()
+                                                              void finalScores.setRankHidden(sc.id as string, true)
+                                                            }}
+                                                            onKeyDown={(e) => {
+                                                              if (e.key === 'Enter' || e.key === ' ') {
+                                                                e.stopPropagation()
+                                                                e.preventDefault()
+                                                                void finalScores.setRankHidden(sc.id as string, true)
+                                                              }
+                                                            }}
+                                                          >
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>
+                                                          </span>
+                                                        )}
+                                                      </small>
+                                                    )}
+                                                    {sc.rank !== null && sc.players > 1 && sc.rankHidden && sc.id && (
+                                                      <small
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        className="mgc-rank mgc-rank-show"
+                                                        aria-label="顯示名次"
+                                                        onClick={(e) => {
+                                                          e.stopPropagation()
+                                                          void finalScores.setRankHidden(sc.id as string, false)
+                                                        }}
+                                                        onKeyDown={(e) => {
+                                                          if (e.key === 'Enter' || e.key === ' ') {
+                                                            e.stopPropagation()
+                                                            e.preventDefault()
+                                                            void finalScores.setRankHidden(sc.id as string, false)
+                                                          }
+                                                        }}
+                                                      >
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                      </small>
+                                                    )}
+                                                    </span>
                                                   ))}
                                                   {showChip && (
                                                     <small>
