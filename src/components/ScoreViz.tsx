@@ -454,7 +454,7 @@ export default function ScoreViz({
   const raceOk = lanes.length >= 2 && lanes[0]?.total !== 0
 
   return (
-    <section ref={attach} className="sv-root" aria-label="分數顯示">
+    <section ref={attach} className={`sv-root${tv && raceOk ? ' has-tv' : ''}`} aria-label="分數顯示">
       {raceOk ? (
         <ScoreRace
           key={`race-${cuKey}`}
@@ -533,18 +533,25 @@ function TvSet({
     return () => window.clearTimeout(t)
   }, [])
   const n = live.length
-  const laneH = Math.max(18, Math.min(34, 240 / n))
+  // 〔規則 196④〕電視裡是 2.5D：第 0 位在最遠、最後一位在最近；越近越大，近的馬會擋住遠的馬。
   const W = 320
-  const X0 = 30
-  const X1 = 270
-  const H = n * laneH + 12
+  const H = 260
+  const CX = W / 2
+  const GY = 70 // 地面（跑道）的上緣
+  const bandH = (H - GY) / n
+  const back = n <= 2 ? 0.66 : 0.55 // 最遠那匹相對最近那匹的大小
+  const crowd = n <= 3 ? 1 : n <= 5 ? 0.82 : 0.66 // 人多就整體縮一點，不然全疊在一起
+  const w = (kind === 'felt' ? 130 : 150) * crowd
+  const depthAt = (y: number) => Math.min(1, Math.max(0, (y - GY) / (H - GY)))
+  const startX = (y: number) => 50 - 32 * depthAt(y)
+  const goalX = (y: number) => 270 + 32 * depthAt(y)
   // 整場動畫用同一把尺：全程最低分到最高分
   const all: number[] = []
   for (let k = 0; k <= tv.seq.length; k++) for (const p of live) all.push(netAt(p.id, tv.seq, k))
   const lo = Math.min(0, ...all)
   const hi = Math.max(1, ...all)
-  const xOf = (v: number) => X0 + ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * (X1 - X0)
-  const w = Math.min(laneH * 1.5, 34)
+  // d＝遠近（0 最遠、1 最近）：遠的跑道水平範圍窄一點
+  const xOf = (v: number, d: number) => CX + ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) - 0.5) * (140 + 14 * d)
 
   // 〔使用者決定 2026-12-10〕兩段式移動：被扣分（香蕉皮）或最後一名逆轉成第一名（跳台）時，馬先跑到前方障礙物，再滑回或跳到目標位置；
   // 其他人一段直接跑過去。disp＝每位玩家畫面上的位置與移動時間；act＝正在踩障礙物的人（phase 0 跑向障礙、1 踩上去之後）。
@@ -646,25 +653,33 @@ function TvSet({
     <div ref={setRef} className="tv-set" role="img" aria-label="電視轉播">
       <div className="tv-screen">
         <svg className="tv-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-          <line className="tv-start" x1={xOf(0)} x2={xOf(0)} y1={2} y2={H - 4} />
-          <line className="tv-goal" x1={X1 + 14} x2={X1 + 14} y1={2} y2={H - 4} />
+          {/* 後方欄杆：馬在跑的時候往後退，才有速度感 */}
+          <g className={`tv-fence${tv.go ? ' go' : ''}`} aria-hidden="true">
+            {Array.from({ length: 16 }, (_, i) => (
+              <line key={i} x1={i * 24} x2={i * 24} y1={GY - 18} y2={GY} />
+            ))}
+            <line x1={0} x2={W + 48} y1={GY - 14} y2={GY - 14} />
+          </g>
+          {live.map((p, i) => (
+            <rect key={p.id} className={`tv-lane${i % 2 ? ' alt' : ''}`} x={0} y={GY + i * bandH} width={W} height={bandH} />
+          ))}
+          <line className="tv-start" x1={startX(GY)} y1={GY} x2={startX(H)} y2={H} />
+          <line className="tv-goal" x1={goalX(GY)} y1={GY} x2={goalX(H)} y2={H} />
+          {/* 由遠畫到近，近的自然蓋住遠的 */}
           {live.map((p, i) => {
-            const y = 6 + i * laneH + laneH / 2
+            const t = i / Math.max(1, n - 1)
+            const sc = back + (1 - back) * t
+            const feet = GY + bandH * (i + 0.8)
             const net = finalNets[i]
             const color = PLAYER_COLORS[i % PLAYER_COLORS.length]
             const letter = (nameFor(p) || '?').slice(0, 1)
             const d = disp[p.id] ?? { v: net, dur: 0 }
             const a = act[p.id]
-            const os = laneH / 15
+            const cy = -w * 0.3 // 馬身中心（腳踩在 0）
             return (
               <g key={p.id}>
-                <rect className="tv-lane" x={X0 - 14} y={y - laneH / 2 + 2} width={X1 - X0 + 34} height={laneH - 4} rx={laneH / 3} />
-                <circle cx={10} cy={y} r={Math.min(8, laneH / 2.6)} fill={color} />
-                <text className="tv-letter" x={10} y={y + 3.2} textAnchor="middle">
-                  {letter}
-                </text>
                 {a && (
-                  <g key={`obs-${a.id}`} className={`tv-obs${a.phase === 1 ? ' fade' : ''}`} transform={`translate(${xOf(a.via)} ${y + laneH * 0.2}) scale(${os})`} aria-hidden="true">
+                  <g key={`obs-${a.id}`} className={`tv-obs${a.phase === 1 ? ' fade' : ''}`} transform={`translate(${xOf(a.via, t)} ${feet - 8 * sc}) scale(${3.4 * sc * crowd})`} aria-hidden="true">
                     {a.kind === 'banana' ? (
                       <>
                         <path d="M-7 1 Q-4 -7 6 -4 Q8 -3 7 -1 Q0 -2 -3 4 Q-6 5 -7 1 Z" fill="none" stroke="#ffffff" strokeWidth={2.4} strokeLinejoin="round" opacity={0.85} />
@@ -680,31 +695,46 @@ function TvSet({
                     )}
                   </g>
                 )}
-                <g className="tv-h" style={{ transform: `translateX(${xOf(d.v)}px)`, transitionDuration: `${Math.round(d.dur)}ms` }}>
+                <g className="tv-h" style={{ transform: `translate(${xOf(d.v, t)}px, ${feet}px) scale(${sc})`, transitionDuration: `${Math.round(d.dur)}ms` }}>
                   {boost[p.id] && (
-                    <g className="sr-boost" transform={`translate(0 ${y}) scale(-1 1)`} aria-hidden="true">
-                      <line x1={w * 0.3} x2={w * 1.0} y1={-3} y2={-3} />
-                      <line x1={w * 0.4} x2={w * 1.15} y1={1} y2={1} />
-                      <line x1={w * 0.3} x2={w * 0.9} y1={5} y2={5} />
-                      <circle cx={w * 0.55} cy={-5} r={1.5} fill="#ffb703" />
-                      <circle cx={w * 0.85} cy={3} r={1.2} fill="#fb5607" />
+                    <g className="sr-boost" transform={`translate(0 ${cy}) scale(-1 1)`} aria-hidden="true">
+                      <line x1={w * 0.4} x2={w * 0.72} y1={-w * 0.08} y2={-w * 0.08} />
+                      <line x1={w * 0.46} x2={w * 0.86} y1={w * 0.03} y2={w * 0.03} />
+                      <line x1={w * 0.4} x2={w * 0.66} y1={w * 0.14} y2={w * 0.14} />
+                      <circle cx={w * 0.52} cy={-w * 0.15} r={4} fill="#ffb703" />
+                      <circle cx={w * 0.74} cy={w * 0.09} r={3} fill="#fb5607" />
                     </g>
                   )}
-                  <g key={a?.id ?? 0} className={a && a.phase === 1 ? `tv-${a.kind}` : undefined} style={{ transformOrigin: `0px ${y}px` }}>
+                  <g key={a?.id ?? 0} className={a && a.phase === 1 ? `tv-${a.kind}` : undefined} style={{ transformOrigin: `0px ${cy}px` }}>
                     {kind === 'dot' ? (
-                      <circle cx={0} cy={y} r={Math.min(7, laneH / 3)} fill={color} />
+                      <>
+                        <ellipse cx={0} cy={0} rx={w * 0.17} ry={w * 0.04} fill="#000000" opacity={0.3} />
+                        <circle cx={0} cy={-w * 0.17} r={w * 0.17} fill={color} />
+                      </>
                     ) : (
-                      <HorsePawn x={0} y={y} w={w} color={color} letter={letter} face={1} moving={tv.go} me={false} hit={false} kind={kind} />
+                      <HorsePawn x={0} y={cy} w={w} color={color} letter={letter} face={1} moving={tv.go} me={false} hit={false} kind={kind} />
                     )}
                   </g>
                   {tv.ended && net === topNet && (
-                    <text className="sr-crown" x={0} y={y - w * 0.5} textAnchor="middle" style={{ fontSize: Math.max(9, w * 0.42) }} aria-hidden="true">
+                    <text className="sr-crown" x={w * 0.22} y={-w * 0.62} textAnchor="middle" style={{ fontSize: w * 0.22 }} aria-hidden="true">
                       👑
                     </text>
                   )}
                 </g>
-                <text className="tv-score" x={W - 4} y={y + 3.5} textAnchor="end">
-                  {fmt(net)}
+              </g>
+            )
+          })}
+          {/* 上方比分牌：固定位置，不會被馬擋住 */}
+          {live.map((p, i) => {
+            const cell = W / n
+            return (
+              <g key={p.id} transform={`translate(${cell * i + cell / 2} 14)`}>
+                <circle cx={-10} cy={0} r={9} fill={PLAYER_COLORS[i % PLAYER_COLORS.length]} />
+                <text className="tv-letter" x={-10} y={3.5} textAnchor="middle">
+                  {(nameFor(p) || '?').slice(0, 1)}
+                </text>
+                <text className="tv-score" x={2} y={4.5}>
+                  {fmt(finalNets[i])}
                 </text>
               </g>
             )
