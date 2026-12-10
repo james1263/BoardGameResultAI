@@ -680,8 +680,12 @@ body {
         height: 100dvh;
         border-radius: 0;
     }
-}
 
+    /* 手機：底部導覽列會蓋住內容區最下面，留出導覽列的高度才捲得到最後一張卡 */
+    .ac-body {
+        padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    }
+}
 .rb {
     padding: 4px 2px 16px;
     display: grid;
