@@ -630,8 +630,10 @@ function TvSet({
       finalOf[p.id] = to[i]
       if (ev[i].banana || ev[i].jump) {
         actId.current += 1
-        nextDisp[p.id] = { v: ev[i].via, dur: S * TV_RUN }
-        nextAct[p.id] = { kind: ev[i].banana ? 'banana' : 'jump', via: ev[i].via, phase: 0, id: actId.current }
+        // 特寫時鏡頭跟著第一名，先衝到前方障礙物會一路衝出畫面、穿過終點線再退回來，所以特寫不跑第一段：障礙物放在目標位置，馬直接移過去
+        const via = tv.close ? to[i] : ev[i].via
+        nextDisp[p.id] = { v: via, dur: tv.close ? S * 0.9 : S * TV_RUN }
+        nextAct[p.id] = { kind: ev[i].banana ? 'banana' : 'jump', via, phase: 0, id: actId.current }
       } else {
         nextDisp[p.id] = { v: to[i], dur: S * 0.9 }
       }
@@ -709,11 +711,13 @@ function TvSet({
             <rect key={p.id} className={`tv-lane${i % 2 ? ' alt' : ''}`} x={0} y={GY + i * bandH} width={W} height={bandH} />
           ))}
           {close ? (
-            // 終點線白布條：第一名的馬頭衝過去時被撞斷（兩段飛開）
-            <g className={`tv-tape${tv.ended ? ' cut' : ''}`} aria-hidden="true">
+            // 終點線白布條：最後一項揭曉時才出現（之前鏡頭跟著暫時第一名，終點還沒到）；第一名的馬頭衝過去時被撞斷（兩段飛開）
+            tv.k >= tv.seq.length && (
+            <g className={`tv-tape in${tv.ended ? ' cut' : ''}`} aria-hidden="true">
               <rect className="tv-tape-a" x={CLOSE_TAPE_X - 3} y={GY - 6} width={6} height={(H - GY + 6) / 2} />
               <rect className="tv-tape-b" x={CLOSE_TAPE_X - 3} y={GY - 6 + (H - GY + 6) / 2} width={6} height={(H - GY + 6) / 2} />
             </g>
+            )
           ) : (
             <>
               <line className="tv-start" x1={startX(GY)} y1={GY} x2={startX(H)} y2={H} />

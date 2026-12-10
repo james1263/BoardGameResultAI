@@ -736,6 +736,14 @@
     opacity: 1;
   }
 }
+.tv-tape.in {
+  animation: tv-tape-in 0.45s ease-out both;
+}
+@keyframes tv-tape-in {
+  from {
+    opacity: 0;
+  }
+}
 .tv-tape rect {
   fill: #ffffff;
   opacity: 0.92;
