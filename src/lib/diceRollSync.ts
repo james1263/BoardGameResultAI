@@ -96,13 +96,13 @@ export function useDiceRolls(tableId: string) {
         setError(explain(r.error?.message ?? ''))
         return false
       }
-      const id = r.data
       setError('')
-      // 先放進自己的畫面（之後 Realtime 傳來同一筆會依 id 合併，不會重複）
-      setRolls((cur) => keep([{ id, who, parts, at: Date.now() }, ...cur.filter((x) => x.id !== id)]))
+      // 〔規則 194，防殘影〕不再先把「自己傳出去的名字」放進畫面：資料庫存下來的名字和這裡傳的不一樣（例如傳「Sforza（James）」、存成「James」），
+      // 以前自己的跑馬燈會先閃出一格舊名字，下一秒 Realtime 傳回來才換掉。現在直接讀資料庫這一筆（Realtime 傳來同一筆會依 id 合併，不會重複）。
+      await load()
       return true
     },
-    [tableId],
+    [tableId, load],
   )
 
   const clear = useCallback(async (): Promise<boolean> => {
