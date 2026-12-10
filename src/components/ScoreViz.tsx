@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import { cellValue, type GameTableData } from '../lib/gameTable'
 import { endTv, isFilled, lateRows, clearMyTv, resetTv, revealedTotal, rowRevealed, setMyTv, startTv, tvStatus, usePresence, useTvStatus } from '../lib/scoreReveal'
 import { fmt, rowPoints } from '../lib/scoreSheet'
-import ScoreRace, { HorsePawn, MOVE_MS, PLAYER_COLORS, loadStyle, type RaceLane } from './ScoreRace'
+import ScoreRace, { Confetti, HorsePawn, MOVE_MS, PLAYER_COLORS, SoundBtn, loadStyle, type RaceLane } from './ScoreRace'
+import { photoFinish, pickLine, stepEvents } from '../lib/raceEvents'
+import { playFx } from '../lib/raceFx'
 import ScoreLine, { type LineSeries } from './ScoreLine'
 import '../styles/score-race.css'
 
@@ -18,6 +20,8 @@ const STEP_MS = 2200
 // 電視打開後先停一下，讓大家看清楚起跑位置
 const TV_START_MS = 1200
 const TV_END_MS = 2000
+// 電視兩段式移動：第一段（跑向香蕉皮／跳台）佔每一項時間的比例
+const TV_RUN = 0.38
 // 〔使用者決定 2026-12-09，規則 185③ 補充〕補播：鍵盤開著或賽馬不在畫面時揭曉的項目，下次看到賽馬時從「上次看到的位置」一項一項補跑到現在
 const CATCH_MAX = 5 // 最多補最近 5 項，更早的直接跳到現在
 const CATCH_START_MS = 700
@@ -326,18 +330,31 @@ export default function ScoreViz({
     const top = Math.max(...nets.map((x) => x.net))
     return nets.filter((x) => x.net === top).map((x) => x.p)
   }
-  // 剛揭曉第 s 項（1 起算）的轉播字幕：新的第一名 → 被扣分 → 這項最高分
+  // 剛揭曉第 s 項（1 起算）的轉播字幕：跳台 → 新的第一名 → 被扣分（香蕉皮）→ 跨圈 → 這項最高分。同一類事件有幾句台詞輪流用
   function captionAt(seq: number[], s: number): string {
     const ri = seq[s - 1]
+    const ev = stepEvents(
+      live.map((p) => netAt(p.id, seq, s - 1)),
+      live.map((p) => netAt(p.id, seq, s)),
+    )
+    const seed = s + ri
+    const ji = ev.findIndex((e) => e.jump)
+    if (ji >= 0) return pickLine('jump', seed, { n: nameFor(live[ji]) })
     const before = leadersAt(seq, s - 1)
     const after = leadersAt(seq, s)
-    if (s > 1 && after.length === 1 && !(before.length === 1 && before[0].id === after[0].id)) return `🏁 ${nameFor(after[0])} 衝到第一！`
+    if (s > 1 && after.length === 1 && !(before.length === 1 && before[0].id === after[0].id)) return pickLine('lead', seed, { n: nameFor(after[0]) })
     const gains = live.map((p) => ({ p, pts: pointsAt(p.id, ri) }))
     const worst = gains.reduce((a, b) => (b.pts < a.pts ? b : a))
-    if (worst.pts < 0) return `😵 ${nameFor(worst.p)} 被扣 ${fmt(-worst.pts)} 分`
+    if (worst.pts < 0) return pickLine('banana', seed, { n: nameFor(worst.p), d: fmt(-worst.pts) })
+    const li = ev.findIndex((e) => e.lap > 0)
+    if (li >= 0) return pickLine('lap', seed, { n: nameFor(live[li]), l: ev[li].lap })
     const best = gains.reduce((a, b) => (b.pts > a.pts ? b : a))
-    if (best.pts > 0) return `👏 ${nameFor(best.p)} 這一項拿了 ${fmt(best.pts)} 分`
-    return '這一項大家都沒分'
+    if (best.pts > 0) {
+      const bi = ev.findIndex((e) => e.boost)
+      if (bi >= 0) return pickLine('boost', seed, { n: nameFor(live[bi]), d: fmt(best.pts) })
+      return `👏 ${nameFor(best.p)} 這一項拿了 ${fmt(best.pts)} 分`
+    }
+    return pickLine('none', seed, {})
   }
 
   function toggleCap() {
@@ -374,7 +391,9 @@ export default function ScoreViz({
       k += 1
       if (k > seq.length) {
         setTv({ seq, k: seq.length, go: false, ended: true })
-        setCaption(`🏆 ${leadersAt(seq, seq.length).map(nameFor).join('、')} 獲勝！`)
+        const lead = leadersAt(seq, seq.length).map(nameFor).join('、')
+        const tight = photoFinish(live.map((p) => netAt(p.id, seq, seq.length)))
+        setCaption(tight ? `📸 貼身肉搏！照片判定，${lead} 獲勝！` : `🏆 ${lead} 獲勝！`)
         timer.current = window.setTimeout(close, TV_END_MS)
       } else {
         setTv({ seq, k, go: true, ended: false })
@@ -515,8 +534,105 @@ function TvSet({
   for (let k = 0; k <= tv.seq.length; k++) for (const p of live) all.push(netAt(p.id, tv.seq, k))
   const lo = Math.min(0, ...all)
   const hi = Math.max(1, ...all)
-  const xOf = (v: number) => X0 + ((v - lo) / (hi - lo)) * (X1 - X0)
+  const xOf = (v: number) => X0 + ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * (X1 - X0)
   const w = Math.min(laneH * 1.5, 34)
+
+  // 〔使用者決定 2026-12-10〕兩段式移動：被扣分（香蕉皮）或最後一名逆轉成第一名（跳台）時，馬先跑到前方障礙物，再滑回或跳到目標位置；
+  // 其他人一段直接跑過去。disp＝每位玩家畫面上的位置與移動時間；act＝正在踩障礙物的人（phase 0 跑向障礙、1 踩上去之後）。
+  const [disp, setDisp] = useState<Record<string, { v: number; dur: number }>>(() => {
+    const o: Record<string, { v: number; dur: number }> = {}
+    for (const p of live) o[p.id] = { v: netAt(p.id, tv.seq, tv.k), dur: 0 }
+    return o
+  })
+  const [act, setAct] = useState<Record<string, { kind: 'banana' | 'jump'; via: number; phase: 0 | 1; id: number }>>({})
+  const [boost, setBoost] = useState<Record<string, boolean>>({})
+  const lastK = useRef(tv.k)
+  const tms = useRef<number[]>([])
+  const actId = useRef(0)
+  useEffect(
+    () => () => {
+      tms.current.forEach((t) => window.clearTimeout(t))
+    },
+    [],
+  )
+  useEffect(() => {
+    const prevK = lastK.current
+    lastK.current = tv.k
+    if (tv.k <= prevK) return
+    const from = live.map((p) => netAt(p.id, tv.seq, prevK))
+    const to = live.map((p) => netAt(p.id, tv.seq, tv.k))
+    const ev = stepEvents(from, to)
+    const S = STEP_MS
+    const nextDisp: Record<string, { v: number; dur: number }> = {}
+    const nextAct: Record<string, { kind: 'banana' | 'jump'; via: number; phase: 0 | 1; id: number }> = {}
+    const finalOf: Record<string, number> = {}
+    live.forEach((p, i) => {
+      finalOf[p.id] = to[i]
+      if (ev[i].banana || ev[i].jump) {
+        actId.current += 1
+        nextDisp[p.id] = { v: ev[i].via, dur: S * TV_RUN }
+        nextAct[p.id] = { kind: ev[i].banana ? 'banana' : 'jump', via: ev[i].via, phase: 0, id: actId.current }
+      } else {
+        nextDisp[p.id] = { v: to[i], dur: S * 0.9 }
+      }
+    })
+    setDisp((cur) => ({ ...cur, ...nextDisp }))
+    const ids = Object.keys(nextAct)
+    if (ids.length > 0) {
+      setAct((cur) => ({ ...cur, ...nextAct }))
+      if (ids.some((id) => nextAct[id].kind === 'banana')) playFx('banana', S * TV_RUN)
+      if (ids.some((id) => nextAct[id].kind === 'jump')) playFx('jump', S * TV_RUN)
+      // 踩到之後：第二段滑回／跳到目標，並開始轉圈或跳起的動畫
+      tms.current.push(
+        window.setTimeout(() => {
+          setDisp((cur) => {
+            const m = { ...cur }
+            for (const id of ids) m[id] = { v: finalOf[id], dur: S * 0.55 }
+            return m
+          })
+          setAct((cur) => {
+            const m = { ...cur }
+            for (const id of ids) if (m[id]) m[id] = { ...m[id], phase: 1 }
+            return m
+          })
+        }, S * TV_RUN),
+      )
+      tms.current.push(
+        window.setTimeout(() => {
+          setAct((cur) => {
+            const m = { ...cur }
+            for (const id of ids) delete m[id]
+            return m
+          })
+        }, S * 0.98),
+      )
+    }
+    // 加速噴射：這一項唯一最高進帳的人，身後出現速度線與火花
+    const bi = ev.findIndex((e) => e.boost)
+    if (bi >= 0) {
+      const pid = live[bi].id
+      setBoost((cur) => ({ ...cur, [pid]: true }))
+      if (ids.length === 0) playFx('boost')
+      tms.current.push(
+        window.setTimeout(() => {
+          setBoost((cur) => {
+            const m = { ...cur }
+            delete m[pid]
+            return m
+          })
+        }, S * 0.95),
+      )
+    }
+    if (ev.some((e) => e.lap > 0)) playFx('lap', S * 0.9)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tv.k])
+
+  // 電視結尾：頒獎（皇冠、彩帶、歡呼）
+  useEffect(() => {
+    if (tv.ended) playFx('win')
+  }, [tv.ended])
+  const finalNets = live.map((p) => netAt(p.id, tv.seq, tv.k))
+  const topNet = Math.max(...finalNets)
   return (
     <div ref={setRef} className="tv-set" role="img" aria-label="電視轉播">
       <div className="tv-screen">
@@ -525,9 +641,12 @@ function TvSet({
           <line className="tv-goal" x1={X1 + 14} x2={X1 + 14} y1={2} y2={H - 4} />
           {live.map((p, i) => {
             const y = 6 + i * laneH + laneH / 2
-            const net = netAt(p.id, tv.seq, tv.k)
+            const net = finalNets[i]
             const color = PLAYER_COLORS[i % PLAYER_COLORS.length]
             const letter = (nameFor(p) || '?').slice(0, 1)
+            const d = disp[p.id] ?? { v: net, dur: 0 }
+            const a = act[p.id]
+            const os = laneH / 15
             return (
               <g key={p.id}>
                 <rect className="tv-lane" x={X0 - 14} y={y - laneH / 2 + 2} width={X1 - X0 + 34} height={laneH - 4} rx={laneH / 3} />
@@ -535,11 +654,44 @@ function TvSet({
                 <text className="tv-letter" x={10} y={y + 3.2} textAnchor="middle">
                   {letter}
                 </text>
-                <g className="tv-h" style={{ transform: `translateX(${xOf(net)}px)`, transitionDuration: `${Math.round(STEP_MS * 0.9)}ms` }}>
-                  {kind === 'dot' ? (
-                    <circle cx={0} cy={y} r={Math.min(7, laneH / 3)} fill={color} />
-                  ) : (
-                    <HorsePawn x={0} y={y} w={w} color={color} letter={letter} face={1} moving={tv.go} me={false} hit={false} kind={kind} />
+                {a && (
+                  <g key={`obs-${a.id}`} className={`tv-obs${a.phase === 1 ? ' fade' : ''}`} transform={`translate(${xOf(a.via)} ${y + laneH * 0.2}) scale(${os})`} aria-hidden="true">
+                    {a.kind === 'banana' ? (
+                      <>
+                        <path d="M-7 1 Q-4 -7 6 -4 Q8 -3 7 -1 Q0 -2 -3 4 Q-6 5 -7 1 Z" fill="none" stroke="#ffffff" strokeWidth={2.4} strokeLinejoin="round" opacity={0.85} />
+<path d="M-7 1 Q-4 -7 6 -4 Q8 -3 7 -1 Q0 -2 -3 4 Q-6 5 -7 1 Z" fill="#f6d33a" stroke="#a87b00" strokeWidth={0.8} strokeLinejoin="round" />
+                        <path d="M6 -4 L8.5 -6.5" stroke="#6b4a00" strokeWidth={1.3} strokeLinecap="round" />
+                        <path d="M-3 4 L-5.5 7.5 M-5 3 L-8.5 5.5" stroke="#f6d33a" strokeWidth={1.6} strokeLinecap="round" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M-8 4 L8 4 L8 -4 Z" fill="#b9854a" stroke="#6b4a2a" strokeWidth={0.8} strokeLinejoin="round" />
+                        <path d="M-1 4 L3 0.2 M3 4 L6 1" stroke="#f3e2c0" strokeWidth={1} strokeLinecap="round" />
+                      </>
+                    )}
+                  </g>
+                )}
+                <g className="tv-h" style={{ transform: `translateX(${xOf(d.v)}px)`, transitionDuration: `${Math.round(d.dur)}ms` }}>
+                  {boost[p.id] && (
+                    <g className="sr-boost" transform={`translate(0 ${y}) scale(-1 1)`} aria-hidden="true">
+                      <line x1={w * 0.3} x2={w * 1.0} y1={-3} y2={-3} />
+                      <line x1={w * 0.4} x2={w * 1.15} y1={1} y2={1} />
+                      <line x1={w * 0.3} x2={w * 0.9} y1={5} y2={5} />
+                      <circle cx={w * 0.55} cy={-5} r={1.5} fill="#ffb703" />
+                      <circle cx={w * 0.85} cy={3} r={1.2} fill="#fb5607" />
+                    </g>
+                  )}
+                  <g key={a?.id ?? 0} className={a && a.phase === 1 ? `tv-${a.kind}` : undefined} style={{ transformOrigin: `0px ${y}px` }}>
+                    {kind === 'dot' ? (
+                      <circle cx={0} cy={y} r={Math.min(7, laneH / 3)} fill={color} />
+                    ) : (
+                      <HorsePawn x={0} y={y} w={w} color={color} letter={letter} face={1} moving={tv.go} me={false} hit={false} kind={kind} />
+                    )}
+                  </g>
+                  {tv.ended && net === topNet && (
+                    <text className="sr-crown" x={0} y={y - w * 0.5} textAnchor="middle" style={{ fontSize: Math.max(9, w * 0.42) }} aria-hidden="true">
+                      👑
+                    </text>
                   )}
                 </g>
                 <text className="tv-score" x={W - 4} y={y + 3.5} textAnchor="end">
@@ -549,6 +701,7 @@ function TvSet({
             )
           })}
         </svg>
+        {tv.ended && <Confetti />}
       </div>
       <div className="tv-cap" aria-live="polite">
         {caption && (
@@ -561,6 +714,7 @@ function TvSet({
             {skipped ? `⏭ 等 ${waiting} 人` : `⏭ ${skipLabel}`}
           </button>
         )}
+        <SoundBtn className="tv-capbtn" />
         <button type="button" className={`tv-capbtn${capOn ? '' : ' off'}`} aria-pressed={capOn} aria-label={capOn ? '關閉轉播字幕' : '開啟轉播字幕'} onClick={onToggleCap}>
           💬
         </button>
