@@ -723,3 +723,46 @@
 .mr-float .sr-menu {
   display: none;
 }
+
+/* 〔規則 196 ③〕馬頭特寫：切換時淡入、白布條被撞斷、馬頭旁的分數牌 */
+.tv-cut {
+  animation: tv-cut 0.45s ease-out;
+}
+@keyframes tv-cut {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.tv-tape rect {
+  fill: #ffffff;
+  opacity: 0.92;
+  transform-box: fill-box;
+}
+.tv-tape.cut .tv-tape-a {
+  transform-origin: 50% 100%;
+  animation: tv-tape-a 1s ease-in 0.55s forwards;
+}
+.tv-tape.cut .tv-tape-b {
+  transform-origin: 50% 0;
+  animation: tv-tape-b 1s ease-in 0.55s forwards;
+}
+@keyframes tv-tape-a {
+  to {
+    transform: translate(-18px, -22px) rotate(-32deg);
+    opacity: 0;
+  }
+}
+@keyframes tv-tape-b {
+  to {
+    transform: translate(-18px, 22px) rotate(32deg);
+    opacity: 0;
+  }
+}
+.tv-pill {
+  fill: #ffffff;
+  font-weight: 700;
+  pointer-events: none;
+}

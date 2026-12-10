@@ -21,6 +21,14 @@ const STEP_MS = 2200
 // 電視打開後先停一下，讓大家看清楚起跑位置
 const TV_START_MS = 1200
 const TV_END_MS = 2000
+// 〔使用者決定 2026-12-10，規則 196 ③〕馬頭特寫：倒數第二項揭曉時第一名與其他人差 CLOSE_NEAR 分內（含），從該項起進特寫；
+// 否則最後一項揭曉後差 CLOSE_FINAL 分內（含），從最後一項起進特寫。特寫的鏡頭只框「暫時第一名往下 CLOSE_NEAR 分」，更落後的馬在畫面外，追上時從左邊滑進來。
+const CLOSE_NEAR = 5
+const CLOSE_FINAL = 3
+const TV_END_CLOSE_MS = 3000 // 特寫的結尾（衝線）多留一點
+const CLOSE_LEAD_X = 250 // 特寫：第一名的馬頭在畫面的位置
+const CLOSE_PX = 46 // 特寫：每 1 分的距離（5 分 ≈ 230）
+const CLOSE_TAPE_X = 292 // 終點線白布條
 // 電視兩段式移動：第一段（跑向香蕉皮／跳台）佔每一項時間的比例
 const TV_RUN = 0.38
 // 〔使用者決定 2026-12-09，規則 185③ 補充〕補播：鍵盤開著或賽馬不在畫面時揭曉的項目，下次看到賽馬時從「上次看到的位置」一項一項補跑到現在
@@ -48,7 +56,7 @@ function loadCap(): boolean {
   }
 }
 
-type TvState = { seq: number[]; k: number; go: boolean; ended: boolean }
+type TvState = { seq: number[]; k: number; go: boolean; ended: boolean; close: boolean }
 
 export default function ScoreViz({
   table,
@@ -380,10 +388,22 @@ export default function ScoreViz({
   function playTv(seq: number[], k0: number, hold: boolean) {
     if (timer.current !== null) window.clearTimeout(timer.current)
     let k = k0
+    // 特寫從第幾項揭曉起開始（-1＝不進特寫）。資料在開播前就齊了，所以可以先算好
+    const n = seq.length
+    const gapAt = (kk: number) => {
+      const nets = live.map((p) => netAt(p.id, seq, kk)).sort((a, b) => b - a)
+      return nets.length >= 2 ? nets[0] - nets[1] : 99
+    }
+    let closeK = -1
+    if (k0 < n) {
+      if (n >= 2 && gapAt(n - 1) <= CLOSE_NEAR) closeK = Math.max(k0, n - 1)
+      else if (gapAt(n) <= CLOSE_FINAL) closeK = Math.max(k0, n)
+    }
+    const isClose = (kk: number) => closeK >= 0 && kk >= closeK
     setAuto(hold)
     setSkipped(false)
-    setTv({ seq, k, go: false, ended: false })
-    setCaption('🐎 各就各位……')
+    setTv({ seq, k, go: false, ended: false, close: isClose(k) })
+    setCaption(isClose(k) ? '🔍 分數咬得很緊，鏡頭拉近！' : '🐎 各就各位……')
     const close = () => {
       timer.current = null
       setTv(null)
@@ -399,14 +419,14 @@ export default function ScoreViz({
     const tick = () => {
       k += 1
       if (k > seq.length) {
-        setTv({ seq, k: seq.length, go: false, ended: true })
+        setTv({ seq, k: seq.length, go: false, ended: true, close: closeK >= 0 })
         const lead = leadersAt(seq, seq.length).map(nameFor).join('、')
         const tight = photoFinish(live.map((p) => netAt(p.id, seq, seq.length)))
-        setCaption(tight ? `📸 貼身肉搏！照片判定，${lead} 獲勝！` : `🏆 ${lead} 獲勝！`)
-        timer.current = window.setTimeout(close, TV_END_MS)
+        setCaption(closeK >= 0 ? `🎀 衝過終點線！${lead} 獲勝！` : tight ? `📸 貼身肉搏！照片判定，${lead} 獲勝！` : `🏆 ${lead} 獲勝！`)
+        timer.current = window.setTimeout(close, closeK >= 0 ? TV_END_CLOSE_MS : TV_END_MS)
       } else {
-        setTv({ seq, k, go: true, ended: false })
-        setCaption(captionAt(seq, k))
+        setTv({ seq, k, go: true, ended: false, close: isClose(k) })
+        setCaption(k === closeK && k > k0 ? `🔍 鏡頭拉近！${captionAt(seq, k)}` : captionAt(seq, k))
         timer.current = window.setTimeout(tick, STEP_MS)
       }
     }
@@ -422,6 +442,14 @@ export default function ScoreViz({
   const replay = () => {
     const ids = rows.filter((_, i) => shownRow[i]).map((r) => r.id)
     if (ids.length > 0) runCatchUp(ids, REPLAY_START_MS, REPLAY_STEP_MS, REPLAY_TAIL_MS, REPLAY_TWEEN_MS)
+  }
+
+  // 重播電視（含馬頭特寫）：和自動播同一段（前面的項目當起跑位置、播最後三分之一），只有自己看，有跳過鈕，不影響分數的壓住與放出
+  const replayLate = rawIdx.filter((i) => lateIds.includes(rows[i].id))
+  const replayTv = () => {
+    if (replayLate.length === 0) return
+    const pre = rawIdx.filter((i) => !lateIds.includes(rows[i].id))
+    playTv([...pre, ...replayLate], pre.length, false)
   }
 
   const netOf = (pid: string) =>
@@ -464,12 +492,21 @@ export default function ScoreViz({
           moveMs={cu ? cuMs : MOVE_MS}
           below={<ScoreLine series={series} k={rows.length} selP={selP} mini />}
           corner={
-            <button type="button" className="sv-replay" aria-label="重播" disabled={!shownRow.some(Boolean) || tv !== null || cu} onClick={replay}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 3-6.7" />
-                <path d="M3 4v5h5" />
-              </svg>
-            </button>
+            <>
+              <button type="button" className="sv-replay" aria-label="重播賽道" disabled={!shownRow.some(Boolean) || tv !== null || cu} onClick={replay}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7" />
+                  <path d="M3 4v5h5" />
+                </svg>
+              </button>
+              <button type="button" className="sv-replay" aria-label="重播電視（含馬頭特寫）" disabled={replayLate.length === 0 || tv !== null || cu || tvStatus(table.id) === 'playing'} onClick={replayTv}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="7" width="18" height="12" rx="2" />
+                  <path d="M8 3l4 4 4-4" />
+                  <path d="M10 11l4 2-4 2z" />
+                </svg>
+              </button>
+            </>
           }
         />
       ) : (
@@ -522,7 +559,8 @@ function TvSet({
   waiting: number
   onSkip: () => void
 }) {
-  const kind = loadStyle()
+  // 〔使用者決定 2026-12-10〕電視一律用羊毛氈馬（質感比向量馬好）；賽道選「圓點」時電視也維持圓點
+  const kind = loadStyle() === 'dot' ? 'dot' : 'felt'
   const setRef = useRef<HTMLDivElement | null>(null)
   // 〔規則 185③〕電視出現時捲進畫面中央；等鍵盤收起、畫面高度回復後再捲（尊重減少動態效果）
   useEffect(() => {
@@ -542,6 +580,12 @@ function TvSet({
   const back = n <= 2 ? 0.66 : 0.55 // 最遠那匹相對最近那匹的大小
   const crowd = n <= 3 ? 1 : n <= 5 ? 0.82 : 0.66 // 人多就整體縮一點，不然全疊在一起
   const w = (kind === 'felt' ? 130 : 150) * crowd
+  // 〔規則 196 ③〕馬頭特寫：馬放大到只看得到頭與脖子，頭的位置＝第一名在 CLOSE_LEAD_X、每落後 1 分往左 CLOSE_PX；落後超過 5 分左右就在畫面外
+  const close = tv.close
+  const wc = (kind === 'felt' ? 250 : 280) * crowd
+  const first = (p: GameTableData['players'][number]) => Array.from(nameFor(p) || '?')[0]
+  const firstCount = new Map<string, number>()
+  for (const p of live) firstCount.set(first(p), (firstCount.get(first(p)) ?? 0) + 1)
   const depthAt = (y: number) => Math.min(1, Math.max(0, (y - GY) / (H - GY)))
   const startX = (y: number) => 50 - 32 * depthAt(y)
   const goalX = (y: number) => 270 + 32 * depthAt(y)
@@ -660,11 +704,22 @@ function TvSet({
             ))}
             <line x1={0} x2={W + 48} y1={GY - 14} y2={GY - 14} />
           </g>
+          <g key={close ? 'c' : 'w'} className={close ? 'tv-cut' : undefined}>
           {live.map((p, i) => (
             <rect key={p.id} className={`tv-lane${i % 2 ? ' alt' : ''}`} x={0} y={GY + i * bandH} width={W} height={bandH} />
           ))}
-          <line className="tv-start" x1={startX(GY)} y1={GY} x2={startX(H)} y2={H} />
-          <line className="tv-goal" x1={goalX(GY)} y1={GY} x2={goalX(H)} y2={H} />
+          {close ? (
+            // 終點線白布條：第一名的馬頭衝過去時被撞斷（兩段飛開）
+            <g className={`tv-tape${tv.ended ? ' cut' : ''}`} aria-hidden="true">
+              <rect className="tv-tape-a" x={CLOSE_TAPE_X - 3} y={GY - 6} width={6} height={(H - GY + 6) / 2} />
+              <rect className="tv-tape-b" x={CLOSE_TAPE_X - 3} y={GY - 6 + (H - GY + 6) / 2} width={6} height={(H - GY + 6) / 2} />
+            </g>
+          ) : (
+            <>
+              <line className="tv-start" x1={startX(GY)} y1={GY} x2={startX(H)} y2={H} />
+              <line className="tv-goal" x1={goalX(GY)} y1={GY} x2={goalX(H)} y2={H} />
+            </>
+          )}
           {/* 由遠畫到近，近的自然蓋住遠的 */}
           {live.map((p, i) => {
             const t = i / Math.max(1, n - 1)
@@ -672,14 +727,23 @@ function TvSet({
             const feet = GY + bandH * (i + 0.8)
             const net = finalNets[i]
             const color = PLAYER_COLORS[i % PLAYER_COLORS.length]
-            const letter = (nameFor(p) || '?').slice(0, 1)
+            const letter = first(p)
+            // 同首字的玩家，播到終點時號碼布改顯示完整名字
+            const label = tv.ended && (firstCount.get(letter) ?? 0) > 1 ? nameFor(p) : undefined
             const d = disp[p.id] ?? { v: net, dur: 0 }
             const a = act[p.id]
-            const cy = -w * 0.3 // 馬身中心（腳踩在 0）
+            const ww = close ? wc : w
+            const cy = -ww * 0.3 // 馬身中心（腳踩在 0）
+            const shiftX = close && kind !== 'dot' ? -ww * 0.38 : 0 // 特寫：馬頭放在原點，身體往左拖
+            const hx = close ? (tv.ended && net === topNet ? CLOSE_TAPE_X + 12 : CLOSE_LEAD_X + (d.v - topNet) * CLOSE_PX) : xOf(d.v, t)
+            const obsX = close ? CLOSE_LEAD_X + (a ? (a.via - topNet) * CLOSE_PX : 0) : a ? xOf(a.via, t) : 0
+            const pill = fmt(net)
+            const pfs = ww * 0.08
+            const pw = pill.length * pfs * 0.62 + pfs * 0.9
             return (
               <g key={p.id}>
                 {a && (
-                  <g key={`obs-${a.id}`} className={`tv-obs${a.phase === 1 ? ' fade' : ''}`} transform={`translate(${xOf(a.via, t)} ${feet - 8 * sc}) scale(${3.4 * sc * crowd})`} aria-hidden="true">
+                  <g key={`obs-${a.id}`} className={`tv-obs${a.phase === 1 ? ' fade' : ''}`} transform={`translate(${obsX} ${feet - 8 * sc}) scale(${3.4 * sc * crowd})`} aria-hidden="true">
                     {a.kind === 'banana' ? (
                       <>
                         <path d="M-7 1 Q-4 -7 6 -4 Q8 -3 7 -1 Q0 -2 -3 4 Q-6 5 -7 1 Z" fill="none" stroke="#ffffff" strokeWidth={2.4} strokeLinejoin="round" opacity={0.85} />
@@ -695,28 +759,38 @@ function TvSet({
                     )}
                   </g>
                 )}
-                <g className="tv-h" style={{ transform: `translate(${xOf(d.v, t)}px, ${feet}px) scale(${sc})`, transitionDuration: `${Math.round(d.dur)}ms` }}>
-                  {boost[p.id] && (
-                    <g className="sr-boost" transform={`translate(0 ${cy}) scale(-1 1)`} aria-hidden="true">
-                      <line x1={w * 0.4} x2={w * 0.72} y1={-w * 0.08} y2={-w * 0.08} />
-                      <line x1={w * 0.46} x2={w * 0.86} y1={w * 0.03} y2={w * 0.03} />
-                      <line x1={w * 0.4} x2={w * 0.66} y1={w * 0.14} y2={w * 0.14} />
-                      <circle cx={w * 0.52} cy={-w * 0.15} r={4} fill="#ffb703" />
-                      <circle cx={w * 0.74} cy={w * 0.09} r={3} fill="#fb5607" />
+                <g className="tv-h" style={{ transform: `translate(${hx}px, ${feet}px) scale(${sc})`, transitionDuration: `${close && tv.ended ? 1100 : Math.round(d.dur)}ms` }}>
+                  <g transform={shiftX ? `translate(${shiftX} 0)` : undefined}>
+                    {boost[p.id] && (
+                      <g className="sr-boost" transform={`translate(0 ${cy}) scale(-1 1)`} aria-hidden="true">
+                        <line x1={ww * 0.4} x2={ww * 0.72} y1={-ww * 0.08} y2={-ww * 0.08} />
+                        <line x1={ww * 0.46} x2={ww * 0.86} y1={ww * 0.03} y2={ww * 0.03} />
+                        <line x1={ww * 0.4} x2={ww * 0.66} y1={ww * 0.14} y2={ww * 0.14} />
+                        <circle cx={ww * 0.52} cy={-ww * 0.15} r={4} fill="#ffb703" />
+                        <circle cx={ww * 0.74} cy={ww * 0.09} r={3} fill="#fb5607" />
+                      </g>
+                    )}
+                    <g key={a?.id ?? 0} className={a && a.phase === 1 ? `tv-${a.kind}` : undefined} style={{ transformOrigin: `0px ${cy}px` }}>
+                      {kind === 'dot' ? (
+                        <>
+                          <ellipse cx={0} cy={0} rx={ww * 0.17} ry={ww * 0.04} fill="#000000" opacity={0.3} />
+                          <circle cx={0} cy={-ww * 0.17} r={ww * 0.17} fill={color} />
+                        </>
+                      ) : (
+                        <HorsePawn x={0} y={cy} w={ww} color={color} letter={letter} label={label} face={1} moving={tv.go} me={false} hit={false} kind={kind} />
+                      )}
+                    </g>
+                  </g>
+                  {close && (
+                    <g aria-hidden="true">
+                      <rect x={-pw / 2} y={-ww * 0.33 - pfs * 0.95} width={pw} height={pfs * 1.5} rx={pfs * 0.5} fill={color} stroke="#ffffff" strokeWidth={1.2} />
+                      <text className="tv-pill" x={0} y={-ww * 0.33 + pfs * 0.18} textAnchor="middle" style={{ fontSize: pfs }}>
+                        {pill}
+                      </text>
                     </g>
                   )}
-                  <g key={a?.id ?? 0} className={a && a.phase === 1 ? `tv-${a.kind}` : undefined} style={{ transformOrigin: `0px ${cy}px` }}>
-                    {kind === 'dot' ? (
-                      <>
-                        <ellipse cx={0} cy={0} rx={w * 0.17} ry={w * 0.04} fill="#000000" opacity={0.3} />
-                        <circle cx={0} cy={-w * 0.17} r={w * 0.17} fill={color} />
-                      </>
-                    ) : (
-                      <HorsePawn x={0} y={cy} w={w} color={color} letter={letter} face={1} moving={tv.go} me={false} hit={false} kind={kind} />
-                    )}
-                  </g>
                   {tv.ended && net === topNet && (
-                    <text className="sr-crown" x={w * 0.22} y={-w * 0.62} textAnchor="middle" style={{ fontSize: w * 0.22 }} aria-hidden="true">
+                    <text className="sr-crown" x={close ? ww * 0.02 : ww * 0.22} y={close ? -ww * 0.72 : -ww * 0.62} textAnchor="middle" style={{ fontSize: ww * 0.22 }} aria-hidden="true">
                       👑
                     </text>
                   )}
@@ -724,6 +798,7 @@ function TvSet({
               </g>
             )
           })}
+          </g>
           {/* 上方比分牌：固定位置，不會被馬擋住 */}
           {live.map((p, i) => {
             const cell = W / n

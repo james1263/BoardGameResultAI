@@ -72,6 +72,26 @@ export function loadStyle(): RaceStyle {
 }
 const felt = (k: 'stand' | 'run') => `${import.meta.env.BASE_URL}race/horse-${k}.webp`
 
+// 號碼布（馬側腹）：玩家顏色的底、白框、白字。一個字就是方的；完整名字會把布加寬、字縮小（最寬不超過馬身 0.6 倍）
+function Cloth({ cx, cy, w, color, text }: { cx: number; cy: number; w: number; color: string; text: string }) {
+  const chars = Array.from(text || '?')
+  const h = w * 0.17
+  let fs = chars.length <= 1 ? h * 0.74 : h * 0.58
+  let bw = h * 1.15
+  if (chars.length > 1) {
+    fs = Math.min(fs, (w * 0.6 - h * 0.3) / (chars.length * 1.05))
+    bw = Math.max(h * 1.15, chars.length * fs * 1.05 + h * 0.3)
+  }
+  return (
+    <g>
+      <rect x={cx - bw / 2} y={cy - h / 2} width={bw} height={h} rx={h * 0.22} fill={color} stroke="#ffffff" strokeWidth={Math.max(0.8, w * 0.008)} />
+      <text className="sr-letter" x={cx} y={cy + fs * 0.36} textAnchor="middle" style={{ fontSize: fs }}>
+        {text}
+      </text>
+    </g>
+  )
+}
+
 // 一隻小馬（朝右畫；往左跑時左右翻面）。w＝整隻的寬（viewBox 單位）。身體顏色＝玩家顏色，背上有名字第一個字。
 export function HorsePawn({
   x,
@@ -86,6 +106,7 @@ export function HorsePawn({
   kind,
   lift = 0,
   spin = 0,
+  label,
 }: {
   x: number
   y: number
@@ -100,6 +121,8 @@ export function HorsePawn({
   // 特效：往上跳起的高度（viewBox 單位）與原地轉圈的角度
   lift?: number
   spin?: number
+  // 號碼布上的字；沒給就用 letter（名字第一個字）。同首字的玩家到終點時外面會傳完整名字進來
+  label?: string
 }) {
   const k = w / 40
   const dark = `color-mix(in srgb, ${color} 68%, #000)`
@@ -114,12 +137,7 @@ export function HorsePawn({
             <g transform={`scale(${face} 1)`}>
               <image href={felt(moving ? 'run' : 'stand')} x={-w / 2} y={-w / 2} width={w} height={w} />
             </g>
-            <circle cx={0} cy={-w * 0.08} r={chipR} fill={color} stroke="#ffffff" strokeWidth={0.8} />
-            {chipR >= 2.6 && (
-              <text className="sr-letter" x={0} y={-w * 0.08 + chipR * 0.36} textAnchor="middle" style={{ fontSize: chipR * 1.2 }}>
-                {letter}
-              </text>
-            )}
+            {chipR >= 2.6 && <Cloth cx={(moving ? 0 : -w * 0.05) * face} cy={-w * 0.01} w={w} color={color} text={label ?? letter} />}
           </>
         ) : (
           <g className={moving ? 'sr-run' : ''} transform={`scale(${face * k} ${k}) translate(-20 -14)`}>
@@ -137,11 +155,7 @@ export function HorsePawn({
           </g>
         )}
       </g>
-      {kind === 'horse' && chipR >= 2.4 && (
-        <text className="sr-letter" x={-w * 0.04 * face} y={-w * 0.02} textAnchor="middle" style={{ fontSize: w * 0.2 }}>
-          {letter}
-        </text>
-      )}
+      {kind === 'horse' && chipR >= 2.4 && <Cloth cx={-w * 0.04 * face} cy={-w * 0.02} w={w} color={color} text={label ?? letter} />}
       </g>
     </g>
   )
