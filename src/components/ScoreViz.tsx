@@ -7,7 +7,7 @@ import ScoreRace, { Confetti, HorsePawn, MOVE_MS, PLAYER_COLORS, SoundBtn, loadS
 import { photoFinish, pickLine, stepEvents } from '../lib/raceEvents'
 import { playFx } from '../lib/raceFx'
 import ScoreLine, { type LineSeries } from './ScoreLine'
-import { getKeypad, kpArmed, kpClose, kpShowKeys, kpShowRace, subscribeKeypad, useKeypad } from '../lib/scoreKeypad'
+import { getKeypad, kpArmed, kpClose, subscribeKeypad } from '../lib/scoreKeypad'
 import '../styles/score-race.css'
 
 // 分數顯示（2026-12-08 使用者決定：不再有「賽馬｜折線圖｜兩者」分頁，固定顯示兩者；第二版版面）：
@@ -35,7 +35,7 @@ const REPLAY_STEP_MS = 750
 const REPLAY_TWEEN_MS = 650
 const REPLAY_TAIL_MS = 900
 // 〔使用者決定 2026-12-09，規則 186〕鍵盤開著時有項目揭曉：鍵盤上方浮出迷你賽況（半透明、點擊穿透），這麼久後淡掉
-const MINI_SHOW_MS = 4500
+const MINI_SHOW_MS = 3000
 // 管理員強制跳過：把「強制」標記留 3 秒，讓其他手機有時間收到
 const FORCE_MS = 3000
 // 〔使用者決定 2026-12-09〕字幕可關閉，存這支手機的瀏覽器，預設開；關了馬照跑
@@ -69,7 +69,6 @@ export default function ScoreViz({
   isAdmin?: boolean
 }) {
   useTvStatus(table.id) // 電視播放中／播完要重畫
-  const kp = useKeypad() // 手機自製數字鍵盤（規則 195）：開著、數字鍵或賽道轉播
   const [tv, setTv] = useState<TvState | null>(null)
   const timer = useRef<number | null>(null)
   const [caption, setCaption] = useState<string | null>(null)
@@ -250,26 +249,14 @@ export default function ScoreViz({
     const to = snap(new Set(cur))
     const from = miniToRef.current ?? snap(seen)
     miniToRef.current = to
-    setMini((prev) => ({ key: (prev?.key ?? 0) + 1, from, to, inKp: pad.open }))
-    if (pad.open) kpShowRace()
+    setMini((prev) => ({ key: (prev?.key ?? 0) + 1, from, to, }))
     if (miniTimer.current !== null) window.clearTimeout(miniTimer.current)
     miniTimer.current = window.setTimeout(() => {
       miniTimer.current = null
       miniToRef.current = null
       setMini(null)
-      if (getKeypad().mode === 'race') kpShowKeys() // 轉播播完，鍵盤區換回數字鍵
     }, MINI_SHOW_MS)
   })
-
-  // 轉播在鍵盤區時，使用者點了「回到鍵盤」、點了格子、或鍵盤收起：轉播立刻收掉（不留殘影）
-  useEffect(() => {
-    if (mini?.inKp && (!kp.open || kp.mode !== 'race')) {
-      if (miniTimer.current !== null) window.clearTimeout(miniTimer.current)
-      miniTimer.current = null
-      miniToRef.current = null
-      setMini(null)
-    }
-  }, [mini, kp.open, kp.mode])
 
   const rows = table.scoreRows
   const live = (order ?? table.players).filter((p) => !p.left)
@@ -470,7 +457,7 @@ export default function ScoreViz({
     <section ref={attach} className="sv-root" aria-label="分數顯示">
       {raceOk ? (
         <ScoreRace
-          key={cuKey}
+          key={`race-${cuKey}`}
           lanes={lanes}
           selP={selP}
           rowCount={rows.length}
@@ -488,8 +475,7 @@ export default function ScoreViz({
       ) : (
         <ScoreLine series={series} k={rows.length} selP={selP} />
       )}
-      {mini && !tv && !mini.inKp && <MiniRace key={mini.key} mini={mini} host={null} />}
-      {mini && !tv && mini.inKp && kp.open && kp.mode === 'race' && kp.host && <MiniRace key={mini.key} mini={mini} host={kp.host} />}
+      {mini && !tv && <MiniRace key={`mini-${mini.key}`} mini={mini} />}
       {tv && raceOk && (
         <TvSet
           tv={tv}
@@ -749,10 +735,9 @@ function TvSet({
 // 〔規則 186，2026-12-09 改版〕迷你賽況：跟主畫面同一組元件（排行、折線圖、環形賽道），縮在鍵盤正上方，半透明、點擊穿透（pointer-events: none），
 // 不搶鍵盤焦點。先用舊分數畫，下一個畫面更新才換成新分數，讓棋子與折線從舊位置動到新位置（有開減少動態效果就不做長的動畫）。
 type MiniSnap = { lanes: RaceLane[]; series: LineSeries[] }
-// inKp＝畫進手機自製鍵盤區（host），否則浮在畫面底部
-type MiniState = { key: number; from: MiniSnap; to: MiniSnap; inKp: boolean }
+type MiniState = { key: number; from: MiniSnap; to: MiniSnap }
 
-function MiniRace({ mini, host }: { mini: MiniState; host: HTMLElement | null }) {
+function MiniRace({ mini }: { mini: MiniState }) {
   const [go, setGo] = useState(false)
   const [kb, setKb] = useState(0)
   useEffect(() => {
@@ -774,27 +759,13 @@ function MiniRace({ mini, host }: { mini: MiniState; host: HTMLElement | null })
   const snap = go ? mini.to : mini.from
   if (snap.lanes.length < 2) return null
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  if (host) {
-    return createPortal(
-      <div className="mr-kp" aria-hidden="true">
-        <ScoreRace
-          lanes={snap.lanes}
-          selP={null}
-          rowCount={snap.lanes[0].total}
-          moveMs={calm ? 1 : 2200}
-          below={<ScoreLine series={snap.series} k={snap.lanes[0].total} selP={null} mini />}
-        />
-      </div>,
-      host,
-    )
-  }
   return createPortal(
     <div className="mr-float on" style={{ bottom: kb + 8 }} aria-hidden="true">
       <ScoreRace
         lanes={snap.lanes}
         selP={null}
         rowCount={snap.lanes[0].total}
-        moveMs={calm ? 1 : 2200}
+        moveMs={calm ? 1 : 1800}
         below={<ScoreLine series={snap.series} k={snap.lanes[0].total} selP={null} mini />}
       />
     </div>,

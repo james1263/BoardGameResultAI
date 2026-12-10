@@ -40,10 +40,11 @@
 .kp-title {
   min-width: 0;
   flex: 1 1 auto;
-  overflow: hidden;
+  overflow-x: auto;
   font-size: 14px;
   font-weight: 700;
-  text-overflow: ellipsis;
+  scrollbar-width: none;
+  touch-action: pan-x;
   white-space: nowrap;
 }
 .kp-act {
@@ -65,18 +66,11 @@
 .kp-act:active {
   background: rgba(255, 255, 255, 1);
 }
-.kp-done {
-  background: #2f6b3d;
-  color: #ffffff;
-}
 :root[data-theme='dark'] .kp-act {
   background: rgba(255, 255, 255, 0.12);
 }
 :root[data-theme='dark'] .kp-act:active {
   background: rgba(255, 255, 255, 0.22);
-}
-:root[data-theme='dark'] .kp-done {
-  background: #3f8a52;
 }
 
 .kp-keys {
@@ -138,32 +132,6 @@
 }
 
 /* 賽道轉播（和數字鍵同一塊區域、同樣高度） */
-.kp-race {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.55);
-  cursor: pointer;
-}
-:root[data-theme='dark'] .kp-race {
-  background: rgba(0, 0, 0, 0.25);
-}
-.mr-kp {
-  width: min(420px, 100%);
-  padding: 0 10px;
-  box-sizing: border-box;
-}
-.mr-kp .sr-root {
-  margin: 0;
-}
-.mr-kp .sr-style,
-.mr-kp .sr-sound {
-  display: none;
-}
 
 /* 鍵盤開著時，計分紙下方留出鍵盤的高度，最後幾列才捲得上來；被選到的格子捲到鍵盤上方 */
 .sg-paper.kp-on {

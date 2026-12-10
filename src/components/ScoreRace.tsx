@@ -312,6 +312,7 @@ export default function ScoreRace({
   const [pops, setPops] = useState<Record<string, { d: number; k: number }>>({})
   const timers = useRef<number[]>([])
   const [style, setStyleState] = useState<RaceStyle>(loadStyle)
+  const [menu, setMenu] = useState(false) // 重播、音效、換馬收在一顆圈圈裡
   const [feltOk, setFeltOk] = useState(true)
   const kind: RaceStyle = style === 'felt' && !feltOk ? 'horse' : style
   // 特效狀態：加速尾跡、煙火／小星星、頒獎（彩帶、照片判定）
@@ -682,13 +683,22 @@ export default function ScoreRace({
               return <Sparks key={b.id} x={x} y={y} stars={b.kind === 'star'} label={b.kind === 'lap' ? `🏁${b.lap}` : undefined} />
             })}
           </svg>
-          <button type="button" className="sr-style" aria-label={`棋子風格：${STYLE_NAME[kind]}（點一下換）`} onClick={cycleStyle}>
-            {STYLE_ICON[kind]}
-          </button>
-          <SoundBtn />
           {party && <Confetti />}
           {photo && <PhotoFinish pair={sorted.slice(0, 2).map(({ l, i }) => ({ color: PLAYER_COLORS[i % PLAYER_COLORS.length], letter: (l.name || '?').slice(0, 1), net: l.net }))} />}
-          {corner}
+          <div className="sr-menu">
+            {menu && (
+              <>
+                {corner}
+                <SoundBtn />
+                <button type="button" className="sr-style" aria-label={`棋子風格：${STYLE_NAME[kind]}（點一下換）`} onClick={cycleStyle}>
+                  {STYLE_ICON[kind]}
+                </button>
+              </>
+            )}
+            <button type="button" className="sr-toggle" aria-label="賽道設定" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+              {menu ? '✕' : '⚙️'}
+            </button>
+          </div>
         </div>
       </div>
     </section>

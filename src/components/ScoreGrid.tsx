@@ -17,7 +17,7 @@ import '../styles/score-paper.css'
 // 〔使用者決定 2026-12-08〕背景像一張計分紙；排序、放大、Enter、上一格／下一格都照此。
 // 〔使用者決定 2026-12-08〕打字中不送出分數：按 Enter、「下一格」、「完成」或離開輸入框才存，賽馬與折線圖才開始動。
 // 〔使用者決定 2026-12-10，規則 195〕手機（觸控裝置）不用系統數字鍵盤，改用自製數字鍵盤（ScoreKeypad，固定在畫面底部）：格子是按鈕，點到才選取；
-// 按「下一個」或點別的格子才存；那一排全部玩家都填完的那一瞬間，鍵盤區換成賽道轉播（見 ScoreViz）。電腦版維持原本的輸入框。
+// 按「下一個」或點別的格子才存；那一排全部玩家都填完的那一瞬間，鍵盤上浮出半透明賽道轉播（見 ScoreViz）。電腦版維持原本的輸入框。
 // 〔使用者決定 2026-12-08〕沒主動填數字就離開，格子維持原狀（不會變 0）；某一項目所有人都填完才揭曉，揭曉前別人的格子顯示「?」；
 // 只剩一人沒填時，在那個人的格子上顯示 ⏳；管理者可以幫忙填。
 
@@ -222,7 +222,7 @@ export default function ScoreGrid({
   const [, bump] = useReducer((x: number) => x + 1, 0)
   const labelOf = (k: string) => {
     const m = meta.get(k)
-    return m ? `${nameOf(m.p)}・${nameShown(m.row.name) || '這一項'}` : ''
+    return m ? nameShown(m.row.name) || '這一項' : ''
   }
   // 存一格：沒主動打數字就什麼都不存（不會變 0）；有打才送出。回傳有沒有真的存
   function commitCell(k: string, d: string): boolean {
@@ -234,7 +234,7 @@ export default function ScoreGrid({
     }
     return false
   }
-  // 選一格（點格子、上一個、下一個）：先存上一格；有真的存才「上膛」，ScoreViz 看到這之後馬上揭曉的項目才把鍵盤換成賽道轉播
+  // 選一格（點格子、上一個、下一個）：先存上一格；有真的存才「上膛」，ScoreViz 看到這之後馬上揭曉的項目才浮出賽道轉播
   function selectCell(k: string) {
     const s = ks.current
     const m = meta.get(k)
@@ -251,7 +251,7 @@ export default function ScoreGrid({
     bump()
     window.setTimeout(() => inputs.current.get(k)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60)
   }
-  // 收鍵盤（完成、最後一格的下一個、點別處、返回鍵、電視開始、離開畫面）：存掉打到一半的數字
+  // 收鍵盤（最後一格的下一個、點別處、返回鍵、電視開始、離開畫面）：存掉打到一半的數字
   function closePad() {
     const s = ks.current
     if (s.act !== null) commitCell(s.act, s.draft)
@@ -330,7 +330,7 @@ export default function ScoreGrid({
                   <span className="sg-glyph">
                     <IconView icon={row.icon} />
                   </span>
-                  {nm && <span className="sg-nm">{nm}</span>}
+                  {nm && <span className="sg-nm">{Array.from(nm.split(/[（(：:／/、，\s]/)[0] || nm).slice(0, 4).join('')}</span>}
                 </div>
               )
             })}
@@ -429,7 +429,6 @@ export default function ScoreGrid({
         onBack={backspace}
         onPrev={() => step(-1)}
         onNext={() => step(1)}
-        onDone={closePad}
       />
     ) : null
   return (
