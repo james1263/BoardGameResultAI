@@ -35,10 +35,27 @@ export const SEASON_LABEL: Record<SeasonKey, string> = { s: '春', m: '夏', a: 
 
 export const KIND_LABEL: Record<SeasonCardKind, string> = {
   virtue: '美德',
-  enhancement: '加強',
+  enhancement: '密技',
   warUpgrade: '戰爭升級',
   winterUpgrade: '冬季升級',
-  monster: '怪物',
+  monster: '妖怪',
+}
+
+// 卡圖（私有 bucket term-images/rising-sun/）：季節卡用英文名對檔名，同名卡共用一張；沒列在這裡的卡沒有圖。
+export const SEASON_CARD_ASPECT = 134 / 246
+export const KAMI_ASPECT = 528 / 400
+
+const CARD_IMAGE_SLUGS = new Set(
+  'way-of-bushido respect path-of-the-serpent yurei way-of-the-ronin oni-of-blood loyalty way-of-the-merchant oni-of-souls sincerity path-of-the-favored path-of-sengoku mercy path-of-the-monkey path-of-the-samurai fire-dragon koneko jikininki nure-onna sunakake-baba justice way-of-the-shogun oni-of-skulls komainu righteousness path-of-the-lion honesty path-of-the-warlord path-of-the-patron piety path-of-the-builder path-of-the-kannushi courage path-of-the-ninja way-of-the-righteous path-of-the-kenin benevolence path-of-the-light phoenix jinmenju jorogumo kotahi earth-dragon form-of-the-phoenix form-of-the-kitsune river-dragon way-of-the-moneylender path-of-the-dragon oni-of-hate form-of-the-kindred path-of-the-unrighteous form-of-the-tanuki way-of-the-keiri oni-of-spite form-of-the-demon path-of-the-spirit form-of-the-beast way-of-the-katana kitsune daikaiju sacred-warrior oni-of-plagues'.split(' '),
+)
+
+export function seasonCardImage(nameEn: string): string | undefined {
+  const slug = nameEn.toLowerCase().replace(/ /g, '-')
+  return CARD_IMAGE_SLUGS.has(slug) ? `rising-sun/card-${slug}.webp` : undefined
+}
+
+export function kamiImage(id: string): string {
+  return `rising-sun/${id}.webp`
 }
 
 export const SEASON_CARD_SETS: Record<string, string> = {

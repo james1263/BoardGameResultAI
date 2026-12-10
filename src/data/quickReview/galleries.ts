@@ -23,7 +23,19 @@ import {
 import { MONSTERS, MONSTER_ABILITY, MONSTER_SET_LABEL, type MonsterSet } from '../component/mansionsOfMadnessMonsters'
 import { MANSIONS_TERM_IMAGES } from '../component/mansionsOfMadnessTerms'
 import { RISING_SUN_CLANS, clanText } from '../component/risingSunClans'
-import { KAMI_CARDS, KAMI_RULE_ZH, SEASON_CARDS, SEASON_LABEL } from '../component/risingSunCards'
+import {
+  KAMI_ASPECT,
+  KAMI_CARDS,
+  KAMI_RULE_ZH,
+  KIND_LABEL,
+  SEASON_CARD_ASPECT,
+  SEASON_CARD_SETS,
+  SEASON_CARDS,
+  SEASON_LABEL,
+  kamiImage,
+  seasonCardImage,
+  type SeasonKey,
+} from '../component/risingSunCards'
 
 export type GalleryItem = {
   id: string
@@ -253,7 +265,7 @@ function riseKamiItems(): GalleryItem[] {
   return KAMI_CARDS.map((k) => ({
     id: k.id,
     label: `${k.nameZh} ${k.nameEn}`,
-    path: '',
+    path: kamiImage(k.id),
     text: [k.title, `神殿效果：${k.shrineZh}`, `神靈效果：${k.kamiZh}`, k.note ? `補充：${k.note}` : ''].filter(Boolean).join('\n'),
     src: '擴充 神靈降世（Kami Unbound）',
   }))
@@ -269,6 +281,38 @@ function riseLuckyItems(): GalleryItem[] {
   }))
 }
 
+// 季節卡：同名卡（不同組別）合併成一格，組別列在說明裡；福神另有自己的圖鑑
+function riseSeasonItems(season: SeasonKey): GalleryItem[] {
+  const list = SEASON_CARDS.filter((c) => c.season === season && c.set !== 'lucky')
+  const names = [...new Set(list.map((c) => c.nameEn))]
+  return names.map((name) => {
+    const same = list.filter((c) => c.nameEn === name)
+    const c = same[0]
+    return {
+      id: c.id,
+      label: c.nameZh ? `${c.nameZh} ${c.nameEn}` : c.nameEn,
+      path: seasonCardImage(name) ?? '',
+      text: [
+        `${KIND_LABEL[c.kind]}｜費用 ${c.cost} 錢幣`,
+        c.timing ? `時機：${c.timing}` : '',
+        c.effectZh,
+        `組別：${same.map((x) => SEASON_CARD_SETS[x.set]).join('、')}`,
+        c.note ? `補充：${c.note}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    }
+  })
+}
+
+const SEASON_GALLERIES: Gallery[] = (['s', 'm', 'a'] as const).map((s) => ({
+  key: `season-${s}`,
+  title: `${SEASON_LABEL[s]}季卡圖鑑`,
+  aspect: SEASON_CARD_ASPECT,
+  note: '中文效果是自譯摘要，【待核對】。',
+  items: riseSeasonItems(s),
+}))
+
 const RISING_SUN_GALLERIES: Gallery[] = [
   {
     key: 'clan',
@@ -277,11 +321,12 @@ const RISING_SUN_GALLERIES: Gallery[] = [
     note: '圖片是官方 Clan Selection 圖的徽章裁切。能力內容是中文自譯，【待核對】；榮譽數字的意義〔未驗證〕。',
     items: riseClanItems(),
   },
+  ...SEASON_GALLERIES,
   {
     key: 'kami',
     title: '神靈圖鑑',
-    aspect: 2.2,
-    note: `${KAMI_RULE_ZH} 效果文字是自譯摘要，【待核對】；沒有圖片。`,
+    aspect: KAMI_ASPECT,
+    note: `${KAMI_RULE_ZH} 效果文字是自譯摘要，【待核對】。`,
     items: riseKamiItems(),
   },
   {
