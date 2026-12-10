@@ -1,5 +1,5 @@
 import { MAX_VALUE, parseRows, rowPoints, type SheetRow } from './scoreSheet'
-import type { OfficialKind } from '../data/component/officialTools'
+import { hasSeatStart, type OfficialKind } from '../data/component/officialTools'
 
 // 聚會房間「遊戲桌」的資料結構與計算（4b-1 同步版）
 // 桌子、玩家、數字都存在資料庫（見 gameTableSync.ts），多支手機即時看到同一桌。
@@ -214,7 +214,10 @@ export function currentTurnPlayer(t: GameTableData): TablePlayer | null {
 
 // 要不要走「起始玩家與順位」流程：桌子進行中、沒終局，而且有勾回合計數器或計時器（沒停用）
 export function seatNeeded(t: GameTableData): boolean {
-  return t.phase === 'play' && !t.closed && t.finalAt == null && (toolActive(t, 'round') || toolActive(t, 'timer'))
+  if (t.phase !== 'play' || t.closed || t.finalAt != null) return false
+  // 規則 206：有官方資源計數器、且起始資源依順位不同的桌（如羅倫佐）也要設定順位
+  const seatRes = t.official.includes('resource') && toolActive(t, 'resource') && hasSeatStart(t.bggName)
+  return toolActive(t, 'round') || toolActive(t, 'timer') || seatRes
 }
 
 // 順位確定後，這個玩家格的順位數字（沒確定回 null）

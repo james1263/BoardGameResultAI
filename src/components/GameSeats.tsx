@@ -4,6 +4,7 @@ import { useBackClose } from '../lib/useBackClose'
 import { seatNeeded, toolActive, type GameTableData, type TablePlayer } from '../lib/gameTable'
 import { supabase } from '../lib/supabase'
 import type { RoomTablesApi } from '../lib/gameTableSync'
+import { seatStartValue } from '../data/component/officialTools'
 import LadderTool from './LadderTool'
 import '../styles/game-seats.css'
 
@@ -144,10 +145,25 @@ function SeatSheet({ table, api, gatheringId, isAdmin, myId, onClose }: Props & 
     return !res.error
   }
 
+  // 規則 206：有官方資源計數器、起始資源依順位不同的桌（羅倫佐的起始錢），順位確定後自動套用到每位玩家。
+  // 數字被手動改過（不是沒動過、也不是任何順位的標準值）就不覆蓋。
+  function applySeatStart() {
+    if (!table.official.includes('resource')) return
+    for (const p of bound) {
+      const n = picks[p.id]
+      if (n == null) continue
+      for (const row of table.resRows) {
+        const v = seatStartValue(table.bggName, row.id, n, table.res[p.id]?.[row.id])
+        if (v !== null) api.setValue(p.id, 'res', row.id, v)
+      }
+    }
+  }
+
   async function confirm() {
     if (!allPicked || busy) return
     setBusy(true)
     const ok = await api.seatDone(table.id)
+    if (ok) applySeatStart()
     let timerOk = true
     if (ok && timerOn) timerOk = await syncTimer(sorted)
     setBusy(false)

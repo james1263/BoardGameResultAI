@@ -31,6 +31,8 @@ export type OfficialTool = {
   score?: () => SheetRow[]
   // 骰子組的格式等有真正的骰子檔再定；先留位置，型別先放寬
   dice?: () => unknown[]
+  // 規則 206：起始資源依順位不同的資源列（rowId＝資源列 id；values(順位) 回該順位的起始值，沒有就回 null）
+  seatStart?: { rowId: string; values: (seat: number) => number | null }[]
 }
 
 // 只留房間用得到的欄位；有 from／per 才帶
@@ -51,6 +53,8 @@ export const OFFICIAL_TOOLS: OfficialTool[] = [
     bggName: 'Lorenzo il Magnifico: Big Box',
     resource: () => lorenzoResourceRows().map(toRow),
     score: () => LORENZO_SCORING_ROWS.map(toRow),
+    // 基本版起始錢：第 1～4 位 5／6／7／8 元（Houses 擴充另算，這裡先不處理）
+    seatStart: [{ rowId: 'coin', values: (n) => [5, 6, 7, 8][n - 1] ?? null }],
   },
   {
     bggName: 'Sidereal Confluence',
@@ -80,4 +84,26 @@ export function officialRows(bggName: string | null | undefined, kind: 'resource
   const t = getOfficialTool(bggName)
   const f = t ? t[kind] : undefined
   return f ? f() : []
+}
+
+// 規則 206：這款有沒有「依順位不同的起始資源」（有的話，有官方資源計數器的桌也要設定順位）
+export function hasSeatStart(bggName: string | null | undefined): boolean {
+  return (getOfficialTool(bggName)?.seatStart?.length ?? 0) > 0
+}
+
+// 順位確定後，這個順位該套用的起始值；cur＝這格現在的值（undefined＝沒人動過）。
+// 只在「沒動過、或還是某個順位的標準值」時才回傳新值，玩家或管理者手動改過的數字不覆蓋。
+export function seatStartValue(
+  bggName: string | null | undefined,
+  rowId: string,
+  seat: number,
+  cur: number | undefined,
+): number | null {
+  const spec = getOfficialTool(bggName)?.seatStart?.find((x) => x.rowId === rowId)
+  if (!spec) return null
+  const next = spec.values(seat)
+  if (next === null) return null
+  if (cur === undefined) return next
+  const standard = [1, 2, 3, 4, 5].map((n) => spec.values(n))
+  return standard.includes(cur) ? next : null
 }
