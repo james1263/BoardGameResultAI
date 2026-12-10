@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import RoomTimer from './RoomTimer'
 import ScoreGrid from './ScoreGrid'
 import ScoreViz from './ScoreViz'
-import { HoldingsEditor, HoldingsTools, holdSummary } from './TableHoldings'
+import { HoldChips, HoldingsEditor, HoldingsTools, holdSummary } from './TableHoldings'
 import DiceEditor, { DiceQuickBar, customDiceName, faceCountText } from './DiceEditor'
 import DiceTray from './DiceTray'
 import { DiceRollsScope, DiceTicker, useRollsCtx } from './DiceRollPanel'
@@ -1184,11 +1184,7 @@ function Play({
                       </>
                     )}
                   </span>
-                  {holdSpec && holdSummary(holdSpec, table.holdings[p.id]) && (
-                    <span className="gtb-pres" style={{ justifyContent: 'center', textAlign: 'center' }}>
-                      {holdSummary(holdSpec, table.holdings[p.id])}
-                    </span>
-                  )}
+                  {holdSpec && <HoldChips spec={holdSpec} held={table.holdings[p.id]} />}
                   {resOn && (
                     <span className="gtb-pres" style={{ justifyContent: 'center', textAlign: 'center' }}>
                       {table.resRows.slice(0, 3).map((r) => (

@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react'
-import { activeGroups, type HoldItem, type HoldSpec } from '../data/component/holdables'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { activeGroups, classNote, clsOf, type ClassNote, type HoldClass, type HoldItem, type HoldSpec } from '../data/component/holdables'
 import { type GameTableData } from '../lib/gameTable'
+import { getTermImageUrl } from '../lib/termImage'
 import SectionHelp from './SectionHelp'
 import '../styles/table-holdings.css'
 
 // 持有卡牌（旭日、羅倫佐共用；哪款有什麼卡由 data/component/holdables.ts 登記，這裡不 import 任何一款的卡表）。
+// 規則 205「圖為主」：有圖的卡（私有 bucket term-images，只有 VIP／管理者讀得到）顯示縮圖；沒圖、或看不到圖的人，退回「分類顏色色塊＋卡號或短名」。
 // 資料存在資料庫（同桌即時看到）：table.holdings＝{玩家id:{項目id:張數}}、table.holdSets＝這桌用到的組別。
-// 畫面併在聚會房間「玩家」分頁：小卡顯示摘要（holdSummary）、玩家展開後是「我的卡片」（HoldingsEditor）、
-// 清單下方是「這局用的組別」與「全桌統計」（HoldingsTools）。
+// 畫面併在聚會房間：小卡（HoldChips／holdSummary）、「玩家」分頁展開後的「我的卡片」（HoldingsEditor）、「卡片」分頁下方的 HoldingsTools。
 // 誰能改：管理者改全部；玩家只能改自己綁定的那一格（editable 由外面決定）；組別只有管理者能改。
 
 type Held = Record<string, number> | undefined
@@ -16,43 +17,80 @@ function heldTotal(h: Held): number {
   return Object.values(h ?? {}).reduce((s, n) => s + n, 0)
 }
 
-// 例如「領袖 2・發展卡 5」；一張都沒有回空字串
+function classCount(spec: HoldSpec, held: Held, key: string): number {
+  return Object.entries(held ?? {}).reduce((s, [id, n]) => s + (spec.byId.get(id)?.cls === key ? n : 0), 0)
+}
+
+// 純文字版，例如「領袖 2・綠 2・黃 1」；一張都沒有回空字串
 export function holdSummary(spec: HoldSpec, held: Held): string {
   if (!held) return ''
-  return spec.cats
-    .map((c) => ({
-      label: c.label,
-      n: Object.entries(held).reduce((s, [id, n]) => s + (spec.byId.get(id)?.cat === c.key ? n : 0), 0),
-    }))
+  return spec.classes
+    .map((c) => ({ c, n: classCount(spec, held, c.key) }))
     .filter((x) => x.n > 0)
-    .map((x) => `${x.label} ${x.n}`)
+    .map((x) => `${x.c.short} ${x.n}`)
     .join('・')
 }
 
-function Detail({ item }: { item: HoldItem }) {
+// 上方小卡用：各分類一顆色塊（羅倫佐發展卡四色即使 0 張也顯示）；一張都沒有不顯示
+export function HoldChips({ spec, held }: { spec: HoldSpec; held: Held }) {
+  if (heldTotal(held) === 0) return null
+  const list = spec.classes.map((c) => ({ c, n: classCount(spec, held, c.key) })).filter((x) => x.n > 0 || x.c.showZero)
   return (
-    <div className="gth-detail">
-      {item.lines.map((l, i) => (
-        <p key={i}>{l}</p>
+    <span className="gth-chips">
+      {list.map(({ c, n }) => (
+        <span key={c.key} className={`gth-chip${n === 0 ? ' zero' : ''}`} style={{ background: c.color, color: c.fg }}>
+          {c.short} {n}
+        </span>
       ))}
-      {item.draft && <small>中文效果是自譯摘要，【待核對】，請以實體卡為準。</small>}
-    </div>
+    </span>
   )
 }
 
-function Stepper({
-  item,
-  n,
-  editable,
-  onSet,
-}: {
-  item: HoldItem
-  n: number
-  editable: boolean
-  onSet: (v: number) => void
-}) {
+// 看不到圖（非 VIP、檔案不存在、網路錯）的路徑記下來，不再重複向 Storage 要簽名網址
+const FAILED = new Set<string>()
+
+type ThumbMode = 'strip' | 'tile' | 'big'
+
+function Thumb({ item, cls, mode, count }: { item: HoldItem; cls: HoldClass; mode: ThumbMode; count?: number }) {
+  const path = item.img && !FAILED.has(item.img) ? item.img : undefined
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    setUrl(null)
+    if (!path) return
+    let alive = true
+    void getTermImageUrl(path).then((u) => {
+      if (!alive) return
+      if (u) setUrl(u)
+      else FAILED.add(path)
+    })
+    return () => {
+      alive = false
+    }
+  }, [path])
+  const size: CSSProperties = mode === 'tile' ? { width: '100%' } : { height: mode === 'big' ? 132 : 76 }
   return (
-    <>
+    <span className={`gth-thumb ${mode}`} style={{ ...size, aspectRatio: String(cls.aspect), background: cls.color, color: cls.fg }}>
+      {url ? (
+        <img
+          src={url}
+          alt={item.name}
+          loading="lazy"
+          onError={() => {
+            if (path) FAILED.add(path)
+            setUrl(null)
+          }}
+        />
+      ) : (
+        <span className="gth-cap">{item.short}</span>
+      )}
+      {count !== undefined && count > 0 && <i className="gth-x">{count > 1 ? `×${count}` : '✓'}</i>}
+    </span>
+  )
+}
+
+function Stepper({ item, n, editable, onSet }: { item: HoldItem; n: number; editable: boolean; onSet: (v: number) => void }) {
+  return (
+    <span className="gth-step">
       <button type="button" className="gtb-sq" aria-label={`${item.name} 減 1`} disabled={!editable || n <= 0} onClick={() => onSet(n - 1)}>
         －
       </button>
@@ -60,43 +98,92 @@ function Stepper({
       <button type="button" className="gtb-sq" aria-label={`${item.name} 加 1`} disabled={!editable || n >= item.max} onClick={() => onSet(n + 1)}>
         ＋
       </button>
-    </>
+    </span>
   )
 }
 
-function ItemRow({
+// 點縮圖展開的詳細面板：大一點的圖、效果全文、補充（官方 FAQ／BGG 討論）、張數加減
+function DetailPanel({
+  spec,
   item,
   n,
-  editable,
-  open,
-  onToggle,
   onSet,
+  onClose,
+  sticky,
 }: {
+  spec: HoldSpec
   item: HoldItem
   n: number
-  editable: boolean
-  open: boolean
-  onToggle: () => void
-  onSet: (v: number) => void
+  onSet?: (v: number) => void
+  onClose: () => void
+  sticky?: boolean
 }) {
+  const cls = clsOf(spec, item)
   return (
-    <li className={n > 0 ? 'has' : ''}>
-      <div className="gth-row">
-        <button type="button" className="gth-name" aria-expanded={open} onClick={onToggle}>
+    <div className={`gth-sel${sticky ? ' sticky' : ''}`}>
+      <div className="gth-sel-top">
+        <Thumb item={item} cls={cls} mode="big" />
+        <div className="gth-sel-info">
           <b>{item.name}</b>
           <small>{item.meta}</small>
-          {item.brief && <small className="gth-brief">{item.brief}</small>}
+          {onSet && <Stepper item={item} n={n} editable onSet={onSet} />}
+        </div>
+        <button type="button" className="gth-close" aria-label="收起" onClick={onClose}>
+          ✕
         </button>
-        <Stepper item={item} n={n} editable={editable} onSet={onSet} />
       </div>
-      {open && <Detail item={item} />}
-    </li>
+      <div className="gth-detail">
+        {item.lines.map((l, i) => (
+          <p key={i}>{l}</p>
+        ))}
+        {item.extras && item.extras.length > 0 && (
+          <details className="gth-extra">
+            <summary>補充（{item.extras.length}）</summary>
+            {item.extras.map((x, i) => (
+              <p key={i}>
+                <b>{x.src === 'faq' ? '官方 FAQ' : 'BGG 討論'}</b>　{x.text}
+              </p>
+            ))}
+          </details>
+        )}
+        {item.draft && <small>中文效果是自譯摘要，【待核對】，請以實體卡為準。</small>}
+      </div>
+    </div>
+  )
+}
+
+// 每一列縮圖下面的一行註解：能加總的永久效果加總，條件式的收在「條文」裡原文列出
+function NoteLine({ note }: { note: ClassNote }) {
+  if (!note.sums && note.clauses.length === 0) return null
+  return (
+    <div className="gth-note">
+      {note.sums && (
+        <p>
+          永久合計：{note.sums}
+          {note.imm ? '（立即效果不計入）' : ''}
+        </p>
+      )}
+      {note.clauses.length > 0 && (
+        <details>
+          <summary>條文 {note.clauses.length} 條（不能直接加總）</summary>
+          <ul>
+            {note.clauses.map((c, i) => (
+              <li key={i}>
+                <b>{c.name}</b> {c.text}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   )
 }
 
 const PICK_LIMIT = 60
 
-// 玩家展開後的「我的卡片」：先列已持有的，按「＋ 選卡」才開完整清單（搜尋、種類、第二個篩選）
+type Sel = { from: 'mine' | 'pick'; id: string } | null
+
+// 玩家展開後的「我的卡片」：已持有的依分類各排一列縮圖（每列下方有總效果註解）；按「＋ 選卡」才開縮圖格狀清單（搜尋、種類、第二個篩選）
 export function HoldingsEditor({
   spec,
   table,
@@ -116,7 +203,7 @@ export function HoldingsEditor({
   const [q, setQ] = useState('')
   const [catF, setCatF] = useState<string>('all')
   const [tagF, setTagF] = useState<string>('all')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [sel, setSel] = useState<Sel>(null)
 
   const held = table.holdings[playerId]
   const groups = useMemo(() => activeGroups(spec, table.holdSets), [spec, table.holdSets])
@@ -126,11 +213,7 @@ export function HoldingsEditor({
       Object.entries(held ?? {})
         .map(([id, n]) => ({ item: spec.byId.get(id), n }))
         .filter((x): x is { item: HoldItem; n: number } => !!x.item && x.n > 0)
-        .sort(
-          (a, b) =>
-            spec.cats.findIndex((c) => c.key === a.item.cat) - spec.cats.findIndex((c) => c.key === b.item.cat) ||
-            a.item.id.localeCompare(b.item.id),
-        ),
+        .sort((a, b) => a.item.id.localeCompare(b.item.id)),
     [held, spec],
   )
 
@@ -150,6 +233,8 @@ export function HoldingsEditor({
     onCount(playerId, item.id, Math.max(0, Math.min(item.max, Math.round(v))))
   }
   const countOf = (id: string) => held?.[id] ?? 0
+  const toggle = (from: 'mine' | 'pick', id: string) => setSel(sel && sel.from === from && sel.id === id ? null : { from, id })
+  const selItem = sel ? spec.byId.get(sel.id) : undefined
 
   return (
     <div className="gth">
@@ -158,20 +243,43 @@ export function HoldingsEditor({
         {mine.length > 0 ? `（${heldTotal(held)}）` : ''}
       </p>
       {mine.length === 0 && <p className="gtb-muted">還沒有記錄任何卡。</p>}
-      {mine.length > 0 && (
-        <ul className="gth-list">
-          {mine.map(({ item, n }) => (
-            <ItemRow
-              key={item.id}
-              item={item}
-              n={n}
-              editable={editable}
-              open={openId === item.id}
-              onToggle={() => setOpenId(openId === item.id ? null : item.id)}
-              onSet={(v) => setCount(item, v)}
-            />
-          ))}
-        </ul>
+
+      {spec.classes.map((c) => {
+        const entries = mine.filter((x) => x.item.cls === c.key)
+        if (entries.length === 0) return null
+        const total = entries.reduce((s, x) => s + x.n, 0)
+        return (
+          <div key={c.key} className="gth-grp">
+            <p className="gth-grp-h">
+              <span className="gth-dot" style={{ background: c.color }} />
+              {c.label}（{total}）
+            </p>
+            <div className="gth-strip">
+              {entries.map(({ item, n }) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`gth-pick${sel?.from === 'mine' && sel.id === item.id ? ' on' : ''}`}
+                  aria-label={`${item.name}，持有 ${n} 張`}
+                  onClick={() => toggle('mine', item.id)}
+                >
+                  <Thumb item={item} cls={c} mode="strip" count={n} />
+                </button>
+              ))}
+            </div>
+            <NoteLine note={classNote(entries)} />
+          </div>
+        )
+      })}
+
+      {sel?.from === 'mine' && selItem && (
+        <DetailPanel
+          spec={spec}
+          item={selItem}
+          n={countOf(selItem.id)}
+          onSet={editable ? (v) => setCount(selItem, v) : undefined}
+          onClose={() => setSel(null)}
+        />
       )}
 
       {editable && (
@@ -229,22 +337,26 @@ export function HoldingsEditor({
               ))}
             </div>
           )}
-          <ul className="gth-list">
-            {matches.length === 0 && <li className="gtb-muted">這個篩選沒有卡。</li>}
+          {matches.length === 0 && <p className="gtb-muted">這個篩選沒有卡。</p>}
+          <div className="gth-grid">
             {matches.slice(0, PICK_LIMIT).map((item) => (
-              <ItemRow
+              <button
                 key={item.id}
-                item={item}
-                n={countOf(item.id)}
-                editable={editable}
-                open={openId === item.id}
-                onToggle={() => setOpenId(openId === item.id ? null : item.id)}
-                onSet={(v) => setCount(item, v)}
-              />
+                type="button"
+                className={`gth-pick${sel?.from === 'pick' && sel.id === item.id ? ' on' : ''}`}
+                aria-label={`${item.name}${countOf(item.id) > 0 ? `，持有 ${countOf(item.id)} 張` : ''}`}
+                onClick={() => toggle('pick', item.id)}
+              >
+                <Thumb item={item} cls={clsOf(spec, item)} mode="tile" count={countOf(item.id)} />
+                <small className="gth-tilecap">{item.short}</small>
+              </button>
             ))}
-          </ul>
+          </div>
           {matches.length > PICK_LIMIT && (
             <p className="gtb-muted">還有 {matches.length - PICK_LIMIT} 張沒列出，請用搜尋或篩選縮小範圍。</p>
+          )}
+          {sel?.from === 'pick' && selItem && (
+            <DetailPanel spec={spec} item={selItem} n={countOf(selItem.id)} onSet={(v) => setCount(selItem, v)} onClose={() => setSel(null)} sticky />
           )}
         </>
       )}
@@ -278,6 +390,7 @@ export function HoldingsTools({
   }
 
   const heldItems = spec.items.filter((i) => table.players.some((p) => countOf(p.id, i.id) > 0))
+  const openItem = openId ? spec.byId.get(openId) : undefined
 
   return (
     <div className="gth gth-tools">
@@ -320,7 +433,7 @@ export function HoldingsTools({
 
       {panel === 'stats' && (
         <>
-          <SectionHelp tag="h4" className="gtb-sub" noteClass="gtb-muted" title="每位玩家持有" help="點卡名看效果。" />
+          <SectionHelp tag="h4" className="gtb-sub" noteClass="gtb-muted" title="每位玩家持有" help="點縮圖看效果。" />
           {table.players.map((p) => {
             const mine = Object.entries(holdings[p.id] ?? {})
               .map(([id, n]) => ({ item: spec.byId.get(id), n }))
@@ -332,12 +445,17 @@ export function HoldingsTools({
                   <p className="gtb-muted">還沒有記錄任何卡。</p>
                 ) : (
                   <>
-                    <p className="gth-sum">{holdSummary(spec, holdings[p.id])}</p>
-                    <div className="gtb-chips">
+                    <HoldChips spec={spec} held={holdings[p.id]} />
+                    <div className="gth-strip">
                       {mine.map(({ item, n }) => (
-                        <button key={item.id} type="button" className={openId === item.id ? 'on' : ''} onClick={() => setOpenId(openId === item.id ? null : item.id)}>
-                          {item.name}
-                          {n > 1 ? `×${n}` : ''}
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`gth-pick${openId === item.id ? ' on' : ''}`}
+                          aria-label={`${item.name}${n > 1 ? `，${n} 張` : ''}`}
+                          onClick={() => setOpenId(openId === item.id ? null : item.id)}
+                        >
+                          <Thumb item={item} cls={clsOf(spec, item)} mode="strip" count={n} />
                         </button>
                       ))}
                     </div>
@@ -346,12 +464,7 @@ export function HoldingsTools({
               </div>
             )
           })}
-          {openId && spec.byId.get(openId) && (
-            <div className="gtb-card">
-              <b>{spec.byId.get(openId)!.name}</b>
-              <Detail item={spec.byId.get(openId)!} />
-            </div>
-          )}
+          {openItem && <DetailPanel spec={spec} item={openItem} n={0} onClose={() => setOpenId(null)} />}
 
           {heldItems.length > 0 && (
             <>

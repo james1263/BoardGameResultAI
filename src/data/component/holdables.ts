@@ -18,6 +18,7 @@ import {
   SEASON_LABEL,
   type SeasonCardKind,
 } from './risingSunCards'
+import { LORENZO_TERM_IMAGES } from './lorenzoTerms'
 import {
   LORENZO_EXCOMMUNICATIONS,
   LORENZO_LEADERS,
@@ -32,9 +33,31 @@ import {
   lorenzoDevPack,
 } from './lorenzoDevCards'
 
+// 分類（規則 205②）：每張卡一定屬於一個分類。分類決定縮圖底色與比例、小卡的各色張數、「我的卡片」的橫列分組。
+// 新登記的卡表一定要填 classes 與每個項目的 cls；沒填的會被歸到「未分類」並在 console 報錯。
+export type HoldClass = {
+  key: string
+  label: string // 完整名稱（列標題）
+  short: string // 短名（小卡：「綠 2」）
+  color: string // 色塊底色（沒有圖時就是整張縮圖）
+  fg: string // 色塊上的字色
+  aspect: number // 卡面寬 / 高，縮圖先留好位置
+  showZero?: boolean // true＝持有 0 張也在小卡顯示（羅倫佐發展卡四色）
+}
+
+// 規則 205⑦：針對這張卡整理過的官方 FAQ／BGG 討論補充（目前還沒有任何卡填，要先把卡名對應好，見規則 164、187）
+export type HoldExtra = { src: 'faq' | 'bgg'; text: string }
+
 export type HoldItem = {
   id: string
   name: string
+  short: string // 縮圖上的字（卡號或短名）
+  cls: string // 對應 HoldSpec.classes 的 key（分類，必填）
+  img?: string // 私有 bucket term-images 內的路徑；沒有圖就用色塊加 short
+  perm?: Record<string, number> // 永久效果裡能直接加總的數字（資源名 → 數量）
+  clauses?: string[] // 不能加總的條文（條件式），原文列出
+  imm?: boolean // 有「立即」效果（不計入加總）
+  extras?: HoldExtra[]
   group: string // 對應 HoldSpec.groups 的 key（盒別／擴充）
   cat: string // 對應 HoldSpec.cats 的 key（卡的種類）
   tag?: string // 對應 HoldSpec.tags 的 key（第二個篩選：旭日＝季節、羅倫佐＝發展卡顏色或逐出教會時期）
@@ -49,12 +72,14 @@ export type HoldItem = {
 
 export type HoldSpec = {
   bggName: string
+  classes: HoldClass[]
   groups: { key: string; label: string }[]
   requiredGroup: string // 一定包含、不能取消的組別（核心盒／基本盒）
   cats: { key: string; label: string }[]
   tags: { key: string; label: string }[]
   items: HoldItem[]
   byId: Map<string, HoldItem>
+  byCls: Map<string, HoldClass>
 }
 
 function mk(
@@ -64,8 +89,74 @@ function mk(
   return { ...partial, search }
 }
 
-function finish(spec: Omit<HoldSpec, 'byId'>): HoldSpec {
-  return { ...spec, byId: new Map(spec.items.map((i) => [i.id, i])) }
+const FALLBACK_CLASS: HoldClass = { key: 'unclassified', label: '未分類', short: '？', color: '#8a8f80', fg: '#ffffff', aspect: 0.72 }
+
+function finish(spec: Omit<HoldSpec, 'byId' | 'byCls'>): HoldSpec {
+  let classes = spec.classes
+  let items = spec.items
+  const known = new Set(classes.map((c) => c.key))
+  const bad = items.filter((i) => !known.has(i.cls))
+  if (bad.length) {
+    console.error(`[holdables] ${spec.bggName} 有 ${bad.length} 張卡沒有分類（cls 不在 classes 裡），例：${bad[0].id}`)
+    classes = [...classes, FALLBACK_CLASS]
+    items = items.map((i) => (known.has(i.cls) ? i : { ...i, cls: FALLBACK_CLASS.key }))
+  }
+  return { ...spec, classes, items, byId: new Map(items.map((i) => [i.id, i])), byCls: new Map(classes.map((c) => [c.key, c])) }
+}
+
+export function clsOf(spec: HoldSpec, item: HoldItem): HoldClass {
+  return spec.byCls.get(item.cls) ?? FALLBACK_CLASS
+}
+
+// ───────────── 總效果（規則 205⑤，方案 A）─────────────
+// 「永久：2 元、1 木」這種純數字的自動加總；條件式（收穫時 +2、從打出起不再…）原文列出，不硬算。
+// 「立即」效果是一次性的，不計入加總（note 裡會提醒）。
+const RES_ORDER = ['元', '木', '石', '僕人', '軍事點數', '信仰點數', '分', '議會特權']
+const RES_RE = new RegExp(`^(\\d+)\\s*(${RES_ORDER.join('|')})$`)
+
+export function parseEffect(eff: string): { perm?: Record<string, number>; clauses: string[]; imm: boolean } {
+  const perm: Record<string, number> = {}
+  const clauses: string[] = []
+  let hasPerm = false
+  let imm = false
+  for (const raw of eff.split('。')) {
+    const seg = raw.trim()
+    if (!seg) continue
+    if (seg.startsWith('立即：')) {
+      imm = true
+      continue
+    }
+    const isPerm = seg.startsWith('永久：')
+    const parts = (isPerm ? seg.slice(3) : seg).split('、').map((x) => x.trim())
+    const ms = parts.map((x) => RES_RE.exec(x))
+    if (isPerm && ms.every((m) => m)) {
+      for (const m of ms) perm[m![2]] = (perm[m![2]] ?? 0) + Number(m![1])
+      hasPerm = true
+    } else {
+      clauses.push(seg)
+    }
+  }
+  return { perm: hasPerm ? perm : undefined, clauses, imm }
+}
+
+export type ClassNote = {
+  sums: string // 例「元 3、木 5」；沒有可加總的回空字串
+  clauses: { name: string; text: string }[] // 不能加總、原文列出
+  imm: boolean // 這列有卡帶「立即」效果（不計入）
+}
+
+// 一個分類橫列裡這幾張卡（含張數）合計的總效果
+export function classNote(entries: { item: HoldItem; n: number }[]): ClassNote {
+  const sum: Record<string, number> = {}
+  const clauses: { name: string; text: string }[] = []
+  let imm = false
+  for (const { item, n } of entries) {
+    if (item.imm) imm = true
+    for (const [k, v] of Object.entries(item.perm ?? {})) sum[k] = (sum[k] ?? 0) + v * n
+    for (const c of item.clauses ?? []) clauses.push({ name: item.short, text: c })
+  }
+  const sums = RES_ORDER.filter((k) => sum[k]).map((k) => `${k} ${sum[k]}`).join('、')
+  return { sums, clauses, imm }
 }
 
 // ───────────── 旭日戰魂 ─────────────
@@ -77,6 +168,9 @@ function risingSunSpec(): HoldSpec {
       mk({
         id: c.id,
         name: c.nameZh || c.nameEn,
+        short: c.nameZh || c.nameEn,
+        cls: c.kind,
+        clauses: [c.effectZh],
         group: c.set,
         cat: c.kind,
         tag: c.season,
@@ -98,6 +192,9 @@ function risingSunSpec(): HoldSpec {
       mk({
         id: k.id,
         name: k.nameZh || k.nameEn,
+        short: k.nameZh || k.nameEn,
+        cls: 'kami',
+        clauses: [`神殿：${k.shrineZh}`, `神靈：${k.kamiZh}`],
         group: 'mountain',
         cat: 'kami',
         max: 1,
@@ -110,6 +207,14 @@ function risingSunSpec(): HoldSpec {
   ]
   return finish({
     bggName: 'Rising Sun',
+    classes: [
+      { key: 'virtue', label: catLabel.virtue, short: catLabel.virtue, color: '#b8902b', fg: '#ffffff', aspect: 0.72 },
+      { key: 'enhancement', label: catLabel.enhancement, short: catLabel.enhancement, color: '#2f7a72', fg: '#ffffff', aspect: 0.72 },
+      { key: 'warUpgrade', label: catLabel.warUpgrade, short: catLabel.warUpgrade, color: '#a8402f', fg: '#ffffff', aspect: 0.72 },
+      { key: 'winterUpgrade', label: catLabel.winterUpgrade, short: catLabel.winterUpgrade, color: '#4a6a8f', fg: '#ffffff', aspect: 0.72 },
+      { key: 'monster', label: catLabel.monster, short: catLabel.monster, color: '#6f4a92', fg: '#ffffff', aspect: 0.72 },
+      { key: 'kami', label: catLabel.kami, short: catLabel.kami, color: '#d1782a', fg: '#ffffff', aspect: 0.72 },
+    ],
     groups: Object.entries(SEASON_CARD_SETS).map(([key, label]) => ({ key, label })),
     requiredGroup: 'core',
     cats: catOrder.map((key) => ({ key, label: catLabel[key] })),
@@ -132,6 +237,10 @@ function lorenzoSpec(): HoldSpec {
       mk({
         id: l.id,
         name: l.nameEn,
+        short: l.nameEn,
+        cls: 'leader',
+        img: LORENZO_TERM_IMAGES[l.id]?.file,
+        clauses: [l.effectZh],
         group: unknown ? 'base' : l.set,
         cat: 'leader',
         max: 1,
@@ -150,10 +259,18 @@ function lorenzoSpec(): HoldSpec {
     const pack = lorenzoDevPack(n)
     const eff = LORENZO_DEV_EFFECTS[n] ?? ''
     const id = `dev-${String(n).padStart(3, '0')}`
+    const num = String(n).padStart(3, '0')
+    const pe = parseEffect(eff)
     items.push(
       mk({
         id,
-        name: `#${String(n).padStart(3, '0')}${color ? ` ${LOR_COLOR_SHORT[color]}` : ''}`,
+        short: `#${num}`,
+        cls: color ? `dev-${color}` : 'dev-green',
+        img: `lorenzo/dev-${num}.webp`,
+        perm: pe.perm,
+        clauses: pe.clauses,
+        imm: pe.imm,
+        name: `#${num}${color ? ` ${LOR_COLOR_SHORT[color]}` : ''}`,
         group: pack ?? 'base',
         cat: 'dev',
         tag: color ?? undefined,
@@ -169,10 +286,15 @@ function lorenzoSpec(): HoldSpec {
   // 逐出教會板塊：每位玩家最多 1 張，名字標明第幾時期
   for (const e of LORENZO_EXCOMMUNICATIONS) {
     const short = e.effectZh.split(/[（；。，]/)[0].slice(0, 18)
+    const exShort = `${e.period === 1 ? 'Ⅰ' : e.period === 2 ? 'Ⅱ' : 'Ⅲ'} ${short}`
     const unverified = e.set === 'unverified'
     items.push(
       mk({
         id: e.id,
+        short: exShort,
+        cls: 'excomm',
+        img: LORENZO_TERM_IMAGES[e.id]?.file,
+        clauses: [e.effectZh],
         name: `第 ${e.period} 時期・${short}`,
         group: e.set === 'houses' ? 'houses' : 'base',
         cat: 'excomm',
@@ -190,6 +312,14 @@ function lorenzoSpec(): HoldSpec {
 
   return finish({
     bggName: 'Lorenzo il Magnifico: Big Box',
+    classes: [
+      { key: 'leader', label: '領袖', short: '領袖', color: '#a84f3a', fg: '#ffffff', aspect: 300 / 425 },
+      { key: 'dev-green', label: LORENZO_DEV_COLOR_LABEL.green, short: '綠', color: '#4f8a43', fg: '#ffffff', aspect: 289 / 317, showZero: true },
+      { key: 'dev-yellow', label: LORENZO_DEV_COLOR_LABEL.yellow, short: '黃', color: '#d9b43a', fg: '#3a2e00', aspect: 289 / 317, showZero: true },
+      { key: 'dev-blue', label: LORENZO_DEV_COLOR_LABEL.blue, short: '藍', color: '#3f73b3', fg: '#ffffff', aspect: 289 / 317, showZero: true },
+      { key: 'dev-purple', label: LORENZO_DEV_COLOR_LABEL.purple, short: '紫', color: '#7e4fa3', fg: '#ffffff', aspect: 289 / 317, showZero: true },
+      { key: 'excomm', label: '逐出教會', short: '逐出', color: '#5d4a3f', fg: '#ffffff', aspect: 153 / 253 },
+    ],
     groups: [
       { key: 'base', label: LORENZO_LEADER_SET_LABEL.base },
       { key: 'houses', label: LORENZO_LEADER_SET_LABEL.houses },

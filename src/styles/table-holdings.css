@@ -1,4 +1,4 @@
-/* 持有卡牌（TableHoldings.tsx，旭日、羅倫佐共用）：.gth- 前綴，放在 .gtb-root 裡，沿用 game-table.css 的按鈕與配色 */
+/* 持有卡牌（TableHoldings.tsx，旭日、羅倫佐共用；規則 205：圖為主，縮圖底色來自 holdables.ts 的分類色）：.gth- 前綴，放在 .gtb-root 裡，沿用 game-table.css 的按鈕與配色 */
 .gtb-root.gtb-root .gth {
   margin-top: 8px;
   min-width: 0;
@@ -51,12 +51,6 @@
   font-size: 12px;
   color: #6b6f60;
 }
-.gtb-root.gtb-root .gth-name .gth-brief {
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .gtb-root.gtb-root .gth-search {
   width: 100%;
   box-sizing: border-box;
@@ -87,11 +81,6 @@
   font-size: 12px;
   color: #b3261e;
 }
-.gtb-root.gtb-root .gth-sum {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: #6b6f60;
-}
 
 :root[data-theme='dark'] .gtb-root.gtb-root .gth-list > li {
   background: #17201a;
@@ -101,8 +90,7 @@
   background: #22352a;
   border-color: #3f8a53;
 }
-:root[data-theme='dark'] .gtb-root.gtb-root .gth-name small,
-:root[data-theme='dark'] .gtb-root.gtb-root .gth-sum {
+:root[data-theme='dark'] .gtb-root.gtb-root .gth-name small {
   color: #a3b0a5;
 }
 :root[data-theme='dark'] .gtb-root.gtb-root .gth-detail {
@@ -110,4 +98,225 @@
 }
 :root[data-theme='dark'] .gtb-root.gtb-root .gth-detail small {
   color: #ff9d94;
+}
+
+/* ── 縮圖：有圖顯示圖，沒圖（或非 VIP 看不到）顯示分類色塊加卡號／短名 ── */
+.gtb-root.gtb-root .gth-thumb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  max-width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+}
+.gtb-root.gtb-root .gth-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.gtb-root.gtb-root .gth-cap {
+  padding: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.gtb-root.gtb-root .gth-thumb.big .gth-cap {
+  font-size: 15px;
+}
+.gtb-root.gtb-root .gth-x {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #1f3d2a;
+  color: #ffffff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* ── 縮圖按鈕：橫列與格狀共用 ── */
+.gtb-root.gtb-root .gth-pick {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  padding: 1px;
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.gtb-root.gtb-root .gth-pick.on {
+  border-color: #2f5d3a;
+}
+.gtb-root.gtb-root .gth-tilecap {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  color: #6b6f60;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 同分類橫向一列（手機左右滑） */
+.gtb-root.gtb-root .gth-grp {
+  margin-top: 8px;
+  min-width: 0;
+}
+.gtb-root.gtb-root .gth-grp-h {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gtb-root.gtb-root .gth-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.gtb-root.gtb-root .gth-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 選卡：縮圖格狀 */
+.gtb-root.gtb-root .gth-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  min-width: 0;
+}
+
+/* 每列下面的總效果註解 */
+.gtb-root.gtb-root .gth-note {
+  margin-top: 2px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #f6f3e8;
+  font-size: 13px;
+  line-height: 1.5;
+  min-width: 0;
+}
+.gtb-root.gtb-root .gth-note p {
+  margin: 0;
+  font-weight: 700;
+}
+.gtb-root.gtb-root .gth-note summary {
+  cursor: pointer;
+  color: #6b6f60;
+}
+.gtb-root.gtb-root .gth-note ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+/* 點縮圖展開的詳細面板（選卡清單裡貼在畫面底部，不用捲回去） */
+.gtb-root.gtb-root .gth-sel {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #2f5d3a;
+  min-width: 0;
+}
+.gtb-root.gtb-root .gth-sel.sticky {
+  position: sticky;
+  bottom: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.18);
+  z-index: 2;
+}
+.gtb-root.gtb-root .gth-sel-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.gtb-root.gtb-root .gth-sel-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.gtb-root.gtb-root .gth-sel-info small {
+  font-size: 12px;
+  color: #6b6f60;
+}
+.gtb-root.gtb-root .gth-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gtb-root.gtb-root .gth-close {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.gtb-root.gtb-root .gth-extra {
+  margin: 4px 0;
+}
+
+/* 上方小卡：各分類張數色塊 */
+.gtb-root.gtb-root .gth-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+.gtb-root.gtb-root .gth-chip {
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.gtb-root.gtb-root .gth-chip.zero {
+  opacity: 0.45;
+}
+
+:root[data-theme='dark'] .gtb-root.gtb-root .gth-note,
+:root[data-theme='dark'] .gtb-root.gtb-root .gth-sel {
+  background: #1f2a22;
+}
+:root[data-theme='dark'] .gtb-root.gtb-root .gth-sel {
+  border-color: #3f8a53;
+}
+:root[data-theme='dark'] .gtb-root.gtb-root .gth-pick.on {
+  border-color: #3f8a53;
+}
+:root[data-theme='dark'] .gtb-root.gtb-root .gth-note summary,
+:root[data-theme='dark'] .gtb-root.gtb-root .gth-sel-info small,
+:root[data-theme='dark'] .gtb-root.gtb-root .gth-tilecap {
+  color: #a3b0a5;
 }
