@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-// 取代 window.confirm / window.alert。
-// Google App、LINE 等內建瀏覽器常常不會顯示原生視窗（直接當成「取消」），
-// 所以改成頁面內的確認視窗。用法：if (!(await askConfirm('確定嗎？'))) return
+// ?�代 window.confirm / window.alert??
+// Google App?�LINE 等內建瀏覽?�常常�??�顯示�??��?窗�??�接?��??��?消」�?�?
+// ?�以改?��??�內?�確認�?窗。用法�?if (!(await askConfirm('確�??��?'))) return
 
 type Options = { confirmText?: string; cancelText?: string; danger?: boolean }
 
@@ -31,7 +31,7 @@ function Dialog({
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 2000,
+        zIndex: 3200,
         background: 'rgba(30, 40, 34, 0.45)',
         display: 'flex',
         alignItems: 'center',
@@ -159,18 +159,18 @@ function open(
 export async function askConfirm(message: string, options: Options = {}): Promise<boolean> {
   const result = await open(
     message,
-    options.confirmText ?? '確定',
-    options.cancelText ?? '取消',
-    options.danger ?? /刪除|隱藏|捨棄|移除|覆蓋/.test(message),
+    options.confirmText ?? '確�?',
+    options.cancelText ?? '?��?',
+    options.danger ?? /?�除|?��?|?��?|移除|覆�?/.test(message),
   )
   return result.ok
 }
 
 export async function showNotice(message: string): Promise<void> {
-  await open(message, '好', null, false)
+  await open(message, '�?, null, false)
 }
 
-// 取代 window.prompt：有輸入框，按取消回傳 null，按確定回傳輸入的文字。
+// ?�代 window.prompt：�?輸入框�??��?消�???null，�?確�??�傳輸入?��?字�?
 export async function askInput(
   message: string,
   options: {
@@ -182,8 +182,8 @@ export async function askInput(
 ): Promise<string | null> {
   const result = await open(
     message,
-    options.confirmText ?? '確定',
-    '取消',
+    options.confirmText ?? '確�?',
+    '?��?',
     options.danger ?? false,
     { placeholder: options.placeholder ?? '', defaultValue: options.defaultValue },
   )
