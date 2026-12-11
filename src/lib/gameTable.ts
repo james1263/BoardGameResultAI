@@ -1,5 +1,5 @@
 import { MAX_VALUE, parseRows, rowPoints, type SheetRow } from './scoreSheet'
-import { hasSeatStart, type OfficialKind } from '../data/component/officialTools'
+import { hasSeatStart, startProgress, type OfficialKind, type StartProgress, type StartStepKind } from '../data/component/officialTools'
 
 // 聚會房間「遊戲桌」的資料結構與計算（4b-1 同步版）
 // 桌子、玩家、數字都存在資料庫（見 gameTableSync.ts），多支手機即時看到同一桌。
@@ -70,6 +70,9 @@ export type GameTableData = {
   roundNo?: number
   turnSeq?: number
   seatInfo?: SeatInfo | null
+  // 規則 208 開桌流程：expansions＝勾的擴充 key（null＝還沒問過、[]＝問過沒勾）；startDone＝流程已結束（舊桌子預設 true）
+  expansions?: string[] | null
+  startDone?: boolean
 }
 
 // ───────────── 這支手機自己留的資料 ─────────────
@@ -218,6 +221,18 @@ export function seatNeeded(t: GameTableData): boolean {
   // 規則 206：有官方資源計數器、且起始資源依順位不同的桌（如羅倫佐）也要設定順位
   const seatRes = t.official.includes('resource') && toolActive(t, 'resource') && hasSeatStart(t.bggName)
   return toolActive(t, 'round') || toolActive(t, 'timer') || seatRes
+}
+
+// 規則 208：這桌開桌步驟目前走到哪（沒有官方資源計數器、沒登記流程、或舊桌子＝直接 resourcesReady）
+export function tableStartProgress(t: GameTableData, skipped?: ReadonlySet<StartStepKind>): StartProgress {
+  if (!t.official.includes('resource') || !toolActive(t, 'resource')) {
+    return { steps: [], index: 0, current: null, isLast: false, resourcesReady: true }
+  }
+  return startProgress(
+    t.bggName,
+    { expansions: t.expansions ?? null, seatDone: t.seatInfo?.done === true, startDone: t.startDone !== false },
+    skipped,
+  )
 }
 
 // 順位確定後，這個玩家格的順位數字（沒確定回 null）

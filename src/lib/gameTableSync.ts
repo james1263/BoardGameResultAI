@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { parseRows, type SheetRow } from './scoreSheet'
-import type { OfficialKind } from '../data/component/officialTools'
+import { hasStartFlow, type OfficialKind } from '../data/component/officialTools'
 import {
   ALL_TOOLS,
   clampValue,
@@ -42,6 +42,8 @@ type TableRow = {
   round_no?: number | null
   turn_seq?: number | null
   seat_info?: unknown
+  expansions?: string[] | null
+  start_done?: boolean | null
   created_at: string
 }
 type PlayerRow = { id: string; table_id: string; name: string; user_id: string | null; sort_order: number; role_key?: string | null }
@@ -85,6 +87,9 @@ export type RoomTablesApi = {
   seatOpen: (tableId: string, start: string | null) => Promise<boolean>
   pickSeat: (tableId: string, playerId: string, n: number | null) => Promise<boolean>
   seatDone: (tableId: string) => Promise<boolean>
+  // 規則 208 開桌流程（管理者專用）：勾擴充（[]＝問過沒勾）、結束流程（done＝true 才出現基礎資源）
+  setExpansions: (tableId: string, list: string[]) => Promise<boolean>
+  setStartDone: (tableId: string, done: boolean) => Promise<boolean>
   // 終局分數自動存（只有管理者；同一桌重存＝整桌覆蓋，名次由資料庫算）
   saveFinal: (t: GameTableData) => Promise<boolean>
   clearFinal: (tableId: string) => Promise<boolean>
@@ -183,6 +188,8 @@ function buildTables(
         roundNo: typeof t.round_no === 'number' ? t.round_no : 1,
         turnSeq: typeof t.turn_seq === 'number' ? t.turn_seq : 0,
         seatInfo: cleanSeat(t.seat_info),
+        expansions: Array.isArray(t.expansions) ? t.expansions.filter((x): x is string => typeof x === 'string') : null,
+        startDone: t.start_done !== false,
       }
     })
 }
@@ -470,6 +477,11 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
         })
         if (s.error) failed = explain(s.error.message)
       }
+      // 規則 208：有登記開桌流程的款式，建好後把 start_done 設成 false（資料庫預設 true＝舊桌子不進流程）。
+      // 設不成功不算建桌失敗：這桌只是跳過流程、資源照舊顯示
+      if (!failed && d.official?.includes('resource') && d.tools.includes('resource') && hasStartFlow(d.bggName)) {
+        await supabase.rpc('game_table_set_start_done', { p_table: id, p_done: false })
+      }
       if (failed) {
         // 中途失敗：把這桌整個刪掉，不留下半成品
         await supabase.rpc('game_table_delete', { p_table: id })
@@ -653,6 +665,14 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     [callRound],
   )
   const seatDone = useCallback((tableId: string) => callRound('game_table_seat_done', { p_table: tableId }), [callRound])
+  const setExpansions = useCallback(
+    (tableId: string, list: string[]) => callRound('game_table_set_expansions', { p_table: tableId, p_expansions: list }),
+    [callRound],
+  )
+  const setStartDone = useCallback(
+    (tableId: string, done: boolean) => callRound('game_table_set_start_done', { p_table: tableId, p_done: done }),
+    [callRound],
+  )
   const saveFinal = useCallback(async (t: GameTableData): Promise<boolean> => {
     if (t.players.length === 0) return false
     // 各項分數快照（規則 144）：每個計分項目一筆，n 名稱、i 圖示、v 填的值、g 加分 1／扣分 -1；最多 60 項
@@ -705,6 +725,8 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
     seatOpen,
     pickSeat,
     seatDone,
+    setExpansions,
+    setStartDone,
     saveFinal,
     clearFinal,
   }

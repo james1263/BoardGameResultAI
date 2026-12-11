@@ -58,6 +58,7 @@ import {
   type TablePlayer,
   type TableTool,
   tableViewOrder,
+  tableStartProgress,
 } from '../lib/gameTable'
 import { useRoomTables, type RoomTablesApi } from '../lib/gameTableSync'
 import { type RollPart } from '../lib/diceRollSync'
@@ -66,10 +67,11 @@ import SetupHelp, { LockBanner } from './SetupHelp'
 import { FullShell, GameFullNav } from './GameFullScreen'
 import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost, TimerEndButton } from './GameFinal'
 import { SEAT_EVENT, SeatButton, SeatHost } from './GameSeats'
+import GameStartFlow from './GameStartFlow'
 import InviteMembersSheet from './InviteMembersSheet'
 import { playerLabel, rolesOf } from '../data/component/tableRoles'
 import { holdSpecOf } from '../data/component/holdables'
-import { officialKinds, officialRows, type OfficialKind } from '../data/component/officialTools'
+import { officialKinds, officialRows, roleAvailable, type OfficialKind, type StartStepKind } from '../data/component/officialTools'
 import '../styles/game-table.css'
 import '../styles/table-role.css'
 import '../styles/game-table-sync.css'
@@ -922,7 +924,11 @@ function Play({
   const [mTab, setMTab] = useState('')
   const dr = useRollsCtx()
 
-  const resOn = toolActive(table, 'resource')
+  // 規則 208 開桌步驟：流程沒走完（擴充 → 順位 → 起始能力）前不顯示基礎資源；略過的步驟只記在這支手機
+  const [skippedSteps, setSkippedSteps] = useState<ReadonlySet<StartStepKind>>(() => new Set())
+  const startProg = tableStartProgress(table, skippedSteps)
+  const flowOn = !startProg.resourcesReady
+  const resOn = toolActive(table, 'resource') && !flowOn
   const scoreOn = toolActive(table, 'score')
   const diceOn = toolActive(table, 'dice')
   const timerOn = toolActive(table, 'timer')
@@ -1114,7 +1120,25 @@ function Play({
         />
       )}
 
-      {roleSet && !table.closed && mySeat && !mySeat.roleKey && !roleSkip && (
+      {flowOn && (
+        <GameStartFlow
+          table={table}
+          api={api}
+          isAdmin={isAdmin}
+          myId={myId}
+          progress={startProg}
+          onSkip={(k) => setSkippedSteps((c) => new Set(c).add(k))}
+        />
+      )}
+
+      {roleSet &&
+        (flowOn
+          ? startProg.current?.kind === 'role'
+          : roleAvailable(table.bggName, table.expansions ?? [], table.players.some((x) => !!x.roleKey))) &&
+        !table.closed &&
+        mySeat &&
+        !mySeat.roleKey &&
+        !roleSkip && (
         <div className="gtb-rolepick" role="dialog" aria-label={`選擇${roleSet.title}`} onClick={() => setRoleSkip(true)}>
           <div className="gtb-rolepick-card" onClick={(e) => e.stopPropagation()}>
             <h4>選擇你的{roleSet.title}</h4>

@@ -38,6 +38,10 @@ export type OfficialTool = {
   expansions?: OfficialExpansion[]
   // 規則 208：開桌步驟清單，照順序問管理者；全部處理完才出現基礎資源。沒寫＝沒有這個流程，照舊直接出現資源
   startFlow?: StartStepDef[]
+  // 規則 208：勾了擴充後的資源列（例如 Houses 要多一列特殊標記、木石起始 0）；沒寫＝一律用 resource() 那份
+  resourceFor?: (expansions: string[]) => SheetRow[]
+  // 同上，終局計分表：擴充專用的計分項目（沒寫＝用 score() 那份）。羅倫佐的 Houses 計分項目還沒登記，等 lorenzoScoring.ts 與規則書
+  scoreFor?: (expansions: string[]) => SheetRow[]
 }
 
 export type OfficialExpansion = { key: string; name: string; hint?: string }
@@ -73,13 +77,19 @@ export const OFFICIAL_TOOLS: OfficialTool[] = [
     resource: () => lorenzoResourceRows().map(toRow),
     score: () => LORENZO_SCORING_ROWS.map(toRow),
     // 規則 208：擴充只確定 Houses 一個（其他擴充的清單還沒拿到，之後在這裡加一行）
-    expansions: [{ key: 'houses', name: 'Houses' }],
-    // 規則 208：擴充 → 順位 → 起始能力（家族，見 tableRoles.ts）→ 處理完才出現基礎資源。
-    // 〔未驗證〕家族是不是 Houses 擴充才有：如果是，把 role 那行改成 { kind: 'role', needsAny: ['houses'] }
-    startFlow: [{ kind: 'expansion' }, { kind: 'seat' }, { kind: 'role' }],
+    // 預設全部勾選（使用者決定 2026-12-11）；key 只是存進資料庫的代號。
+    // 帕奇的陰謀、領袖促銷卡：使用者貼的資料說有這兩個小擴充；它們有沒有專用資源或計分項目〔未驗證〕，目前沒影響起始資源
+    expansions: [
+      { key: 'houses', name: '文藝復興家族 Houses of Renaissance', hint: '多一列特殊標記；木石起始 0、起始錢 0～4（5 人局規則，待核對）' },
+      { key: 'pazzi', name: '帕奇的陰謀 Pazzi Conspiracy' },
+      { key: 'leaders', name: '領袖促銷卡' },
+    ],
+    // 規則 208：擴充 → 順位 → 起始能力（家族，見 tableRoles.ts；使用者確認只有 Houses 才有家族）→ 處理完才出現基礎資源。
+    startFlow: [{ kind: 'expansion' }, { kind: 'seat' }, { kind: 'role', needsAny: ['houses'] }],
+    // 勾 Houses：木、石起始 0、多一列特殊標記（lorenzoResources.ts 已處理）；起始錢另由 seatStart 依順位寫入
+    resourceFor: (exp) => lorenzoResourceRows({ houses: exp.includes('houses') }).map(toRow),
     // 起始錢：基本版第 1～4 位 5／6／7／8 元；Houses 第 1～5 位 0／1／2／3／4 元〔待核對，使用者提供〕。
-    // 〔還沒登記〕Houses 的木頭、石頭 0、僕人 3、多一列特殊標記：要有 lorenzoResources.ts 的資源列 id 才能寫，
-    // 不猜 id；拿到檔案後在這個陣列多加幾筆 { rowId, values } 即可，其他函式不用改。
+    // Houses 的木石 0、僕人 3、特殊標記一列由 resourceFor 的資源列處理（init 已是對的），不用在這裡寫。
     seatStart: [
       {
         rowId: 'coin',
@@ -226,4 +236,27 @@ export function startResourceValues(
     if (v !== null) out[spec.rowId] = v
   }
   return out
+}
+
+// 規則 208：勾了擴充後要換掉的資源列；沒勾擴充或這款沒登記就回 null（＝維持原本的列）
+export function startRows(bggName: string | null | undefined, expansions: string[]): SheetRow[] | null {
+  const t = getOfficialTool(bggName)
+  if (!t?.resourceFor || expansions.length === 0) return null
+  return t.resourceFor(expansions)
+}
+
+// 規則 208：勾了擴充後要換掉的計分表列；沒勾擴充或這款沒登記 scoreFor 就回 null（＝維持原本的列）
+export function startScoreRows(bggName: string | null | undefined, expansions: string[]): SheetRow[] | null {
+  const t = getOfficialTool(bggName)
+  if (!t?.scoreFor || expansions.length === 0) return null
+  return t.scoreFor(expansions)
+}
+
+// 規則 208：要不要出現「選角色／家族」的跳出視窗。
+// 有登記開桌流程的款式：只有這桌勾了 role 步驟要求的擴充才有；已經有人選過的舊桌子照舊保留
+export function roleAvailable(bggName: string | null | undefined, expansions: string[], anyRoleChosen: boolean): boolean {
+  const step = getOfficialTool(bggName)?.startFlow?.find((x) => x.kind === 'role')
+  if (!step) return true
+  if (anyRoleChosen) return true
+  return !step.needsAny || step.needsAny.some((k) => expansions.includes(k))
 }
