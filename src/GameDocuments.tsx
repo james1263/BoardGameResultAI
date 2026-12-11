@@ -17,14 +17,14 @@ import {
 } from './lib/docLabels'
 import { askConfirm } from './lib/askConfirm'
 import UploadModal from './components/UploadModal'
-import GamePdfUpload from './components/GamePdfUpload'
 import './styles/game-docs.css'
 
 // 組標題只是小標籤，不是按鈕；每份文件自己一列
-const GROUPS: { kind: DocKind3; title: string; adminOnly?: boolean }[] = [
+// 〔規則 213 ⑥〕規則書 PDF 清單與「＋ 上傳 PDF」都不放這裡（管理者也不顯示）：PDF 只給「搜尋規則書」用，
+// 上傳與刪除統一在管理中心「上傳檔案」（使用者 2026-12-11：管理中心是統整的地方，那邊的不可刪）
+const GROUPS: { kind: DocKind3; title: string }[] = [
   { kind: 'web', title: '網頁與規則連結' },
   { kind: 'video', title: '教學影片' },
-  { kind: 'pdf', title: '規則書 PDF（只有管理者看得到，供搜尋用）', adminOnly: true },
 ]
 
 function isVideoUrl(url: string): boolean {
@@ -232,6 +232,7 @@ export default function GameDocuments({
   hideAddButton = false,
   openRequest = false,
   onOpenHandled,
+  allowDelete = true,
 }: {
   api: GameDocumentsApi
   isAdmin: boolean
@@ -242,22 +243,17 @@ export default function GameDocuments({
   hideAddButton?: boolean
   openRequest?: boolean
   onOpenHandled?: () => void
+  // false＝不顯示「刪除」（聚會房間的規則抽屜，玩遊戲時容易誤按；規則 213 ⑧e）
+  allowDelete?: boolean
 }) {
   const { docs, isLoading, loadError, deleteDoc } = api
   const [error, setError] = useState('')
-  const [pdfOpen, setPdfOpen] = useState(false)
 
-  // 一般人只看得到外部連結；上傳的 PDF 是私有的，只有管理者看得到
-  const visibleDocs = isAdmin
-    ? docs
-    : docs.filter((doc) => doc.source_type === 'external')
+  // 只列外部連結（網頁、影片）；上傳的 PDF 不列（規則 213 ⑥）
+  const visibleDocs = docs.filter((doc) => doc.source_type === 'external')
 
   async function handleDelete(doc: GameDocument) {
-    const text =
-      doc.source_type === 'upload'
-        ? '確定要刪除這份文件嗎？PDF 原檔與搜尋索引都會一起刪除，無法復原。'
-        : '確定要刪除這份文件連結嗎？'
-    if (!(await askConfirm(text))) return
+    if (!(await askConfirm('確定要刪除這份文件連結嗎？'))) return
     setError('')
 
     const message = await deleteDoc(doc)
@@ -277,7 +273,6 @@ export default function GameDocuments({
       )}
 
       {GROUPS.map((group) => {
-        if (group.adminOnly && !isAdmin) return null
         const items = visibleDocs.filter((doc) => docKind(doc) === group.kind)
         if (items.length === 0) return null
 
@@ -315,7 +310,7 @@ export default function GameDocuments({
                     </span>
                   )}
 
-                  {isAdmin && (
+                  {isAdmin && allowDelete && (
                     <button
                       className="gd-del"
                       type="button"
@@ -339,25 +334,6 @@ export default function GameDocuments({
           hideButton={hideAddButton}
           openRequest={openRequest}
           onOpenHandled={onOpenHandled}
-        />
-      )}
-      {isAdmin && (
-        <div className="er-form">
-          <button
-            type="button"
-            className="ma-btn"
-            style={{ width: '100%', padding: '12px' }}
-            onClick={() => setPdfOpen(true)}
-          >
-            ＋ 上傳 PDF
-          </button>
-        </div>
-      )}
-      {pdfOpen && (
-        <GamePdfUpload
-          bggName={bggName}
-          onClose={() => setPdfOpen(false)}
-          upload={api.uploadDoc}
         />
       )}
     </div>

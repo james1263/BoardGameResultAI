@@ -38,6 +38,7 @@ import {
   resValue,
   currentTurnPlayer,
   roundOn,
+  seatNeeded,
   seatNo,
   seatOrderUserIds,
   rollDie,
@@ -1780,6 +1781,71 @@ function GameCover({
 }
 
 // 小卡下方的分頁按鈕：每排最多 4 個、各排數量盡量平均（5 個＝2／3、6 個＝3／3、7 個＝3／4），用 12 欄格線算每顆佔幾欄
+// 〔規則 213 ⑧a〕標題列太擠：「結束這桌」改成旗子圖示；手機長按、電腦滑鼠停留才顯示「結束這桌」（不用原生 title）
+function EndTableIconBtn({ onClick }: { onClick: () => void }) {
+  const [tip, setTip] = useState(false)
+  const timer = useRef<number | null>(null)
+  const held = useRef(false)
+  const clear = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    timer.current = null
+  }
+  useEffect(() => clear, [])
+  return (
+    <span className="gtb-endwrap">
+      <button
+        type="button"
+        className="ui-iconbtn gtb-endbtn"
+        aria-label="結束這桌"
+        onPointerDown={(event) => {
+          if (event.pointerType === 'mouse') return
+          held.current = false
+          clear()
+          timer.current = window.setTimeout(() => {
+            held.current = true
+            setTip(true)
+          }, 450)
+        }}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') setTip(true)
+        }}
+        onPointerUp={(event) => {
+          clear()
+          if (event.pointerType !== 'mouse') window.setTimeout(() => setTip(false), 900)
+        }}
+        onPointerLeave={() => {
+          clear()
+          setTip(false)
+        }}
+        onPointerCancel={() => {
+          clear()
+          setTip(false)
+        }}
+        onContextMenu={(event) => event.preventDefault()}
+        onClick={() => {
+          // 長按看提示後放開，不要順便結束這桌
+          if (held.current) {
+            held.current = false
+            return
+          }
+          setTip(false)
+          onClick()
+        }}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 21V4" />
+          <path d="M5 4h11l-2 4 2 4H5" />
+        </svg>
+      </button>
+      {tip && (
+        <span className="gtb-endtip" role="tooltip">
+          結束這桌
+        </span>
+      )}
+    </span>
+  )
+}
+
 function tabSpan(total: number, index: number): number {
   const rows = Math.ceil(total / 4)
   const base = Math.floor(total / rows)
@@ -2143,11 +2209,6 @@ export default function GameTable({
         <div className="gtb-head">
           <p className="gtb-title">{table.title.trim() || '未命名的一桌'}</p>
           <span className="gtb-badge">{table.phase === 'setup' ? '未完成' : table.closed ? '已結束' : '進行中'}</span>
-          {isPlay && isAdmin && !table.closed && (
-            <button type="button" className="gtb-link" onClick={() => setAskClose(true)}>
-              結束這桌
-            </button>
-          )}
           {isPlay && isAdmin && table.closed && (
             <>
               <button
@@ -2168,6 +2229,7 @@ export default function GameTable({
             </>
           )}
           <span className="gtb-headtools">
+          {isPlay && isAdmin && !table.closed && <EndTableIconBtn onClick={() => setAskClose(true)} />}
           {canPlus && (
             <span className="gtp-wrap">
               <button
@@ -2421,18 +2483,25 @@ export default function GameTable({
             isAdmin={isAdmin}
             above={<DiceTicker />}
             extra={
-              <>
-                <SeatButton table={table} isAdmin={isAdmin} myId={myId} />
-                {toolActive(table, 'timer') && !table.closed && table.finalAt == null && (
-                  <TimerEndButton
-                    gatheringId={gatheringId}
-                    isAdmin={isAdmin}
-                    myId={myId}
-                    onTurnEnd={roundOn(table) ? () => void api.endTurn(table.id) : undefined}
-                  />
+              // 規則 213 ①⑤ 第四格：順位還沒設好＝「順位」；設好（或回合計數器已開始）＝「下一回合」箭頭（計時器的「結束回合」同一個動作，只有輪到的人與管理者能按）
+              // 沒勾回合計數器、計時器、也不用設順位的桌，這格不顯示（SeatButton、RoundButtons、TimerEndButton 各自回 null）
+              <span className="gtb-navturn">
+                {seatNeeded(table) && !table.seatInfo?.done && !roundOn(table) ? (
+                  <SeatButton table={table} isAdmin={isAdmin} myId={myId} />
+                ) : (
+                  <>
+                    {toolActive(table, 'timer') && !table.closed && table.finalAt == null && (
+                      <TimerEndButton
+                        gatheringId={gatheringId}
+                        isAdmin={isAdmin}
+                        myId={myId}
+                        onTurnEnd={roundOn(table) ? () => void api.endTurn(table.id) : undefined}
+                      />
+                    )}
+                    <RoundButtons table={table} api={api} isAdmin={isAdmin} myId={myId} onOpenBoard={() => setBoardOpen(true)} />
+                  </>
                 )}
-                <RoundButtons table={table} api={api} isAdmin={isAdmin} myId={myId} onOpenBoard={() => setBoardOpen(true)} />
-              </>
+              </span>
             }
           />
         )}

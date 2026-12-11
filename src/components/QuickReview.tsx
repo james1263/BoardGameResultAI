@@ -50,6 +50,7 @@ export default function QuickReview({
   onPanelChange,
   onFilteredChange,
   initialPick,
+  only,
   searchQuery,
 }: {
   bggName: string
@@ -61,6 +62,8 @@ export default function QuickReview({
   onFilteredChange?: (on: boolean) => void
   // 一開始就只顯示這些標題（全螢幕「終局計分」鈕用；使用者可按「取消篩選」看全部）
   initialPick?: string[]
+  // 只顯示這些標題，而且不算「篩選」（不出現「篩選中」與「取消篩選」；規則 213 ③ 終局計分直接頁用）
+  only?: string[]
   // 外面（全螢幕抽屜標題列的搜尋鈕）傳進來的搜尋字，和面板裡的關鍵字一起生效
   searchQuery?: string
 }) {
@@ -91,7 +94,14 @@ export default function QuickReview({
   const [anchor, setAnchor] = useState<string | null>(null)
   const [anchorTick, setAnchorTick] = useState(0)
 
-  const sections = data?.sections ?? []
+  const allSections = data?.sections ?? []
+  const onlyKey = only?.join('\n') ?? ''
+  const sections = useMemo(
+    () => (only ? allSections.filter((section) => only.includes(section.title)) : allSections),
+    // only 每次 render 可能是新陣列，用 onlyKey 比較內容
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allSections, onlyKey],
+  )
   const query = `${appliedQuery} ${searchQuery ?? ''}`.trim().toLowerCase()
   const filtering = applied.length > 0 || query !== ''
 
@@ -134,8 +144,8 @@ export default function QuickReview({
   const { draftNote } = data
   const main = visible.filter((section) => !section.fold)
   const folded = visible.filter((section) => section.fold)
-  // 圖鑑（縮圖）：只有 VIP／管理者，篩選中不顯示
-  const galleries = vip.isVip && !filtering ? getQuickReviewGalleries(bggName) : []
+  // 圖鑑（縮圖）：只有 VIP／管理者，篩選中與終局計分直接頁不顯示
+  const galleries = vip.isVip && !filtering && !only ? getQuickReviewGalleries(bggName) : []
 
   function togglePick(title: string) {
     setDraftPick((current) =>
@@ -244,13 +254,13 @@ export default function QuickReview({
             <Items section={section} />
           </section>
         ))}
-        {folded.length > 0 && !filtering && <p className="qr-more-head">較少用，需要時再看</p>}
+        {folded.length > 0 && !filtering && !only && <p className="qr-more-head">較少用，需要時再看</p>}
         {folded.map((section) => (
           <details
             key={section.title}
             className="qr-fold"
             data-qr-title={section.title}
-            open={filtering || anchor === section.title ? true : undefined}
+            open={filtering || only || anchor === section.title ? true : undefined}
           >
             <summary className="qr-sum">{section.title}</summary>
             <Items section={section} />

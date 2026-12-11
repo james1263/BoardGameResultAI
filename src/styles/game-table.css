@@ -27,6 +27,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -45,6 +46,8 @@
   margin-left: auto;
 }
 .gtb-root.gtb-root .gtb-link {
+  flex: 0 0 auto;
+  white-space: nowrap;
   border: 0;
   background: none;
   color: #2f5d3a;
@@ -617,10 +620,37 @@
   padding: 0 14px 12px;
 }
 .gtb-root.gtb-root .gtb-headtools {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+/* 規則 213 ⑧a：「結束這桌」旗子圖示與長按提示 */
+.gtb-root.gtb-root .gtb-endwrap {
+  position: relative;
+  display: inline-flex;
+}
+.gtb-root.gtb-root .gtb-endbtn {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.gtb-root.gtb-root .gtb-endbtn svg {
+  width: 20px;
+  height: 20px;
+}
+.gtb-root.gtb-root .gtb-endtip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #1f2a22;
+  color: #fff;
+  pointer-events: none;
 }
 .gtb-root.gtb-root .gtb-head .gtb-more svg {
   width: 22px;
@@ -644,8 +674,21 @@
   padding: 0 6px;
   font-size: 13px;
 }
+/* 規則 213：底部四格（規則助手｜行動｜終局計分｜順位或下一回合）平分；第四格裡可能是順位鈕、或回合狀態＋箭頭、或計時器 */
+.gtb-root.gtb-root .gtb-nav .gtb-navturn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+}
+.gtb-root.gtb-root .gtb-nav .gtb-navturn:empty {
+  display: none;
+}
+.gtb-root.gtb-root .gtb-nav .gtb-navturn > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
 .gtb-root.gtb-root .gtb-nav .gtb-arrow {
-  flex: 0 0 auto;
   min-width: 52px;
 }
 .gtb-root.gtb-root .gtb-rounds {

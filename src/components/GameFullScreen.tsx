@@ -2,16 +2,16 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import QuickReview from './QuickReview'
 import SearchToggle from './SearchToggle'
-import RulesDrawer from './RulesDrawer'
+import RulesDrawer, { type RulesTab } from './RulesDrawer'
 import { getCachedQuickReview, loadQuickReview, type QuickReviewData } from '../data/quickReview'
 import { useBackClose } from '../lib/useBackClose'
 import { useVip } from '../lib/useVip'
 
 // 遊戲桌進行中的全螢幕外殼（Let's start 第一批 6-1）。
 // FullShell：掛到 body、蓋住整個畫面；手機返回鍵只離開全螢幕（桌子不會結束）。
-// GameFullNav：全螢幕底部的窄導覽列。「快速上手」「終局計分」點了從下面往上開抽屜（抽屜標題列右邊有篩選，
-//   篩選面板裡有搜尋）；「終局計分」只在快速複習裡找得到終局／計分類標題時才出現；
-//   這款遊戲沒有快速複習就整條不顯示。
+// GameFullNav：全螢幕底部的導覽列（規則 213）：規則助手｜（行動，第二批）｜終局計分｜順位或下一回合（由外面 extra 傳進來）。
+//   「規則助手」抽屜四分頁，快速上手排第一（RulesDrawer）；VIP／管理者才有後三頁，一般人只有快速上手。
+//   「終局計分」直接秀快速上手裡的終局計分區塊，不經篩選（標題列只有標題和 ×）；找不到終局／計分類標題就不顯示。
 
 export function FullShell({ onExit, children }: { onExit: () => void; children: ReactNode }) {
   useBackClose(onExit)
@@ -21,7 +21,7 @@ export function FullShell({ onExit, children }: { onExit: () => void; children: 
 // 快速複習裡「看起來是終局計分」的標題（各款標題寫法不一，用關鍵字找；找不到就不顯示按鈕）
 const END_RE = /終局|終了|計分|結算|得分|遊戲結束|勝利|勝負/
 
-type Drawer = { kind: 'quick' | 'rules'; title: string; pick: string[] } | null
+type Drawer = 'rules' | 'end' | null
 
 export function GameFullNav({
   bggName,
@@ -41,6 +41,7 @@ export function GameFullNav({
   const [drawer, setDrawer] = useState<Drawer>(null)
   const [panelOpen, setPanelOpen] = useState(false)
   const [searchText, setSearchText] = useState('')
+  const [rulesTab, setRulesTab] = useState<RulesTab>('quick')
 
   useEffect(() => {
     if (!bggName) {
@@ -81,23 +82,33 @@ export function GameFullNav({
     setSearchText('')
   }
 
+  const canRules = !!data || vip.isVip
+  // 快速上手分頁（沒有快速複習資料就沒有這頁）；搜尋、篩選鈕在抽屜標題列
+  const quickTab = data ? (
+    <QuickReview bggName={bggName} searchQuery={searchText} panelOpen={panelOpen} onPanelChange={setPanelOpen} />
+  ) : undefined
+  const showQuickTools = drawer === 'rules' && !!data && (rulesTab === 'quick' || !vip.isVip)
+  const title = drawer === 'end' ? '終局計分' : '規則助手'
+
   return (
     <>
       {above}
       <div className="gtb-nav">
-        {data && (
-          <button type="button" className="gtb-btn" onClick={() => setDrawer({ kind: 'quick', title: '快速上手', pick: [] })}>
-            快速上手
+        {canRules && (
+          <button
+            type="button"
+            className="gtb-btn"
+            onClick={() => {
+              setRulesTab(data ? 'quick' : 'search')
+              setDrawer('rules')
+            }}
+          >
+            規則助手
           </button>
         )}
         {endTitles.length > 0 && (
-          <button type="button" className="gtb-btn" onClick={() => setDrawer({ kind: 'quick', title: '終局計分', pick: endTitles })}>
+          <button type="button" className="gtb-btn" onClick={() => setDrawer('end')}>
             終局計分
-          </button>
-        )}
-        {vip.isVip && (
-          <button type="button" className="gtb-btn" onClick={() => setDrawer({ kind: 'rules', title: '規則助手', pick: [] })}>
-            規則助手
           </button>
         )}
         {extra}
@@ -105,12 +116,12 @@ export function GameFullNav({
       {drawer &&
         createPortal(
           <div className="gfd-backdrop" onClick={close}>
-            <div className="gfd-sheet" role="dialog" aria-label={drawer.title} onClick={(event) => event.stopPropagation()}>
+            <div className="gfd-sheet" role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
               <div className="gfd-head ui-stog-host">
-                <b>{drawer.title}</b>
+                <b>{title}</b>
                 <span className="gfd-icons">
-                  {drawer.kind === 'quick' && <SearchToggle value={searchText} onChange={setSearchText} placeholder="搜尋快速上手" />}
-                  {drawer.kind === 'quick' && (
+                  {showQuickTools && <SearchToggle value={searchText} onChange={setSearchText} placeholder="搜尋快速上手" />}
+                  {showQuickTools && (
                     <button type="button" className="ui-iconbtn" aria-label="篩選" onClick={() => setPanelOpen(true)}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 5h16l-6.2 7.2V19l-3.6-1.8v-5z" />
@@ -125,16 +136,20 @@ export function GameFullNav({
                 </span>
               </div>
               <div className="gfd-body">
-                {drawer.kind === 'rules' ? (
-                  <RulesDrawer bggName={bggName} gameName={gameName} isAdmin={isAdmin} />
+                {drawer === 'end' ? (
+                  <QuickReview key="end" bggName={bggName} only={endTitles} />
                 ) : (
-                  <QuickReview
-                    key={drawer.title}
+                  <RulesDrawer
                     bggName={bggName}
-                    initialPick={drawer.pick}
-                    searchQuery={searchText}
-                    panelOpen={panelOpen}
-                    onPanelChange={setPanelOpen}
+                    gameName={gameName}
+                    isAdmin={isAdmin}
+                    vipTabs={vip.isVip}
+                    quick={quickTab}
+                    tab={rulesTab}
+                    onTab={(next) => {
+                      setRulesTab(next)
+                      setPanelOpen(false)
+                    }}
                   />
                 )}
               </div>

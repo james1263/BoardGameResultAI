@@ -30,7 +30,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
           src: '英文規則書 第 11 頁',
         },
         {
-          text: '基本版 2～4 人；擴充《文藝復興家族》可 5 人。',
+          text: '基本版 2～4 人；擴充《文藝復興之家族榮光》可 5 人。',
           src: '英文規則書 第 4、16 頁（5 人板塊見第 15 頁）',
         },
       ],
@@ -212,7 +212,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
         },
         {
           label: '議會特權（擇一）',
-          text: '1 木＋1 石／2 僕人／2 元／2 軍事點數／1 信仰點數。（擴充《文藝復興家族》另可選特殊標記。）',
+          text: '1 木＋1 石／2 僕人／2 元／2 軍事點數／1 信仰點數。（擴充《文藝復興之家族榮光》另可選特殊標記。）',
           src: '英文規則書 第 9 頁；擴充 第 17 頁',
         },
       ],
@@ -395,7 +395,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
       ],
     },
     {
-      title: '擴充：《文藝復興家族》設置與新規則',
+      title: '擴充：《文藝復興之家族榮光》設置與新規則',
       fold: true,
       items: [
         {
@@ -496,8 +496,8 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
           src: '擴充 第 21 頁',
         },
         {
-          label: '搭配《文藝復興家族》',
-          text: '《帕奇的陰謀》不改變《文藝復興家族》擴充；一起玩時，《帕奇的陰謀》的卡不可與第五座塔（特殊高塔）的牌混在一起。',
+          label: '搭配《文藝復興之家族榮光》',
+          text: '《帕奇的陰謀》不改變《文藝復興之家族榮光》擴充；一起玩時，《帕奇的陰謀》的卡不可與第五座塔（特殊高塔）的牌混在一起。',
           src: '擴充 第 21 頁',
         },
       ],
@@ -531,7 +531,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
         },
         {
           label: '【待核對】Beato Angelico、Vitellozzo Vitelli',
-          text: '這兩張只出現在英文速查表與 46 張領袖總表（共 46 張），規則書、舊版速查與荷蘭文參考手冊的清單都只有 44 張（基本 20＋《文藝復興家族》20＋《帕奇的陰謀》4），兩個擴充的零件清單也沒提到。推測是促銷或新版加入的卡，來源仍不明，請看實物或盒內。',
+          text: '這兩張只出現在英文速查表與 46 張領袖總表（共 46 張），規則書、舊版速查與荷蘭文參考手冊的清單都只有 44 張（基本 20＋《文藝復興之家族榮光》20＋《帕奇的陰謀》4），兩個擴充的零件清單也沒提到。推測是促銷或新版加入的卡，來源仍不明，請看實物或盒內。',
           src: '英文速查表 Leaders；46 張領袖總表 第 1 頁；擴充 第 15、21 頁',
         },
         {

@@ -46,10 +46,6 @@
   position: sticky;
   top: -12px;
   z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
   margin: -12px 0 0;
   padding: 16px 0 8px;
   background: var(--gm-bg, var(--gm-card, #1b2620));
@@ -121,11 +117,23 @@
 }
 .game-modal.gm-v2 .qr-empty { margin: 6px 0; font-size: 14px; opacity: 0.7; }
 
+/* 規則 213 ⑧i：「篩選中」和「取消篩選」拉開；排版規則不分遊戲詳細視窗或房間抽屜，一律在這裡 */
+.qr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
 .qr-bar-info {
   flex: 1;
   min-width: 0;
   font-size: 13px;
   line-height: 1.4;
+}
+.qr-bar .qr-barbtn {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 /* ---------- 篩選底部面板（2026-11-30，第一批畫面統一第 1 項）----------

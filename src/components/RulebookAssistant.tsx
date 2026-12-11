@@ -626,11 +626,13 @@ export default function RulebookAssistant({
 
             {chunks === null && activeLabel === '' && !busy && hot.loaded && (
                 <div className="ra-hot">
-                    <p className="ra-hot-title">大家最近常查</p>
-                    <p className="ra-hot-sub">最近 30 天，點一下直接搜尋</p>
+                    {/* 規則 213 ⑧h：沒有紀錄時只留一句「這款還沒有人搜尋過」 */}
                     {hot.items.length === 0 ? (
                         <p className="ra-hot-empty">這款還沒有人搜尋過。</p>
                     ) : (
+                        <>
+                        <p className="ra-hot-title">大家最近常查</p>
+                        <p className="ra-hot-sub">最近 30 天，點一下直接搜尋</p>
                         <ol className="ra-hot-list">
                             {hot.items.map((item, index) => (
                                 <li key={item.keyword}>
@@ -650,6 +652,7 @@ export default function RulebookAssistant({
                                 </li>
                             ))}
                         </ol>
+                        </>
                     )}
                 </div>
             )}

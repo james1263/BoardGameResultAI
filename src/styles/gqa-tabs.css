@@ -54,9 +54,15 @@ body .gqa .gqa-tab.active .gqa-tab-n {
   background: rgba(251, 247, 236, 0.25);
   color: inherit;
 }
+/* 規則 213 ⑧b：膠囊照內容寬度排（只有一顆時不拉滿整行）、不擠壓文字、放不下就橫向滑動（.ui-pilltabs 本來就 overflow-x: auto） */
 body .gqa .gqa-bar > .ui-pilltabs {
-  flex: 1;
-  margin: 0;
+  flex: 0 1 auto;
+  margin: 0 auto 0 0;
+}
+body .gqa .gqa-bar > .ui-pilltabs > .gqa-tab {
+  flex: 0 0 auto;
+  padding: 0 12px;
+  white-space: nowrap;
 }
 
 /* 可摺疊的說明（預設收起） */
