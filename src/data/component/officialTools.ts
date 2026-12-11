@@ -31,8 +31,27 @@ export type OfficialTool = {
   score?: () => SheetRow[]
   // 骰子組的格式等有真正的骰子檔再定；先留位置，型別先放寬
   dice?: () => unknown[]
-  // 規則 206：起始資源依順位不同的資源列（rowId＝資源列 id；values(順位) 回該順位的起始值，沒有就回 null）
-  seatStart?: { rowId: string; values: (seat: number) => number | null }[]
+  // 規則 206：起始資源依順位不同的資源列（rowId＝資源列 id；values(順位, 擴充) 回該順位的起始值，沒有就回 null）
+  // 規則 208：多帶「勾選的擴充 key 清單」，同一款有擴充時起始值可以不同；不看擴充的款式可以不寫第二個參數
+  seatStart?: { rowId: string; values: (seat: number, expansions?: string[]) => number | null }[]
+  // 規則 208：這款有哪些擴充可勾（key 存進資料庫 game_tables.expansions；沒有擴充就不寫，也不會出現「擴充」步驟）
+  expansions?: OfficialExpansion[]
+  // 規則 208：開桌步驟清單，照順序問管理者；全部處理完才出現基礎資源。沒寫＝沒有這個流程，照舊直接出現資源
+  startFlow?: StartStepDef[]
+}
+
+export type OfficialExpansion = { key: string; name: string; hint?: string }
+
+// 開桌步驟的種類（規則 208）：
+//   expansion＝勾擴充（管理者一人決定）；seat＝順位（玩家各自選，沿用 GameSeats）；
+//   role＝起始能力（玩家各自選，沿用 tableRoles.ts 的家族／氏族／種族／物種）
+export type StartStepKind = 'expansion' | 'seat' | 'role'
+export type StartStepDef = {
+  kind: StartStepKind
+  // 只有勾了這些擴充之一才出現這一步（沒寫＝一律出現）
+  needsAny?: string[]
+  // 畫面要不要顯示「略過」鈕（預設 true）
+  skippable?: boolean
 }
 
 // 只留房間用得到的欄位；有 from／per 才帶
@@ -53,8 +72,20 @@ export const OFFICIAL_TOOLS: OfficialTool[] = [
     bggName: 'Lorenzo il Magnifico: Big Box',
     resource: () => lorenzoResourceRows().map(toRow),
     score: () => LORENZO_SCORING_ROWS.map(toRow),
-    // 基本版起始錢：第 1～4 位 5／6／7／8 元（Houses 擴充另算，這裡先不處理）
-    seatStart: [{ rowId: 'coin', values: (n) => [5, 6, 7, 8][n - 1] ?? null }],
+    // 規則 208：擴充只確定 Houses 一個（其他擴充的清單還沒拿到，之後在這裡加一行）
+    expansions: [{ key: 'houses', name: 'Houses' }],
+    // 規則 208：擴充 → 順位 → 起始能力（家族，見 tableRoles.ts）→ 處理完才出現基礎資源。
+    // 〔未驗證〕家族是不是 Houses 擴充才有：如果是，把 role 那行改成 { kind: 'role', needsAny: ['houses'] }
+    startFlow: [{ kind: 'expansion' }, { kind: 'seat' }, { kind: 'role' }],
+    // 起始錢：基本版第 1～4 位 5／6／7／8 元；Houses 第 1～5 位 0／1／2／3／4 元〔待核對，使用者提供〕。
+    // 〔還沒登記〕Houses 的木頭、石頭 0、僕人 3、多一列特殊標記：要有 lorenzoResources.ts 的資源列 id 才能寫，
+    // 不猜 id；拿到檔案後在這個陣列多加幾筆 { rowId, values } 即可，其他函式不用改。
+    seatStart: [
+      {
+        rowId: 'coin',
+        values: (n, exp = []) => (exp.includes('houses') ? [0, 1, 2, 3, 4] : [5, 6, 7, 8])[n - 1] ?? null,
+      },
+    ],
   },
   {
     bggName: 'Sidereal Confluence',
@@ -106,4 +137,93 @@ export function seatStartValue(
   if (cur === undefined) return next
   const standard = [1, 2, 3, 4, 5].map((n) => spec.values(n))
   return standard.includes(cur) ? next : null
+}
+
+// ───────────── 規則 208：開桌步驟流程 ─────────────
+// 有官方資源計數器、且登記了 startFlow 的款式：開桌後依序問管理者（擴充 → 順位 → 起始能力），
+// 全部處理完才出現基礎資源。每一步的畫面（第③批）只需要問這幾個函式，不用知道是哪一款。
+// 步驟進度不另存欄位，由資料庫現有欄位推出來：
+//   expansion 做完＝game_tables.expansions 不是 null（null＝還沒問過，[]＝問過、一個都沒勾）
+//   seat 做完＝順位已確定（seatInfo.done）
+//   最後一步沒有自己的完成欄位：管理者按它的「下一步」＝一次寫入起始資源並把 start_done 設成 true
+// 舊桌子 start_done 預設 true，所以一律視為流程已完成、資源照舊顯示。
+
+export function expansionsOf(bggName: string | null | undefined): OfficialExpansion[] {
+  return getOfficialTool(bggName)?.expansions ?? []
+}
+
+// 這款有沒有開桌步驟流程（沒有就照舊：官方資源直接出現）
+export function hasStartFlow(bggName: string | null | undefined): boolean {
+  return (getOfficialTool(bggName)?.startFlow?.length ?? 0) > 0
+}
+
+// 只留這款登記過的擴充 key、照登記順序排；寫進資料庫前先過一次
+export function normalizeExpansions(bggName: string | null | undefined, keys: string[]): string[] {
+  return expansionsOf(bggName)
+    .map((e) => e.key)
+    .filter((k) => keys.includes(k))
+}
+
+// 依勾選的擴充算出這桌實際要走的步驟（沒有擴充可勾的款式不會有 expansion 步；needsAny 沒達成的步驟拿掉）
+export function startSteps(bggName: string | null | undefined, expansions: string[]): StartStepDef[] {
+  const t = getOfficialTool(bggName)
+  if (!t?.startFlow) return []
+  return t.startFlow.filter((s) => {
+    if (s.kind === 'expansion' && expansionsOf(bggName).length === 0) return false
+    if (s.needsAny && !s.needsAny.some((k) => expansions.includes(k))) return false
+    return true
+  })
+}
+
+export type StartState = {
+  expansions: string[] | null // game_tables.expansions
+  seatDone: boolean // seatInfo?.done === true
+  startDone: boolean // game_tables.start_done
+}
+
+export type StartProgress = {
+  steps: StartStepDef[]
+  index: number // 目前第幾步（0 起算）；全部完成＝steps.length
+  current: StartStepDef | null
+  isLast: boolean // 目前這步是最後一步（按它的「下一步」＝寫入起始資源並結束流程）
+  resourcesReady: boolean // true＝可以顯示基礎資源
+}
+
+// skipped＝管理者這支手機按過「略過」的步驟（只對「不是最後一步」有意義；最後一步按略過等於直接結束流程）
+export function startProgress(
+  bggName: string | null | undefined,
+  st: StartState,
+  skipped: ReadonlySet<StartStepKind> = new Set(),
+): StartProgress {
+  const steps = startSteps(bggName, st.expansions ?? [])
+  if (!hasStartFlow(bggName) || steps.length === 0 || st.startDone) {
+    return { steps, index: steps.length, current: null, isLast: false, resourcesReady: true }
+  }
+  const last = steps.length - 1
+  let index = last
+  for (let i = 0; i < last; i++) {
+    const kind = steps[i].kind
+    const done = kind === 'expansion' ? st.expansions !== null : st.seatDone
+    if (!done && !skipped.has(kind)) {
+      index = i
+      break
+    }
+  }
+  return { steps, index, current: steps[index], isLast: index === last, resourcesReady: false }
+}
+
+// 結束流程時要寫給某位玩家的起始資源（資源列 id → 數字）。只含「依順位／擴充不同」的列，
+// 其他列保持資料檔的 init；沒順位（略過或沒綁帳號）回空物件，那位玩家全部用 init。
+export function startResourceValues(
+  bggName: string | null | undefined,
+  expansions: string[],
+  seat: number | null,
+): Record<string, number> {
+  const out: Record<string, number> = {}
+  if (seat === null) return out
+  for (const spec of getOfficialTool(bggName)?.seatStart ?? []) {
+    const v = spec.values(seat, expansions)
+    if (v !== null) out[spec.rowId] = v
+  }
+  return out
 }
