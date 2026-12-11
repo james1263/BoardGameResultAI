@@ -1,0 +1,1 @@
+drop function if exists public.get_popular_dedicated_templates(text, integer);

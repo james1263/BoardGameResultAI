@@ -1120,7 +1120,11 @@ function Play({
   }
 
   // 「…」設定畫面的分頁：每個已加入的工具一頁，最後一頁是玩家與帳號綁定
-  const mTabs: string[] = ['tools', ...ALL_TOOLS.filter((tool) => table.tools.includes(tool)), 'players']
+    // 規則 147 ⑥：編輯分頁順序和房間一致（玩家、資源、骰子、計分），其他工具接在後面；「工具」維持第一個（規則 204）
+  const ROOM_ORDER: string[] = ['resource', 'dice', 'score']
+  const toolTabs = ALL_TOOLS.filter((tool) => table.tools.includes(tool))
+  const orderedTools = [...ROOM_ORDER.filter((t) => toolTabs.includes(t as TableTool)), ...toolTabs.filter((t) => !ROOM_ORDER.includes(t))]
+  const mTabs: string[] = ['tools', 'players', ...orderedTools]
   const shownM = mTabs.includes(mTab) ? mTab : mTabs[0]
 
   const settings = isAdmin && manageOpen
