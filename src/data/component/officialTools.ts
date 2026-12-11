@@ -14,7 +14,8 @@
 //     那幾項會沒有資源可取，只能手動輸入〔未驗證：房間計分表遇到找不到的 from 時怎麼顯示〕。
 
 import type { SheetRow } from '../../lib/scoreSheet'
-import { gaiaResourceRows } from './gaiaProjectResources'
+import { GAIA_FACTIONS } from './gaiaProjectCards'
+import { GAIA_BRAINSTONE_ROW, gaiaResourceRows } from './gaiaProjectResources'
 import { GAIA_SCORING_ROWS } from './gaiaProjectScoring'
 import { lorenzoResourceRows } from './lorenzoResources'
 import { LORENZO_SCORING_ROWS, LORENZO_HOUSES_SCORING_ROWS } from './lorenzoScoring'
@@ -34,6 +35,9 @@ export type OfficialTool = {
   dice?: () => unknown[]
   // 規則 206：起始資源依順位不同的資源列（rowId＝資源列 id；values(順位, 擴充) 回該順位的起始值，沒有就回 null）
   // 規則 208：多帶「勾選的擴充 key 清單」，同一款有擴充時起始值可以不同；不看擴充的款式可以不寫第二個參數
+  // 2026-12-11：選完角色（種族）後，這個角色的起始資源（資源列 id → 數字）；沒有資料的角色回 null（用標準值）。
+  // 只在那位玩家的數字還是標準值（或上一個角色的起始值）時才套用，改過的不覆蓋（見 GameTable.tsx 的 chooseRole）
+  roleStart?: (roleKey: string) => Record<string, number> | null
   seatStart?: { rowId: string; values: (seat: number, expansions?: string[]) => number | null }[]
   // 規則 208：這款有哪些擴充可勾（key 存進資料庫 game_tables.expansions；沒有擴充就不寫，也不會出現「擴充」步驟）
   expansions?: OfficialExpansion[]
@@ -79,8 +83,20 @@ function toRow(r: SheetRow): SheetRow {
 export const OFFICIAL_TOOLS: OfficialTool[] = [
   {
     bggName: 'Gaia Project',
-    resource: () => gaiaResourceRows().map(toRow),
+    // 2026-12-11：多一列智能石（利爪族），起始 0；選了利爪族由 roleStart 設成 1，換掉種族會設回 0。非利爪族的玩家這一列保持 0。
+    resource: () => [...gaiaResourceRows().map(toRow), toRow({ ...GAIA_BRAINSTONE_ROW, init: 0 })],
     score: () => GAIA_SCORING_ROWS.map(toRow),
+    // 規則 210（2026-12-11）：遺失艦隊只影響可選的種族（4 個新種族，勾了才出現，見 tableRoles.ts）。
+    // 資源與計分表不用換：最終計分板塊那兩列是通用的名次分，遺失艦隊的 3 個新板塊在 gaiaProjectScoring.ts 的 GAIA_FINAL_TILES 供對照。
+    // 各種族起始資源由 roleStart 在選種族後套用（GameTable.tsx 的 chooseRole）；4 個新種族的起始資源實物面板才有，資料檔沒有。
+    expansions: [{ key: 'lostfleet', name: '遺失艦隊（The Lost Fleet）', hint: '4 個新種族：Tinkeroids、Darkanians、Moweyds、Space Giants；小行星與原行星兩種新星球' }],
+    startFlow: [{ kind: 'expansion' }, { kind: 'role' }],
+    // 14 個基本種族有起始資料（gaiaProjectCards.ts 的 start）；遺失艦隊 4 個新種族沒有（實物面板才有），回 null＝維持標準值。智能石只有利爪族是 1
+    roleStart: (key) => {
+      const f = GAIA_FACTIONS.find((x) => x.id === key)
+      if (!f?.start) return null
+      return { brainstone: 0, ...Object.fromEntries(gaiaResourceRows(key).map((r) => [r.id, r.init])) }
+    },
   },
   {
     bggName: 'Lorenzo il Magnifico: Big Box',
@@ -119,6 +135,11 @@ export const OFFICIAL_TOOLS: OfficialTool[] = [
     bggName: 'Sidereal Confluence',
     resource: () => SIDEREAL_CONFLUENCE_RESOURCES.map(toRow),
     score: () => SIDEREAL_CONFLUENCE_SCORING.map(toRow),
+    // 規則 210（2026-12-11 使用者決定）：使用者沒有 Bifurcation，也不確定它是不是這款唯一的擴充，所以登記成「模組」（預設不勾）；勾了才能選 9 個擴充派系。
+    // 模組 key 存進資料庫時是 'module:bifurcation'，tableRoles.ts 的 needs 也用這個字串。擴充清單先留空，確認有哪些擴充再補。
+    modules: [{ key: 'bifurcation', name: 'Bifurcation 擴充派系（分歧）【待核對】', hint: '9 個擴充派系，與同名物種的基本派系擇一；沒有這個擴充就不要勾' }],
+    // 同時進行的交易遊戲沒有順位，所以只問擴充與物種
+    startFlow: [{ kind: 'expansion' }, { kind: 'role' }],
   },
   {
     // 規則 210（2026-12-11）：旭日戰魂。目前沒有官方資源計數器與計分表，只登記擴充、模組與起始能力（氏族）。
@@ -291,6 +312,11 @@ export function startResourceValues(
     if (v !== null) out[spec.rowId] = v
   }
   return out
+}
+
+// 選完角色（種族）後要寫的起始資源；這款沒登記或這個角色沒資料回 null
+export function roleStartValues(bggName: string | null | undefined, roleKey: string): Record<string, number> | null {
+  return getOfficialTool(bggName)?.roleStart?.(roleKey) ?? null
 }
 
 // 規則 208：勾了擴充後要換掉的資源列；沒勾擴充或這款沒登記就回 null（＝維持原本的列）

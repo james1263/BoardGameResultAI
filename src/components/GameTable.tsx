@@ -71,7 +71,7 @@ import GameStartFlow from './GameStartFlow'
 import InviteMembersSheet from './InviteMembersSheet'
 import { availableRoles, playerLabel, rolesOf } from '../data/component/tableRoles'
 import { holdSpecOf } from '../data/component/holdables'
-import { officialKinds, officialRows, roleAvailable, type OfficialKind, type StartStepKind } from '../data/component/officialTools'
+import { officialKinds, officialRows, roleAvailable, roleStartValues, type OfficialKind, type StartStepKind } from '../data/component/officialTools'
 import '../styles/game-table.css'
 import '../styles/table-role.css'
 import '../styles/game-table-sync.css'
@@ -942,6 +942,21 @@ function Play({
   const [diceHelp, setDiceHelp] = useState(false)
   // 資源分頁：管理者按「編輯他的資源」解鎖的那位玩家
   const [unlockRes, setUnlockRes] = useState<string | null>(null)
+  // 選角色（種族）：存好之後，如果這款登記了各角色的起始資源，就把那位玩家還沒改過的資源列換成該角色的起始值
+  const chooseRole = async (pid: string, key: string | null): Promise<void> => {
+    const prev = table.players.find((x) => x.id === pid)?.roleKey ?? null
+    const ok = await api.setRole(pid, key)
+    if (!ok || !key || !table.official.includes('resource')) return
+    const next = roleStartValues(table.bggName, key)
+    if (!next) return
+    const old = prev ? roleStartValues(table.bggName, prev) : null
+    for (const row of table.resRows) {
+      const to = next[row.id]
+      if (to === undefined) continue
+      const cur = resValue(table, pid, row)
+      if (cur !== to && (cur === row.init || cur === old?.[row.id])) api.setValue(pid, 'res', row.id, to)
+    }
+  }
   const takenRoles = new Set(table.players.map((x) => x.roleKey).filter((x): x is string => !!x))
   const tabs: Tab[] = []
   // 〔使用者決定 2026-12-10〕「玩家」分頁一律有（統整資訊：改名、順位、角色）；資源、卡表各自一個分頁，用來調整
@@ -1146,7 +1161,7 @@ function Play({
             <ul className="gtb-rolepick-list">
               {availableRoles(table.bggName, table.expansions).map((r) => (
                 <li key={r.key}>
-                  <button type="button" disabled={takenRoles.has(r.key)} onClick={() => void api.setRole(mySeat.id, r.key)}>
+                  <button type="button" disabled={takenRoles.has(r.key)} onClick={() => void chooseRole(mySeat.id, r.key)}>
                     <b>{r.name}</b>
                     <small>{r.hint}</small>
                   </button>
@@ -1307,7 +1322,7 @@ function Play({
                         className="gtb-in"
                         aria-label={roleSet.title}
                         value={p.roleKey ?? ''}
-                        onChange={(e) => void api.setRole(p.id, e.target.value || null)}
+                        onChange={(e) => void chooseRole(p.id, e.target.value || null)}
                       >
                         <option value="">未選{roleSet.title}</option>
                         {availableRoles(table.bggName, table.expansions).map((r) => (
