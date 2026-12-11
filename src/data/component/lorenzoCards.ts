@@ -42,7 +42,7 @@ export type LorenzoLeader = {
 
 export const LORENZO_LEADER_SET_LABEL: Record<LorenzoLeaderSet, string> = {
   base: '基本盒',
-  houses: '擴充《文藝復興家族》',
+  houses: '擴充《文藝復興之家族榮光》',
   pazzi: '擴充《帕奇的陰謀》',
   unknown: '來源不明',
 }
@@ -120,7 +120,7 @@ export type LorenzoFamily = {
 const F = '46 張總表 v3 第 2 頁；荷蘭文手冊 第 22～23 頁；英文規則（擴充）'
 
 export const LORENZO_FAMILIES: LorenzoFamily[] = [
-  { id: 'family-aragonesi', set: 'houses', nameEn: 'Aragonesi', effectZh: '每次拿領地，立刻執行一次收穫，點數＝該卡啟動點數 −1；不能用僕人或角色卡效果增加。Ancient Ruins 與 Assisi 沒有印啟動點數，不適用。', src: F },
+  { id: 'family-aragonesi', set: 'houses', nameEn: 'Aragonesi', effectZh: '每次拿領地，立刻執行一次收穫，點數＝該卡啟動點數 −1；不能用僕人或角色卡效果增加。古代遺跡（Ancient Ruins）與亞西西（Assisi）【待核對】沒有印啟動點數，不適用。', src: F },
   { id: 'family-gonzaga', set: 'houses', nameEn: 'Gonzaga', effectZh: '每輪行動階段結束時，可花 7 僕人從圖板拿 1 張發展卡（不含第五欄）；不用付卡費、領地不用滿足軍事需求、被佔據的塔不用付 3 元、沒有第 3、4 層獎勵。', src: F },
   { id: 'family-colonna', set: 'houses', nameEn: 'Colonna', effectZh: '開局拿棕色家族成員（點數 3），算第 5 個成員；放置時既不算你的顏色也不算無色，所以同一座塔可有你的有色、無色、棕色各一個；被佔據高塔的 3 元照付。', src: F },
   { id: 'family-malatesta', set: 'houses', nameEn: 'Malatesta', effectZh: '拿需要軍事點數的投資卡時，必須「有」所需軍事點數，但不用扣。', src: F },
@@ -141,7 +141,7 @@ export const LORENZO_COUNCIL_PRIVILEGES: { id: string; nameZh: string; note?: st
   { id: 'priv-coins', nameZh: '2 元' },
   { id: 'priv-military', nameZh: '2 軍事點數' },
   { id: 'priv-faith', nameZh: '1 信仰點數' },
-  { id: 'priv-token', nameZh: '1 特殊標記', note: '只有擴充《文藝復興家族》才有（英文規則書基本版只有前五種；來源：快速複習 lorenzo.ts）' },
+  { id: 'priv-token', nameZh: '1 特殊標記', note: '只有擴充《文藝復興之家族榮光》才有（英文規則書基本版只有前五種；來源：快速複習 lorenzo.ts）' },
 ]
 
 export type LorenzoExcomm = {

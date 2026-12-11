@@ -21,19 +21,21 @@ export function FullShell({ onExit, children }: { onExit: () => void; children: 
 // 快速複習裡「看起來是終局計分」的標題（各款標題寫法不一，用關鍵字找；找不到就不顯示按鈕）
 const END_RE = /終局|終了|計分|結算|得分|遊戲結束|勝利|勝負/
 
-type Drawer = 'rules' | 'end' | null
+type Drawer = 'rules' | 'end' | 'actions' | null
 
 export function GameFullNav({
   bggName,
   gameName,
   extra,
   above,
+  actionsView,
   isAdmin = false,
 }: {
   bggName: string | null
   gameName: string
   extra?: ReactNode
   above?: ReactNode // 導覽列正上方（擲骰跑馬燈）
+  actionsView?: ReactNode // 「行動」抽屜內容（規則 213 ④）；沒傳（這款沒有行動資料）就不顯示「行動」格
   isAdmin?: boolean
 }) {
   const vip = useVip()
@@ -88,7 +90,7 @@ export function GameFullNav({
     <QuickReview bggName={bggName} searchQuery={searchText} panelOpen={panelOpen} onPanelChange={setPanelOpen} />
   ) : undefined
   const showQuickTools = drawer === 'rules' && !!data && (rulesTab === 'quick' || !vip.isVip)
-  const title = drawer === 'end' ? '終局計分' : '規則助手'
+  const title = drawer === 'end' ? '終局計分' : drawer === 'actions' ? '行動' : '規則助手'
 
   return (
     <>
@@ -104,6 +106,11 @@ export function GameFullNav({
             }}
           >
             規則助手
+          </button>
+        )}
+        {actionsView && (
+          <button type="button" className="gtb-btn" onClick={() => setDrawer('actions')}>
+            行動
           </button>
         )}
         {endTitles.length > 0 && (
@@ -138,6 +145,8 @@ export function GameFullNav({
               <div className="gfd-body">
                 {drawer === 'end' ? (
                   <QuickReview key="end" bggName={bggName} only={endTitles} />
+                ) : drawer === 'actions' ? (
+                  actionsView
                 ) : (
                   <RulesDrawer
                     bggName={bggName}

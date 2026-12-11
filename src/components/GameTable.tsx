@@ -72,6 +72,8 @@ import GameStartFlow from './GameStartFlow'
 import InviteMembersSheet from './InviteMembersSheet'
 import { availableRoles, playerLabel, rolesOf } from '../data/component/tableRoles'
 import { holdSpecOf } from '../data/component/holdables'
+import { actionsOf } from '../data/component/gameActions'
+import ActionsView from './ActionsView'
 import { officialKinds, officialRows, roleAvailable, roleStartValues, type OfficialKind, type StartStepKind } from '../data/component/officialTools'
 import '../styles/game-table.css'
 import '../styles/table-role.css'
@@ -1345,7 +1347,11 @@ function Play({
                       ))}
                     </p>
                   )}
-                  {holdSpec && holdSummary(holdSpec, table.holdings[p.id]) && <p className="gtb-sumline">{holdSummary(holdSpec, table.holdings[p.id])}</p>}
+                  {holdSpec && holdSummary(holdSpec, table.holdings[p.id]) && (
+                    <p className="gtb-sumline">
+                      <HoldChips spec={holdSpec} held={table.holdings[p.id]} />
+                    </p>
+                  )}
                 </li>
               )
             })}
@@ -2482,6 +2488,7 @@ export default function GameTable({
             gameName={table.title.trim()}
             isAdmin={isAdmin}
             above={<DiceTicker />}
+            actionsView={actionsOf(table.bggName) ? <ActionsView table={table} myId={myId} /> : undefined}
             extra={
               // 規則 213 ①⑤ 第四格：順位還沒設好＝「順位」；設好（或回合計數器已開始）＝「下一回合」箭頭（計時器的「結束回合」同一個動作，只有輪到的人與管理者能按）
               // 沒勾回合計數器、計時器、也不用設順位的桌，這格不顯示（SeatButton、RoundButtons、TimerEndButton 各自回 null）
