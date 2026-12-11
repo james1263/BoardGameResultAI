@@ -200,8 +200,8 @@ export const LORENZO_DEV_COLOR_LABEL: Record<LorenzoDevColor, string> = {
 
 export const LORENZO_DEV_PACK_LABEL: Record<LorenzoDevPack, string> = {
   base: '基本',
-  houses: 'Houses of Renaissance',
-  pazzi: 'The Pazzi Conspiracy',
+  houses: '《文藝復興家族》',
+  pazzi: '《帕奇的陰謀》',
 }
 
 // [起, 迄, 顏色]；基本每色 24 張、Houses 每色 12 張、Pazzi 每色 6 張（Pazzi 的順序是綠、藍、黃、紫）

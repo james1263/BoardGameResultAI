@@ -1,4 +1,4 @@
-// 偉大的羅倫佐（Lorenzo il Magnifico）終局計分項目：做成計分表範本的原料。bggName：'Lorenzo il Magnifico: Big Box'。
+// 卓越的羅倫佐（Lorenzo il Magnifico）終局計分項目：做成計分表範本的原料。bggName：'Lorenzo il Magnifico: Big Box'。
 // 暫時沒有被任何元件引用；「綁定遊戲、管理者標官方」的畫面還沒做，這個檔先放資料。
 //
 // 為什麼要有：這款最後要加領地、角色、投資、軍事、資源，還要先扣掉第三時期逐出教會的懲罰；

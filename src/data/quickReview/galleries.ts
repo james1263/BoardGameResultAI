@@ -97,7 +97,7 @@ function familyItems(): GalleryItem[] {
       label: f.nameEn,
       path: img.file,
       text: f.effectZh,
-      src: f.set === 'pazzi' ? '擴充 The Pazzi Conspiracy' : '擴充 Houses of Renaissance',
+      src: f.set === 'pazzi' ? '擴充《帕奇的陰謀》' : '擴充《文藝復興家族》',
     })
   }
   return out
@@ -139,7 +139,7 @@ function excommItems(): GalleryItem[] {
   const out: GalleryItem[] = []
   for (const e of LORENZO_EXCOMMUNICATIONS) {
     const img = LORENZO_TERM_IMAGES[e.id]
-    const box = e.set === 'base' ? '基本盒' : e.set === 'houses' ? '擴充 Houses of Renaissance' : '來源不明'
+    const box = e.set === 'base' ? '基本盒' : e.set === 'houses' ? '擴充《文藝復興家族》' : '來源不明'
     out.push({
       id: e.id,
       label: `${ROMAN[e.period]} ${EXCOMM_NAME[e.id] ?? e.id}`,

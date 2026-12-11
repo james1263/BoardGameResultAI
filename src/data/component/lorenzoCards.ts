@@ -1,4 +1,4 @@
-﻿// 偉大的羅倫佐（Lorenzo il Magnifico）卡表：領袖卡 46 張、家族板塊 12 塊、議會特權、逐出教會板塊。bggName：'Lorenzo il Magnifico: Big Box'。
+﻿// 卓越的羅倫佐（Lorenzo il Magnifico）卡表：領袖卡 46 張、家族板塊 12 塊、議會特權、逐出教會板塊。bggName：'Lorenzo il Magnifico: Big Box'。
 // 暫時沒有被任何元件引用；「持有」類畫面（誰打出了哪些領袖、拍賣到哪個家族）還沒做，這個檔先放資料。
 //
 // 為什麼要有：領袖卡打出後是公開的，而且很多是永久能力（無視佔據、點數 +2、被佔據高塔不用付 3 元……），
@@ -19,7 +19,7 @@
 //   各領袖的原文敘述、單人模式。
 // 來源之間不一致與待確認：
 //   ①Beato Angelico、Vitellozzo Vitelli：只出現在 46 張總表（來源①），舊版速查（②）與荷蘭文手冊（④）都沒有，盒內是否附這兩張不明，set 標 unknown【待核對】。
-//   ②Francesco Sforza：總表寫「可用僕人或卡片效果增加」，舊版速查與荷蘭文手冊寫「只能用僕人，農民／農夫類發展卡也不行」，這裡照舊版（與英文規則書一致）【待核對】；法文版寫「照常增加」。
+//   ②Francesco Sforza：總表寫「可用僕人或卡片效果增加」，舊版速查與荷蘭文手冊寫「只能用僕人，農民／農夫類發展卡也不行」，這裡照舊版（與英文規則書一致），英文規則書第 13 頁已確認；法文版寫「照常增加」。
 //   ③Erasmo da Rotterdam：法文表格寫成「3 投資＋4 領地」，總表、舊版速查與荷蘭文手冊都是「4 投資＋3 角色」，採後者；法文表格疑似筆誤。
 //   ④Ferdinando d’Aragona：法文寫「1 石最多、木 0（或相反）」，英文寫「木與石合計最多 1」，採英文。
 //   ⑤總表的卡名有拼字錯誤（Ariostso、Salivate、Michelangelo 與 Machiavelli 的拼法），這裡用舊版速查與荷蘭文手冊的拼法。
@@ -42,8 +42,8 @@ export type LorenzoLeader = {
 
 export const LORENZO_LEADER_SET_LABEL: Record<LorenzoLeaderSet, string> = {
   base: '基本盒',
-  houses: '擴充 Houses of Renaissance',
-  pazzi: '擴充 The Pazzi Conspiracy',
+  houses: '擴充《文藝復興家族》',
+  pazzi: '擴充《帕奇的陰謀》',
   unknown: '來源不明',
 }
 
@@ -141,7 +141,7 @@ export const LORENZO_COUNCIL_PRIVILEGES: { id: string; nameZh: string; note?: st
   { id: 'priv-coins', nameZh: '2 元' },
   { id: 'priv-military', nameZh: '2 軍事點數' },
   { id: 'priv-faith', nameZh: '1 信仰點數' },
-  { id: 'priv-token', nameZh: '1 特殊標記', note: '只有擴充 Houses of Renaissance 才有（英文規則書基本版只有前五種；來源：快速複習 lorenzo.ts）' },
+  { id: 'priv-token', nameZh: '1 特殊標記', note: '只有擴充《文藝復興家族》才有（英文規則書基本版只有前五種；來源：快速複習 lorenzo.ts）' },
 ]
 
 export type LorenzoExcomm = {

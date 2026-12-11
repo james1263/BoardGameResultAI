@@ -78,17 +78,17 @@ export const OFFICIAL_TOOLS: OfficialTool[] = [
     score: () => LORENZO_SCORING_ROWS.map(toRow),
     // 規則 208：擴充只確定 Houses 一個（其他擴充的清單還沒拿到，之後在這裡加一行）
     // 預設全部勾選（使用者決定 2026-12-11）；key 只是存進資料庫的代號。
-    // 帕奇的陰謀、領袖促銷卡：使用者貼的資料說有這兩個小擴充；它們有沒有專用資源或計分項目〔未驗證〕，目前沒影響起始資源
+    // 帕奇的陰謀（規則書第 21、24 頁）：發展卡、4 張領袖、2 個家族板塊，不改起始資源，也沒有新的計分列
     expansions: [
-      { key: 'houses', name: '文藝復興家族 Houses of Renaissance', hint: '多一列特殊標記；木石起始 0、起始錢 0～4（5 人局規則，待核對）' },
-      { key: 'pazzi', name: '帕奇的陰謀 Pazzi Conspiracy' },
+      { key: 'houses', name: '文藝復興家族', hint: '多一列特殊標記；木石起始 0、起始錢 0～4（2～5 人適用）；僕人 3，拍賣資源另加' },
+      { key: 'pazzi', name: '帕奇的陰謀' },
       { key: 'leaders', name: '領袖促銷卡' },
     ],
     // 規則 208：擴充 → 順位 → 起始能力（家族，見 tableRoles.ts；使用者確認只有 Houses 才有家族）→ 處理完才出現基礎資源。
     startFlow: [{ kind: 'expansion' }, { kind: 'seat' }, { kind: 'role', needsAny: ['houses'] }],
     // 勾 Houses：木、石起始 0、多一列特殊標記（lorenzoResources.ts 已處理）；起始錢另由 seatStart 依順位寫入
     resourceFor: (exp) => lorenzoResourceRows({ houses: exp.includes('houses') }).map(toRow),
-    // 起始錢：基本版第 1～4 位 5／6／7／8 元；Houses 第 1～5 位 0／1／2／3／4 元〔待核對，使用者提供〕。
+    // 起始錢：基本版第 1～4 位 5／6／7／8 元；Houses 第 1～5 位 0／1／2／3／4 元（規則書第 16 頁，2～5 人適用）。
     // Houses 的木石 0、僕人 3、特殊標記一列由 resourceFor 的資源列處理（init 已是對的），不用在這裡寫。
     seatStart: [
       {

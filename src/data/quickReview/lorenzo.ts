@@ -1,4 +1,4 @@
-// 開桌前快速複習：偉大的羅倫佐（Lorenzo il Magnifico）
+// 開桌前快速複習：卓越的羅倫佐（Lorenzo il Magnifico）
 // 格式比照 risingSun.ts／paxPamir.ts：先看主要區塊，較少用的內容（設置、擴充）；領袖卡、家族板塊、發展卡、逐出教會板塊的圖片與效果在最下面的圖鑑，預設收起。
 // 範圍：基本遊戲＋進階規則（領袖卡）＋擴充「Houses of Renaissance」＋擴充「The Pazzi Conspiracy」。沒有單人模式（文件也沒有），所以不收。
 // 來源：①英文規則書（Cranio Creations，含兩個擴充，頁碼＝PDF 頁＝書上印刷頁）②英文速查表 Leaders／Families／Card icons／Excommunication Tiles
@@ -30,7 +30,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
           src: '英文規則書 第 11 頁',
         },
         {
-          text: '基本版 2～4 人；擴充 Houses of Renaissance 可 5 人。',
+          text: '基本版 2～4 人；擴充《文藝復興家族》可 5 人。',
           src: '英文規則書 第 4、16 頁（5 人板塊見第 15 頁）',
         },
       ],
@@ -212,7 +212,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
         },
         {
           label: '議會特權（擇一）',
-          text: '1 木＋1 石／2 僕人／2 元／2 軍事點數／1 信仰點數。（擴充 Houses of Renaissance 另可選特殊標記。）',
+          text: '1 木＋1 石／2 僕人／2 元／2 軍事點數／1 信仰點數。（擴充《文藝復興家族》另可選特殊標記。）',
           src: '英文規則書 第 9 頁；擴充 第 17 頁',
         },
       ],
@@ -395,7 +395,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
       ],
     },
     {
-      title: '擴充：Houses of Renaissance 設置與新規則',
+      title: '擴充：《文藝復興家族》設置與新規則',
       fold: true,
       items: [
         {
@@ -415,7 +415,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
         },
         {
           label: '開局資源',
-          text: '玩家不拿木與石。起始錢：第一位 0、第二位 1、第三位 2、第四位 3、第五位 4。（僕人是否照基本版發 3 個，書上沒寫，【待核對】。）',
+          text: '玩家不拿木與石。起始錢：第一位 0、第二位 1、第三位 2、第四位 3、第五位 4。不分 2～5 人都適用；僕人照基本版拿 3 個，另外加上家族拍賣出價格的起始資源。',
           src: '擴充 第 16 頁',
         },
         {
@@ -477,7 +477,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
       ],
     },
     {
-      title: '擴充：The Pazzi Conspiracy 設置',
+      title: '擴充：《帕奇的陰謀》設置',
       fold: true,
       items: [
         {
@@ -487,7 +487,7 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
         },
         {
           label: '設置（取代基本設置第 2 點）',
-          text: '基本遊戲發展卡與 Pazzi 發展卡各依種類與時期分開；同種類同時期的卡混在一起，共 12 堆；每堆抽 8 張，依一般規則做成 4 個牌庫（第三時期在底、第二在中、第一在頂）；剩下的放回盒中。',
+          text: '基本遊戲發展卡與《帕奇的陰謀》發展卡各依種類與時期分開；同種類同時期的卡混在一起，共 12 堆；每堆抽 8 張，依一般規則做成 4 個牌庫（第三時期在底、第二在中、第一在頂）；剩下的放回盒中。',
           src: '擴充 第 21 頁',
         },
         {
@@ -496,8 +496,8 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
           src: '擴充 第 21 頁',
         },
         {
-          label: '搭配 Houses of Renaissance',
-          text: 'Pazzi 不改變 Houses 擴充；一起玩時，Pazzi 的卡不可與第五座塔（特殊高塔）的牌混在一起。',
+          label: '搭配《文藝復興家族》',
+          text: '《帕奇的陰謀》不改變《文藝復興家族》擴充；一起玩時，《帕奇的陰謀》的卡不可與第五座塔（特殊高塔）的牌混在一起。',
           src: '擴充 第 21 頁',
         },
       ],
@@ -525,29 +525,24 @@ export const LORENZO_REVIEW: { bggName: string; draftNote: string; sections: Rev
       fold: true,
       items: [
         {
-          label: '【待核對】{{leader-francesco-sforza}}',
+          label: '{{leader-francesco-sforza}}',
           text: '英文規則書與舊版速查：收穫點數 1 只能靠僕人增加，農民／農夫類發展卡也不能加。較新的速查表寫「可用僕人或卡片效果增加」，但同一張表的 {{leader-leonardo-da-vinci}} 又寫只能用僕人。暫以規則書為準。荷蘭文參考手冊第 16 頁也寫「只能用僕人」，與規則書一致；法文表格寫「照常增加」。',
           src: '英文規則書 第 13 頁；舊版速查 第 1 頁；英文速查表 Leaders；荷蘭文參考手冊 第 16 頁',
         },
         {
           label: '【待核對】Beato Angelico、Vitellozzo Vitelli',
-          text: '這兩張只出現在英文速查表與 46 張領袖總表（共 46 張），規則書、舊版速查與荷蘭文參考手冊的清單都只有 44 張（基本 20＋Houses 20＋Pazzi 4），兩個擴充的零件清單也沒提到。推測是促銷或新版加入的卡，來源仍不明，請看實物或盒內。',
+          text: '這兩張只出現在英文速查表與 46 張領袖總表（共 46 張），規則書、舊版速查與荷蘭文參考手冊的清單都只有 44 張（基本 20＋《文藝復興家族》20＋《帕奇的陰謀》4），兩個擴充的零件清單也沒提到。推測是促銷或新版加入的卡，來源仍不明，請看實物或盒內。',
           src: '英文速查表 Leaders；46 張領袖總表 第 1 頁；擴充 第 15、21 頁',
         },
         {
-          label: '【待核對】無色家族成員放不了',
-          text: '中文部落格寫「如果你不能放置你的無色家族成員，你失去一個行動」，英文規則書沒有這句。',
+          label: '無色家族成員放不了',
+          text: '中文部落格寫「如果你不能放置你的無色家族成員，你失去一個行動」，英文規則書沒有這句，以規則書為準。',
           src: '中文部落格 第 12 頁',
         },
         {
-          label: '【待核對】第 6 輪信仰',
-          text: '英文規則書只寫「沒有達到所需信仰點數的玩家」在第 6 輪結束時受逐出教會後再依圓盤所在格得分；達到所需點數的人是否也在此時選擇支持教會，書上沒寫（一般理解是和其他發言一樣）。',
+          label: '第 6 輪信仰',
+          text: '梵諦岡發言在第 2、4、6 輪都進行：第 6 輪達到門檻的人照樣選擇是否支持教會；沒達到的人受逐出教會後，仍依信仰圓盤所在格得分，圓盤移回起點。',
           src: '英文規則書 第 10 頁',
-        },
-        {
-          label: '【待核對】Houses 開局僕人',
-          text: '擴充書只說玩家不拿木與石，沒有提到僕人；先照基本版 3 僕人讀，請看實物確認。',
-          src: '擴充 第 16 頁',
         },
         {
           label: '部落格筆誤',
