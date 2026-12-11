@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { activeGroups, classNote, clsOf, type ClassNote, type HoldClass, type HoldItem, type HoldSpec } from '../data/component/holdables'
+import { activeGroups, classNote, clsOf, type ClassNote, type HoldClass, type HoldExtra, type HoldItem, type HoldSpec } from '../data/component/holdables'
+import { loadCardNotes } from '../data/component/cardNotes'
 import { type GameTableData } from '../lib/gameTable'
 import { requirementMet } from '../data/component/officialTools'
 import { getTermImageUrl } from '../lib/termImage'
@@ -103,6 +104,23 @@ function Stepper({ item, n, editable, onSet }: { item: HoldItem; n: number; edit
   )
 }
 
+// 這張卡的補充（規則 205⑦）：手動精選（item.extras）在前，後面接 cardNotes.ts 用卡名自動比對的官方 FAQ／BGG 討論。
+// 自動的部分在面板打開時才載入（FAQ 檔不放進房間主 bundle），載入前或這款沒登記就只有手動的。
+function useExtras(spec: HoldSpec, item: HoldItem): HoldExtra[] {
+  const [auto, setAuto] = useState<HoldExtra[]>([])
+  useEffect(() => {
+    let alive = true
+    setAuto([])
+    void loadCardNotes(spec.bggName, item.id).then((ns) => {
+      if (alive) setAuto(ns)
+    })
+    return () => {
+      alive = false
+    }
+  }, [spec.bggName, item.id])
+  return useMemo(() => [...(item.extras ?? []), ...auto], [item.extras, auto])
+}
+
 // 點縮圖展開的詳細面板：大一點的圖、效果全文、補充（官方 FAQ／BGG 討論）、張數加減
 function DetailPanel({
   spec,
@@ -120,6 +138,8 @@ function DetailPanel({
   sticky?: boolean
 }) {
   const cls = clsOf(spec, item)
+  const extras = useExtras(spec, item)
+  const nFaq = extras.filter((x) => x.src === 'faq').length
   return (
     <div className={`gth-sel${sticky ? ' sticky' : ''}`}>
       <div className="gth-sel-top">
@@ -137,14 +157,21 @@ function DetailPanel({
         {item.lines.map((l, i) => (
           <p key={i}>{l}</p>
         ))}
-        {item.extras && item.extras.length > 0 && (
+        {extras.length > 0 && (
           <details className="gth-extra">
-            <summary>補充（{item.extras.length}）</summary>
-            {item.extras.map((x, i) => (
-              <p key={i}>
-                <b>{x.src === 'faq' ? '官方 FAQ' : 'BGG 討論'}</b>　{x.text}
-              </p>
-            ))}
+            <summary>
+              相關條目 {extras.length} 則
+              {nFaq > 0 && nFaq < extras.length ? `（官方 ${nFaq}・討論 ${extras.length - nFaq}）` : nFaq > 0 ? '（官方 FAQ）' : '（BGG 討論）'}
+            </summary>
+            <div className="gth-extra-list">
+              {extras.map((x, i) => (
+                <p key={i} className="gth-extra-it">
+                  <span className={`gth-extra-src ${x.src}`}>{x.src === 'faq' ? '官方 FAQ' : 'BGG 討論'}</span>
+                  {x.title && <b>{x.title}</b>}
+                  {x.text}
+                </p>
+              ))}
+            </div>
           </details>
         )}
         {item.draft && <small>中文效果是自譯摘要，【待核對】，請以實體卡為準。</small>}

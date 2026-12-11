@@ -286,6 +286,43 @@
 .gtb-root.gtb-root .gth-extra {
   margin: 4px 0;
 }
+.gtb-root.gtb-root .gth-extra summary {
+  cursor: pointer;
+}
+/* 條目多的卡（例如地龍 24 則）限制高度、在裡面捲動，不把詳情面板撐得很長 */
+.gtb-root.gtb-root .gth-extra-list {
+  max-height: 42vh;
+  overflow-y: auto;
+  margin-top: 4px;
+  padding-right: 2px;
+}
+.gtb-root.gtb-root .gth-extra-it {
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed currentColor;
+  border-bottom-color: color-mix(in srgb, currentColor 22%, transparent);
+  line-height: 1.5;
+}
+.gtb-root.gtb-root .gth-extra-it:last-child {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.gtb-root.gtb-root .gth-extra-it b {
+  display: block;
+  margin: 2px 0;
+}
+.gtb-root.gtb-root .gth-extra-src {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  background: #2f5f9e;
+  color: #fff;
+}
+.gtb-root.gtb-root .gth-extra-src.bgg {
+  background: #8a6a2a;
+}
 
 /* 上方小卡：各分類張數色塊 */
 .gtb-root.gtb-root .gth-chips {

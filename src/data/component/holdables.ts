@@ -50,8 +50,10 @@ export type HoldClass = {
   showZero?: boolean // true＝持有 0 張也在小卡顯示（羅倫佐發展卡四色）
 }
 
-// 規則 205⑦：針對這張卡整理過的官方 FAQ／BGG 討論補充（目前還沒有任何卡填，要先把卡名對應好，見規則 164、187）
-export type HoldExtra = { src: 'faq' | 'bgg'; text: string }
+// 規則 205⑦：針對這張卡的官方 FAQ／BGG 討論補充。
+// 自動的部分不在這裡填：卡片詳情打開時由 cardNotes.ts 用卡名比對 FAQ 與討論（旭日已接）；這個欄位留給「手動精選」，顯示在自動的前面。
+// title＝這則的標題（問題或主題名稱），沒寫就只顯示 text。
+export type HoldExtra = { src: 'faq' | 'bgg'; text: string; title?: string }
 
 export type HoldItem = {
   id: string
