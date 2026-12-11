@@ -8,6 +8,8 @@
 
 import { LORENZO_ACTIONS } from './lorenzoActions'
 import { RISING_SUN_ACTIONS } from './risingSunActions'
+import { GAIA_PROJECT_ACTIONS } from './gaiaProjectActions'
+import { SIDEREAL_CONFLUENCE_ACTIONS } from './siderealConfluenceActions'
 
 export type ActionItem = {
   id: string
@@ -30,6 +32,8 @@ export type ActionsSpec = {
 const REGISTRY: Record<string, ActionsSpec> = {
   'Lorenzo il Magnifico: Big Box': LORENZO_ACTIONS,
   'Rising Sun': RISING_SUN_ACTIONS,
+  'Gaia Project': GAIA_PROJECT_ACTIONS,
+  'Sidereal Confluence': SIDEREAL_CONFLUENCE_ACTIONS,
 }
 
 export function actionsOf(bggName: string | null | undefined): ActionsSpec | null {
