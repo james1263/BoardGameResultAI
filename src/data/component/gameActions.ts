@@ -7,6 +7,7 @@
 // 中文是 AI 從快速上手整理的自譯摘要，一律標【待核對】，使用者看過才算定案（draft: true）。
 
 import { LORENZO_ACTIONS } from './lorenzoActions'
+import { RISING_SUN_ACTIONS } from './risingSunActions'
 
 export type ActionItem = {
   id: string
@@ -28,6 +29,7 @@ export type ActionsSpec = {
 
 const REGISTRY: Record<string, ActionsSpec> = {
   'Lorenzo il Magnifico: Big Box': LORENZO_ACTIONS,
+  'Rising Sun': RISING_SUN_ACTIONS,
 }
 
 export function actionsOf(bggName: string | null | undefined): ActionsSpec | null {
