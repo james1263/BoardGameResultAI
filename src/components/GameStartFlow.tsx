@@ -4,6 +4,8 @@ import type { RoomTablesApi } from '../lib/gameTableSync'
 import { SEAT_EVENT } from './GameSeats'
 import {
   expansionsOf,
+  modulesOf,
+  moduleKey,
   normalizeExpansions,
   startResourceValues,
   startRows,
@@ -15,7 +17,7 @@ import { playerLabel, rolesOf } from '../data/component/tableRoles'
 import '../styles/game-start-flow.css'
 
 // 規則 208 開桌步驟面板：有官方資源計數器、登記了 startFlow 的款式（目前只有羅倫佐），
-// 開桌後依序問「擴充 → 順位 → 起始能力」，全部處理完（最後一步按「完成」）才出現基礎資源。
+// 開桌後依序問「擴充與模組（規則 210，同一步、兩區）→ 順位 → 起始能力」，全部處理完（最後一步按「完成」）才出現基礎資源。
 // 取代資源計數器的位置；只有管理者能往下走，其他玩家看到目前進度，順位與家族照原本的跳出視窗自己選。
 // 步驟進度不另存欄位：見 officialTools.ts 的 startProgress。
 
@@ -31,14 +33,15 @@ type Props = {
 export default function GameStartFlow({ table, api, isAdmin, myId, progress, onSkip }: Props) {
   const cur = progress.current
   const exps = expansionsOf(table.bggName)
-  // 預設全部勾選（使用者決定 2026-12-11）；已經存過就用存的
+  const mods = modulesOf(table.bggName)
+  // 擴充預設全部勾選（使用者決定 2026-12-11）、模組預設全不勾（規則 210）；已經存過就用存的
   const [picked, setPicked] = useState<string[]>(() => table.expansions ?? expansionsOf(table.bggName).map((e) => e.key))
   const [busy, setBusy] = useState(false)
   const roleSet = rolesOf(table.bggName)
   if (!cur) return null
 
   const label: Record<StartStepKind, string> = {
-    expansion: '擴充',
+    expansion: mods.length > 0 ? (exps.length > 0 ? '擴充與模組' : '模組') : '擴充',
     seat: '順位',
     role: roleSet?.title ?? '起始能力',
   }
@@ -103,25 +106,53 @@ export default function GameStartFlow({ table, api, isAdmin, myId, progress, onS
         <>
           {isAdmin ? (
             <>
-              <p className="gsf-hint">已先全部勾選；這桌沒用到的請取消勾選，再按「下一步」。完全沒有擴充按「不用擴充」。</p>
-              <ul className="gsf-list">
-                {exps.map((e) => (
-                  <li key={e.key}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={picked.includes(e.key)}
-                        onChange={(ev) => setPicked((c) => (ev.target.checked ? [...c, e.key] : c.filter((k) => k !== e.key)))}
-                      />
-                      <span>{e.name}</span>
-                      {e.hint && <small>{e.hint}</small>}
-                    </label>
-                  </li>
-                ))}
-              </ul>
+              <p className="gsf-hint">
+                {exps.length > 0 && '擴充已先全部勾選，這桌沒用到的請取消。'}
+                {mods.length > 0 && '模組預設不勾，這桌有玩的再勾。'}
+                {' '}按「下一步」繼續；都沒用到按「全部不用」。
+              </p>
+              {exps.length > 0 && (<>
+                {mods.length > 0 && <p className="gsf-sub">擴充</p>}
+                <ul className="gsf-list">
+                  {exps.map((e) => (
+                    <li key={e.key}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={picked.includes(e.key)}
+                          onChange={(ev) => setPicked((c) => (ev.target.checked ? [...c, e.key] : c.filter((k) => k !== e.key)))}
+                        />
+                        <span>{e.name}</span>
+                        {e.hint && <small>{e.hint}</small>}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </>)}
+              {mods.length > 0 && (<>
+                {exps.length > 0 && <p className="gsf-sub">模組</p>}
+                <ul className="gsf-list">
+                  {mods.map((m) => {
+                    const k = moduleKey(m.key)
+                    return (
+                      <li key={k}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={picked.includes(k)}
+                            onChange={(ev) => setPicked((c) => (ev.target.checked ? [...c, k] : c.filter((x) => x !== k)))}
+                          />
+                          <span>{m.name}</span>
+                          {m.hint && <small>{m.hint}</small>}
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>)}
             </>
           ) : (
-            <p className="gsf-hint">等管理者勾選這桌用到的擴充。</p>
+            <p className="gsf-hint">等管理者勾選這桌用到的擴充與模組。</p>
           )}
         </>
       )}
@@ -173,7 +204,7 @@ export default function GameStartFlow({ table, api, isAdmin, myId, progress, onS
         <div className="gsf-btns">
           {cur.kind === 'expansion' && (
             <button type="button" className="gtb-btn" disabled={busy} onClick={() => void skipExpansion()}>
-              不用擴充
+              全部不用
             </button>
           )}
           {cur.kind === 'seat' && !progress.isLast && (

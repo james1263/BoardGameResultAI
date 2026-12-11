@@ -36,6 +36,8 @@ export type OfficialTool = {
   seatStart?: { rowId: string; values: (seat: number, expansions?: string[]) => number | null }[]
   // 規則 208：這款有哪些擴充可勾（key 存進資料庫 game_tables.expansions；沒有擴充就不寫，也不會出現「擴充」步驟）
   expansions?: OfficialExpansion[]
+  // 規則 210：這款有哪些模組可勾（預設不勾）；沒有擴充只有模組的款式也會出現「擴充與模組」這一步
+  modules?: OfficialModule[]
   // 規則 208：開桌步驟清單，照順序問管理者；全部處理完才出現基礎資源。沒寫＝沒有這個流程，照舊直接出現資源
   startFlow?: StartStepDef[]
   // 規則 208：勾了擴充後的資源列（例如 Houses 要多一列特殊標記、木石起始 0）；沒寫＝一律用 resource() 那份
@@ -45,6 +47,13 @@ export type OfficialTool = {
 }
 
 export type OfficialExpansion = { key: string; name: string; hint?: string }
+// 規則 210：模組（不是擴充盒、而是可選的玩法或機制，例如競標分配起始資源）。預設不勾；存進 game_tables.expansions 時 key 前面加 'module:'，
+// 所以 needsAny、requirementMet、resourceFor、scoreFor 收到的清單裡，模組的 key 是 'module:xxx'（用 moduleKey('xxx') 取得）。
+export type OfficialModule = { key: string; name: string; hint?: string }
+export const MODULE_PREFIX = 'module:'
+export function moduleKey(key: string): string {
+  return MODULE_PREFIX + key
+}
 
 // 開桌步驟的種類（規則 208）：
 //   expansion＝勾擴充（管理者一人決定）；seat＝順位（玩家各自選，沿用 GameSeats）；
@@ -80,7 +89,7 @@ export const OFFICIAL_TOOLS: OfficialTool[] = [
     // 預設全部勾選（使用者決定 2026-12-11）；key 只是存進資料庫的代號。
     // 帕奇的陰謀（規則書第 21、24 頁）：發展卡、4 張領袖、2 個家族板塊，不改起始資源，也沒有新的計分列
     expansions: [
-      { key: 'houses', name: '文藝復興家族', hint: '多一列特殊標記；木石起始 0、起始錢 0～4（2～5 人適用）；僕人 3，拍賣資源另加' },
+      { key: 'houses', name: '文藝復興之家族榮光', hint: '多一列特殊標記；木石起始 0、起始錢 0～4（2～5 人適用）；僕人 3，家族拍賣得到的資源請開桌後自己加（規則 210）' },
       { key: 'pazzi', name: '帕奇的陰謀' },
       { key: 'leaders', name: '領袖促銷卡' },
     ],
@@ -170,16 +179,34 @@ export function expansionsOf(bggName: string | null | undefined): OfficialExpans
   return getOfficialTool(bggName)?.expansions ?? []
 }
 
+// 規則 210：這款的模組清單（key 是沒加前綴的原名；存進資料庫要用 moduleKey）
+export function modulesOf(bggName: string | null | undefined): OfficialModule[] {
+  return getOfficialTool(bggName)?.modules ?? []
+}
+
+// 規則 210：某項資料（卡、資源列、計分項目、步驟）標了「需要哪個擴充或模組」，這桌有沒有達成。
+// needs 沒寫或空陣列＝基本版，一律要；寫了就是「勾了其中任何一個」才要（模組 key 要寫 'module:xxx'）。
+export function requirementMet(needs: string[] | undefined, selected: string[] | null | undefined): boolean {
+  if (!needs || needs.length === 0) return true
+  const sel = selected ?? []
+  return needs.some((k) => sel.includes(k))
+}
+
 // 這款有沒有開桌步驟流程（沒有就照舊：官方資源直接出現）
 export function hasStartFlow(bggName: string | null | undefined): boolean {
   return (getOfficialTool(bggName)?.startFlow?.length ?? 0) > 0
 }
 
 // 只留這款登記過的擴充 key、照登記順序排；寫進資料庫前先過一次
+// 規則 210：擴充在前、模組（module: 前綴）在後
 export function normalizeExpansions(bggName: string | null | undefined, keys: string[]): string[] {
-  return expansionsOf(bggName)
+  const exps = expansionsOf(bggName)
     .map((e) => e.key)
     .filter((k) => keys.includes(k))
+  const mods = modulesOf(bggName)
+    .map((m) => moduleKey(m.key))
+    .filter((k) => keys.includes(k))
+  return [...exps, ...mods]
 }
 
 // 依勾選的擴充算出這桌實際要走的步驟（沒有擴充可勾的款式不會有 expansion 步；needsAny 沒達成的步驟拿掉）
@@ -187,7 +214,8 @@ export function startSteps(bggName: string | null | undefined, expansions: strin
   const t = getOfficialTool(bggName)
   if (!t?.startFlow) return []
   return t.startFlow.filter((s) => {
-    if (s.kind === 'expansion' && expansionsOf(bggName).length === 0) return false
+    // 規則 210：擴充與模組都沒有才整步略過
+    if (s.kind === 'expansion' && expansionsOf(bggName).length === 0 && modulesOf(bggName).length === 0) return false
     if (s.needsAny && !s.needsAny.some((k) => expansions.includes(k))) return false
     return true
   })

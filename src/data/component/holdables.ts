@@ -62,6 +62,7 @@ export type HoldItem = {
   clauses?: string[] // 不能加總的條文（條件式），原文列出
   imm?: boolean // 有「立即」效果（不計入加總）
   extras?: HoldExtra[]
+  needs?: string[] // 規則 210：需要這桌勾了哪個擴充或模組（模組要寫 'module:xxx'）才出現在選卡清單；沒寫＝基本版一律要
   group: string // 對應 HoldSpec.groups 的 key（盒別／擴充）
   cat: string // 對應 HoldSpec.cats 的 key（卡的種類）
   tag?: string // 對應 HoldSpec.tags 的 key（第二個篩選：旭日＝季節、羅倫佐＝發展卡顏色或逐出教會時期）

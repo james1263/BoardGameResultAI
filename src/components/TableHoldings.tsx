@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { activeGroups, classNote, clsOf, type ClassNote, type HoldClass, type HoldItem, type HoldSpec } from '../data/component/holdables'
 import { type GameTableData } from '../lib/gameTable'
+import { requirementMet } from '../data/component/officialTools'
 import { getTermImageUrl } from '../lib/termImage'
 import SectionHelp from './SectionHelp'
 import '../styles/table-holdings.css'
@@ -219,8 +220,8 @@ export function HoldingsEditor({
 
   // 選卡清單：只有這桌勾選的組別；先套種類，再看第二個篩選有哪些選項
   const inCat = useMemo(
-    () => spec.items.filter((i) => groups.includes(i.group) && (catF === 'all' || i.cat === catF)),
-    [spec, groups, catF],
+    () => spec.items.filter((i) => groups.includes(i.group) && requirementMet(i.needs, table.expansions) && (catF === 'all' || i.cat === catF)),
+    [spec, groups, catF, table.expansions],
   )
   const tagsPresent = spec.tags.filter((t) => inCat.some((i) => i.tag === t.key))
   const needle = q.trim().toLowerCase()
