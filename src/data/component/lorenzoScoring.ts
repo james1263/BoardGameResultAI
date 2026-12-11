@@ -130,6 +130,26 @@ export const LORENZO_SCORING_ROWS: LorenzoScoringRow[] = [
   },
 ]
 
+// ── 擴充 Houses of Renaissance 才有的計分列（規則 209、210：沒勾擴充就不顯示）──
+// Orsini 家族（英文規則書第 20 頁）：每湊齊一套 4 種發展卡（每種各 1 張）得一次獎勵：
+//   第一套抽 2 張領袖、第二套免條件打 1 張領袖、第三套 +10 分、第四套 +15 分。
+// 只有第三、四套是終局分數；第三套已經在遊戲中得到時分數軌已含，所以這一列只在「終局才算」時輸入。〔未驗證：實體是即時加分還是終局加分，規則書寫 gain，視為即時，已進分數軌〕
+export const LORENZO_HOUSES_SCORING_ROWS: LorenzoScoringRow[] = [
+  {
+    id: 'orsini-sets',
+    name: 'Orsini 套組分（第 3 套 10 分、第 4 套 15 分）',
+    nameEn: 'Orsini complete sets',
+    icon: '🎴',
+    kind: 'score',
+    sign: 1,
+    mult: 1,
+    init: 0,
+    phase: 'during',
+    note: '只有玩 Orsini 家族才用。每湊齊一套 4 種發展卡（各 1 張）：第 1 套抽 2 張領袖、第 2 套免條件打 1 張領袖、第 3 套 10 分、第 4 套 15 分。規則書寫「獲得」分數，通常湊齊當下就加在分數軌；若你已經加在分數軌上，這一列填 0，避免重複。尚未加進分數軌的，填 0／10／25。',
+    src: '英文規則書 第 20 頁（Orsini）',
+  },
+]
+
 // ── 換算對照（供玩家輸入前換算用；表格本身只認每個算幾分）──
 export const LORENZO_TERRITORY_POINTS: number[] = [0, 0, 0, 1, 4, 10, 20] // 索引＝領地張數 0～6
 export const LORENZO_CHARACTER_POINTS: number[] = [0, 1, 3, 6, 10, 15, 21] // 索引＝角色張數 0～6

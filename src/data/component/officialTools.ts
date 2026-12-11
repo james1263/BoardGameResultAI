@@ -17,7 +17,7 @@ import type { SheetRow } from '../../lib/scoreSheet'
 import { gaiaResourceRows } from './gaiaProjectResources'
 import { GAIA_SCORING_ROWS } from './gaiaProjectScoring'
 import { lorenzoResourceRows } from './lorenzoResources'
-import { LORENZO_SCORING_ROWS } from './lorenzoScoring'
+import { LORENZO_SCORING_ROWS, LORENZO_HOUSES_SCORING_ROWS } from './lorenzoScoring'
 import { SIDEREAL_CONFLUENCE_RESOURCES } from './siderealConfluenceResources'
 import { SIDEREAL_CONFLUENCE_SCORING } from './siderealConfluenceScoring'
 
@@ -40,7 +40,7 @@ export type OfficialTool = {
   startFlow?: StartStepDef[]
   // 規則 208：勾了擴充後的資源列（例如 Houses 要多一列特殊標記、木石起始 0）；沒寫＝一律用 resource() 那份
   resourceFor?: (expansions: string[]) => SheetRow[]
-  // 同上，終局計分表：擴充專用的計分項目（沒寫＝用 score() 那份）。羅倫佐的 Houses 計分項目還沒登記，等 lorenzoScoring.ts 與規則書
+  // 同上，終局計分表：擴充專用的計分項目（沒寫＝用 score() 那份）。羅倫佐的 Houses 計分項目（Orsini 一列）已登記
   scoreFor?: (expansions: string[]) => SheetRow[]
 }
 
@@ -88,6 +88,14 @@ export const OFFICIAL_TOOLS: OfficialTool[] = [
     startFlow: [{ kind: 'expansion' }, { kind: 'seat' }, { kind: 'role', needsAny: ['houses'] }],
     // 勾 Houses：木、石起始 0、多一列特殊標記（lorenzoResources.ts 已處理）；起始錢另由 seatStart 依順位寫入
     resourceFor: (exp) => lorenzoResourceRows({ houses: exp.includes('houses') }).map(toRow),
+    // 規則 209、210：勾 Houses 才多 Orsini 套組分一列（插在逐出教會扣分之前）；沒勾＝基本版那份
+    scoreFor: (exp) => {
+      const base = LORENZO_SCORING_ROWS.map(toRow)
+      if (!exp.includes('houses')) return base
+      const extra = LORENZO_HOUSES_SCORING_ROWS.map(toRow)
+      const i = base.findIndex((r) => r.id === 'excomm-penalty')
+      return i < 0 ? [...base, ...extra] : [...base.slice(0, i), ...extra, ...base.slice(i)]
+    },
     // 起始錢：基本版第 1～4 位 5／6／7／8 元；Houses 第 1～5 位 0／1／2／3／4 元（規則書第 16 頁，2～5 人適用）。
     // Houses 的木石 0、僕人 3、特殊標記一列由 resourceFor 的資源列處理（init 已是對的），不用在這裡寫。
     seatStart: [
