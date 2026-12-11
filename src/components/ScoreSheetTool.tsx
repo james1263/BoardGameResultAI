@@ -127,7 +127,12 @@ export function SheetEditor({
   const [askSave, setAskSave] = useState(false)
   // 是否儲存／是否分享：預設都「否」（名稱沿用上面的名稱欄）
   const [choice, setChoice] = useState<SaveChoice>(() =>
-    newSaveChoice({ save: defaultSave, share: defaultSave && initial.isShared, customName: initial.customName ?? '' }),
+    newSaveChoice({
+      save: defaultSave,
+      share: defaultSave && initial.isShared,
+      customName: initial.customName ?? '',
+      bggName: initial.bggName,
+    }),
   )
   // 一開始的內容：沒改過任何東西就不問要不要儲存
   const startKey = useRef(sheetKey(initial.title, initial.rows, tool))
@@ -149,8 +154,9 @@ export function SheetEditor({
     return {
       id: savedId,
       title: title.trim() || '未命名表單',
-      customName: gameBgg ? null : choice.customName.trim().slice(0, 40) || null,
-      bggName: initial.bggName,
+      customName: gameBgg || choice.bggName ? null : choice.customName.trim().slice(0, 40) || null,
+      // 小工具已選遊戲時由 saveWithGame 綁定；沒選遊戲就用存檔畫面「指定遊戲」選的（只有選了儲存才算）
+      bggName: gameBgg ? initial.bggName : choice.save ? choice.bggName : initial.bggName,
       isOfficial: initial.isOfficial,
       isShared: choice.share,
       mine: true,
@@ -170,13 +176,18 @@ export function SheetEditor({
     setMsg('')
     const res = await saveWithGame({
       tpl: build(),
-      gameBgg,
-      gameName,
+      gameBgg: gameBgg ?? choice.bggName ?? null,
+      gameName: gameName || choice.gameLabel,
       all,
       askBind: !autoBind,
       askShare: false,
     })
     setBusy(false)
+    // 左右比較時選了「保留以前的」：不存，照這份設定直接使用
+    if (res.skipped) {
+      handleUse()
+      return
+    }
     if (!res.tpl) {
       if (res.message) setMsg(res.message)
       return

@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { askConfirm } from './askConfirm'
+import { askCompare } from './askCompare'
 import type { TimerConfig, TimerMode } from './toolWorkspace'
 
 // 範本（資料表 score_templates，只走函式）。同一張表放兩種工具的範本：
@@ -515,6 +516,18 @@ function leastUsed(list: SheetTemplate[]): SheetTemplate | undefined {
 // ②綁遊戲時，自己在這款遊戲的臨時專屬工具已滿 MAX_TEMP_PER_USER 份 → 問要不要取代最久沒用的
 // ③存檔，綁遊戲的標成臨時專屬工具
 // ④新表單（askShare）存好後再問要不要分享給其他 VIP
+export const MAX_GENERAL_PER_TOOL = 5
+
+// 比對兩份工具的內容是不是一樣（忽略資料列 id）：一樣就不必叫使用者比較
+function contentSig(t: SheetTemplate): string {
+  return JSON.stringify([
+    historyKindOf(t),
+    t.rows.map((r) => [r.name.trim(), r.icon, r.kind, r.sign, r.mult, r.init, r.from?.trim() ?? '', r.per ?? 0]),
+    t.diceRows ?? [],
+    t.timerConfig ?? null,
+  ])
+}
+
 export async function saveWithGame(o: {
   tpl: SheetTemplate
   gameBgg: string | null | undefined
@@ -522,7 +535,7 @@ export async function saveWithGame(o: {
   all: SheetTemplate[]
   askBind: boolean
   askShare: boolean
-}): Promise<{ tpl: SheetTemplate | null; message: string }> {
+}): Promise<{ tpl: SheetTemplate | null; message: string; skipped?: boolean }> {
   let bggName = o.tpl.bggName
   let bind = Boolean(o.gameBgg) && bggName === o.gameBgg
   if (o.gameBgg && !bind) {
@@ -537,7 +550,38 @@ export async function saveWithGame(o: {
       bggName = o.gameBgg
     }
   }
-  if (bind && o.gameBgg) {
+  const kind = historyKindOf(o.tpl)
+  // 規則 150 ③：一款遊戲每人只有 1 份專屬工具。已有（而且內容不同）就先左右比較；
+  // 選「保留以前的」＝不存，回傳 skipped，由呼叫端決定要不要照樣使用
+  let replaced = false
+  if (bind && bggName && !o.tpl.isOfficial) {
+    const fresh = (await loadTemplates(kind)) ?? o.all
+    const old = fresh.find(
+      (t) => t.mine && !t.isOfficial && t.bggName === bggName && historyKindOf(t) === kind && t.id !== o.tpl.id,
+    )
+    if (old) {
+      if (contentSig(old) !== contentSig({ ...o.tpl, bggName })) {
+        const useNew = await askCompare(old, { ...o.tpl, bggName }, o.gameName || bggName)
+        if (!useNew) return { tpl: null, message: '', skipped: true }
+      }
+      replaced = true
+    }
+  }
+  // 一般工具（沒綁遊戲）每種工具最多 5 份：新存的已滿，問要不要取代最久沒用的
+  if (!bggName && !o.tpl.id && !o.tpl.isOfficial) {
+    const fresh = (await loadTemplates(kind)) ?? o.all
+    const general = fresh.filter((t) => t.mine && !t.isOfficial && !t.bggName && historyKindOf(t) === kind)
+    if (general.length >= MAX_GENERAL_PER_TOOL) {
+      const victim = leastUsed(general)
+      const ok = await askConfirm(
+        `一般工具每種最多 ${MAX_GENERAL_PER_TOOL} 份，你已經滿了。要取代最久沒用的「${victim?.title ?? ''}」嗎？`,
+        { confirmText: '取代', cancelText: '先不要', danger: true },
+      )
+      if (!ok) return { tpl: null, message: '還沒儲存：要先騰出一個名額。' }
+      if (victim?.id) await deleteTemplate(victim.id)
+    }
+  }
+  if (bind && o.gameBgg && !replaced) {
     const mine = o.all.filter(
       (t) =>
         t.mine &&

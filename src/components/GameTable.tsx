@@ -182,7 +182,8 @@ async function saveGameTool(o: {
       : {}),
   }
   const res = await saveWithGame({ tpl, gameBgg: o.bgg, gameName: o.title, all, askBind: false, askShare: false })
-  return res.tpl ? '' : res.message || '儲存失敗，請稍後再試。'
+  // 左右比較時選了「保留以前的」不算失敗
+  return res.tpl || res.skipped ? '' : res.message || '儲存失敗，請稍後再試。'
 }
 
 // 比對用的簽名：忽略資料列 id 與骰子結果，只看內容

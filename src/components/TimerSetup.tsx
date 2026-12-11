@@ -140,8 +140,8 @@ export default function TimerSetup({
       tpl: {
         id: null,
         title: choice.title.trim() || '倒數計時',
-        customName: gameBgg ? null : choice.customName.trim().slice(0, 40) || null,
-        bggName: null,
+        customName: gameBgg || choice.bggName ? null : choice.customName.trim().slice(0, 40) || null,
+        bggName: gameBgg ? null : choice.bggName,
         isOfficial: false,
         isShared: choice.share,
         mine: true,
@@ -149,13 +149,18 @@ export default function TimerSetup({
         timerConfig: pending,
         tool: 'timer',
       },
-      gameBgg: gameBgg ?? null,
-      gameName: gameName ?? '',
+      gameBgg: gameBgg ?? choice.bggName ?? null,
+      gameName: gameName || choice.gameLabel,
       all: [],
       askBind: false,
       askShare: false,
     })
     setBusy(false)
+    // 左右比較時選了「保留以前的」：不存，照這份設定直接使用
+    if (res.skipped) {
+      onNext(pending, null)
+      return
+    }
     if (!res.tpl) {
       setError(res.message || '儲存失敗，請稍後再試。')
       return
@@ -165,6 +170,10 @@ export default function TimerSetup({
 
   function confirmSave() {
     if (!pending) return
+    if (choice.save && !choice.title.trim()) {
+      setError('請先填名稱。')
+      return
+    }
     if (choice.save) void persist()
     else onNext(pending, null)
   }

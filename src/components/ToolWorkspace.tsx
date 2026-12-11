@@ -14,6 +14,7 @@ import { useVip } from '../lib/useVip'
 import { useIsAdmin } from '../lib/useIsAdmin'
 import { DiceTicker, RollsView } from './DiceRollPanel'
 import GameSheetPicker, { type PickGame } from './GameSheetPicker'
+import { ToolGamesContext } from './ToolSaveStep'
 import { runInnerBack, type BackStack } from '../lib/useInnerBack'
 import { HelpBlock, HelpNote, HelpScope, type HelpApi } from './HelpNote'
 import { askConfirm, showNotice } from '../lib/askConfirm'
@@ -122,6 +123,8 @@ function KindIcon({ kind }: { kind: WsKind }) {
 export { DiceSetup }
 
 /* ───────────── 工作區 ───────────── */
+
+const NO_GAMES: PickGame[] = []
 
 export default function ToolWorkspace({
   initialKind,
@@ -868,7 +871,7 @@ export default function ToolWorkspace({
     ) : null
 
   return (
-    <>
+    <ToolGamesContext.Provider value={games ?? NO_GAMES}>
       <div className="gt-head tw-head ui-stog-host" data-kind={setup ? kind : undefined}>
         <span className="gt-title tw-title2">
           <span className="tw-t1">
@@ -1251,6 +1254,6 @@ export default function ToolWorkspace({
           </div>,
           document.body,
         )}
-    </>
+    </ToolGamesContext.Provider>
   )
 }

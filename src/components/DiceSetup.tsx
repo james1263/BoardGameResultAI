@@ -103,6 +103,7 @@ export function DiceSetup({
       share: Boolean(seed?.id) && (seed?.shared ?? false),
       title: seed?.title ?? '',
       customName: seed?.customName ?? '',
+      bggName: seed?.bggName ?? null,
     }),
   )
   // 一開始的骰子組
@@ -173,8 +174,8 @@ export function DiceSetup({
       tpl: {
         id: seed?.id ?? null,
         title: choice.title.trim() || '骰組',
-        customName: gameBgg ? null : choice.customName.trim().slice(0, 40) || null,
-        bggName: seed?.bggName ?? null,
+        customName: gameBgg || choice.bggName ? null : choice.customName.trim().slice(0, 40) || null,
+        bggName: gameBgg ? (seed?.bggName ?? null) : choice.bggName,
         isOfficial: false,
         isShared: choice.share,
         mine: true,
@@ -182,13 +183,18 @@ export function DiceSetup({
         diceRows: groups.map(groupToDiceRow),
         tool: 'dice',
       },
-      gameBgg: gameBgg ?? null,
-      gameName: gameName ?? '',
+      gameBgg: gameBgg ?? choice.bggName ?? null,
+      gameName: gameName || choice.gameLabel,
       all: [],
       askBind: false,
       askShare: false,
     })
     setBusy(false)
+    // 左右比較時選了「保留以前的」：不存，照這組骰子直接使用
+    if (res.skipped) {
+      onNext(diceConfigOf(groups), null)
+      return
+    }
     if (!res.tpl) {
       setMsg(res.message || '儲存失敗，請稍後再試。')
       return
@@ -198,6 +204,10 @@ export function DiceSetup({
 
   // 「是否儲存」按「是」才存；「否」直接往下
   function confirmSave() {
+    if (choice.save && !choice.title.trim()) {
+      setMsg('請先填名稱。')
+      return
+    }
     if (choice.save) void persist()
     else onNext(diceConfigOf(groups), null)
   }
