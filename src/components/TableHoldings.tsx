@@ -207,7 +207,7 @@ export function HoldingsEditor({
   const [sel, setSel] = useState<Sel>(null)
 
   const held = table.holdings[playerId]
-  const groups = useMemo(() => activeGroups(spec, table.holdSets), [spec, table.holdSets])
+  const groups = useMemo(() => activeGroups(spec, table.holdSets, table.expansions), [spec, table.holdSets, table.expansions])
 
   const mine = useMemo(
     () =>
@@ -381,7 +381,9 @@ export function HoldingsTools({
 }) {
   const [panel, setPanel] = useState<'sets' | 'stats' | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
-  const groups = activeGroups(spec, table.holdSets)
+  const groups = activeGroups(spec, table.holdSets, table.expansions)
+  // 規則 210：這桌問過擴充且這款的組別由擴充決定時，不顯示「這局用的組別」手動勾選
+  const autoGroups = !!spec.groupNeeds && table.expansions != null
   const holdings = table.holdings
   const countOf = (pid: string, id: string) => holdings[pid]?.[id] ?? 0
 
@@ -396,7 +398,7 @@ export function HoldingsTools({
   return (
     <div className="gth gth-tools">
       <div className="gtb-chips">
-        {spec.groups.length > 1 && (
+        {spec.groups.length > 1 && !autoGroups && (
           <button type="button" className={panel === 'sets' ? 'on' : ''} onClick={() => setPanel(panel === 'sets' ? null : 'sets')}>
             這局用的組別
           </button>

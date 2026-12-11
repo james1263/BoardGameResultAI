@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { parseRows, type SheetRow } from './scoreSheet'
-import { hasStartFlow, type OfficialKind } from '../data/component/officialTools'
+import { hasStartFlow, officialKinds, type OfficialKind } from '../data/component/officialTools'
 import {
   ALL_TOOLS,
   clampValue,
@@ -479,7 +479,9 @@ export function useRoomTables(gatheringId: string): RoomTablesApi {
       }
       // 規則 208：有登記開桌流程的款式，建好後把 start_done 設成 false（資料庫預設 true＝舊桌子不進流程）。
       // 設不成功不算建桌失敗：這桌只是跳過流程、資源照舊顯示
-      if (!failed && d.official?.includes('resource') && d.tools.includes('resource') && hasStartFlow(d.bggName)) {
+      // 規則 210：沒有官方資源計數器的款式（例如旭日，只問擴充、模組與氏族）建桌後一律進流程
+      const flowGame = hasStartFlow(d.bggName) && (!officialKinds(d.bggName).includes('resource') || (!!d.official?.includes('resource') && d.tools.includes('resource')))
+      if (!failed && flowGame) {
         await supabase.rpc('game_table_set_start_done', { p_table: id, p_done: false })
       }
       if (failed) {

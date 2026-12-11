@@ -1,16 +1,16 @@
 // 旭日戰魂（Rising Sun）季節卡資料（結構化，供聚會房間「持有物」使用；暫時沒有被任何元件引用）
-// 來源：兩份英文季節卡總表（玩家整理，未標出處）：① RISING_SUN_-_SEASON_CARD_REF_GRAPHIC_v2_0（v2，有塔組、怪物包與大名盒，含圖面底色）
+// 來源：兩份英文季節卡總表（玩家整理，未標出處）：① RISING_SUN_-_SEASON_CARD_REF_GRAPHIC_v2_0（v2，有塔組、妖怪來襲與大名秘盒，含圖面底色）
 //       ② Rising_Sun_Seasons_Cards_v3（v3，沒有塔組，明列每種卡的張數）。兩份逐張對照過，只有下面「來源不一致」那幾處不同。
 // 另有第三份 RISING_SUN_LIST_OF_MONSTERS_LUCKY_GODS_KAMI_CARDS（Chas 整理，odt）：怪物與福神的費用、效果與 v2／v3 一致（除下列不一致），並提供七位神靈（Kami）的神殿效果與神靈效果。
 // 費用與張數：v3 每列寫「卡名（費用）張數」；v2 寫「卡名（張數）」再下一行寫費用。（v2 沒標張數的卡＝1 張。）
 // 中文：卡名只有官方 FAQ 2.0 出現過的才填 nameZh（其餘留空、顯示時用英文）；效果 effectZh 是依英文總表的自譯摘要，全部【待核對】，請對照實體卡。
 // 圖面判讀：v2 的 PDF 文字層欄位順序是亂的，船組 Dignity／Salamander／Pacifist 的效果是看圖面與 v3 對出來的。
-// 來源不一致：①拱門組 Path of the Samurai 費用（v2＝1、v3＝2，這裡採 v3 的 2）；②地龍與火龍屬於怪物包還是大名盒；③塔組只有 v2；④Sunakake-Baba 費用 1 vs 0；⑤River Dragon 所屬組別。
-// 2026-12-07 再對照：使用者新傳 Chas 的季節卡清單（RIWSING_SUN_SEASON_CARD_LIST.odt、RSSeasonCards.ods，核心＋拱門／騎手／茶壺／山／船／塔，共 78 列，不含怪物包、大名盒、福神）；逐張對照後只有 4 處與本檔不同，已各寫在該卡 note：
+// 來源不一致：①拱門組 Path of the Samurai 費用（v2＝1、v3＝2，這裡採 v3 的 2）；②地龍與火龍屬於妖怪來襲還是大名秘盒；③塔組只有 v2；④Sunakake-Baba 費用 1 vs 0；⑤River Dragon 所屬組別。
+// 2026-12-07 再對照：使用者新傳 Chas 的季節卡清單（RIWSING_SUN_SEASON_CARD_LIST.odt、RSSeasonCards.ods，核心＋拱門／騎手／茶壺／山／船／塔，共 78 列，不含妖怪來襲、大名秘盒、福神）；逐張對照後只有 4 處與本檔不同，已各寫在該卡 note：
 //   Path of the Serpent 費用（本檔 2、Chas 0）、Path of the Kenin 張數（本檔 2、Chas 1）、Sincerity 費用（本檔 1、Chas 沒寫）、塔組秋季 Way of the Naginata 費用（本檔 1、Chas 0）。其餘卡名、費用、張數、效果一致；Chas 清單的 Oni of Souls「gain 21 VP」是打字錯誤，正確為 2 VP。
 // 七位神靈（KAMI_CARDS）與七福神（set: 'lucky'）已和 Chas 的怪物／福神／神靈清單逐張對照，費用、效果、神殿效果與神靈效果完全一致，沒有要改的地方。
 // 福神中文名：福祿壽、辯才天來自官方 FAQ 2.0；壽老人、布袋出現在 risingSunUnofficial.ts；大黑天、毗沙門天、惠比壽是一般通用譯名，不是從使用者的檔案來的，全部【待核對】。
-// 還沒做：怪物包與大名盒各卡的基礎戰力不在這裡（見快速複習）；各卡與 FAQ 的對應連結（FAQ 2.0 與 BGG 討論串）。
+// 還沒做：妖怪來襲與大名秘盒各卡的基礎戰力不在這裡（見快速複習）；各卡與 FAQ 的對應連結（FAQ 2.0 與 BGG 討論串）。
 
 export type SeasonKey = 's' | 'm' | 'a' // 春、夏、秋
 export type SeasonCardKind = 'virtue' | 'enhancement' | 'warUpgrade' | 'winterUpgrade' | 'monster'
@@ -60,7 +60,7 @@ export function kamiImage(id: string): string {
 
 export const SEASON_CARD_SETS: Record<string, string> = {
   core: '核心盒',
-  kickstarter: '怪物包／大名盒（Kickstarter）',
+  kickstarter: '妖怪來襲／大名秘盒（Kickstarter）',
   lucky: '福神（王朝入侵）',
   archway: '拱門組',
   horseman: '騎手組',
@@ -68,6 +68,25 @@ export const SEASON_CARD_SETS: Record<string, string> = {
   mountain: '山組（神靈降世）',
   ship: '船組（王朝入侵）',
   tower: '塔組（Dice Tower 贈品）',
+}
+
+// 規則 210（2026-12-11）：旭日的擴充名稱統一為 王朝入侵／神靈降世／妖怪來襲／大名秘盒／塔組。key 存進資料庫 game_tables.expansions，和 officialTools.ts 的登記一致。
+export const RISING_SUN_EXPANSION_NAMES: Record<string, string> = {
+  dynasty: '王朝入侵',
+  kami: '神靈降世',
+  monster: '妖怪來襲',
+  daimyo: '大名秘盒',
+  tower: '塔組（Dice Tower 贈品）',
+}
+
+// 每個卡組（SEASON_CARD_SETS 的 key）需要這桌勾了哪個擴充；沒列＝基本版（核心盒、拱門組、騎手組、茶壺組，使用者 2026-12-11 確認是主遊戲）。
+// kickstarter 這組同時含妖怪來襲與大名秘盒的卡，資料來源沒有逐張分開（地龍與火龍屬哪個盒仍〔未驗證〕），所以勾其中任一個就顯示。
+export const SEASON_SET_NEEDS: Record<string, string[]> = {
+  kickstarter: ['monster', 'daimyo'],
+  lucky: ['dynasty'],
+  ship: ['dynasty'],
+  mountain: ['kami'],
+  tower: ['tower'],
 }
 
 export const SEASON_CARDS: SeasonCard[] = [
@@ -86,12 +105,12 @@ export const SEASON_CARDS: SeasonCard[] = [
   { id: 'core-a-way-of-the-moneylender', set: 'core', season: 'a', kind: 'warUpgrade', nameEn: 'Way of the Moneylender', cost: 0, copies: 1, timing: '戰爭階段開始時', effectEn: 'Gain 5 Coin.', effectZh: '獲得 5 錢幣。', src: '總表 v2＋v3' },
   { id: 'core-a-form-of-the-kitsune', set: 'core', season: 'a', kind: 'winterUpgrade', nameEn: 'Form of the Kitsune', nameZh: '妖狐形態', cost: 4, copies: 2, timing: '遊戲結束時', effectEn: 'Gain 3 VP for each Stronghold you have.', effectZh: '你每有 1 座堡壘（需在地圖上）得 3 VP。', src: '總表 v2＋v3' },
   { id: 'core-a-form-of-the-phoenix', set: 'core', season: 'a', kind: 'winterUpgrade', nameEn: 'Form of the Phoenix', cost: 3, copies: 2, timing: '遊戲結束時', effectEn: 'Gain 3 VP for each different Virtue you have.', effectZh: '你每有 1 種不同美德得 3 VP。', src: '總表 v2＋v3' },
-  { id: 'kickstarter-s-earth-dragon', set: 'kickstarter', season: 's', kind: 'monster', nameEn: 'Earth Dragon', nameZh: '地龍', cost: 3, copies: 1, effectEn: 'Counts as 3 Force. At start of Battle, you may Move 1 figure from each other player out of this Province.', effectZh: '算 3 戰力。戰鬥開始時，可把每位其他玩家的 1 個單位移出此地區。', note: '屬於怪物包還是大名盒不一致：v3 標為怪物包、v2 灰底沒標、官方 FAQ 2.0 把它放在大名盒。', src: '總表 v2＋v3' },
+  { id: 'kickstarter-s-earth-dragon', set: 'kickstarter', season: 's', kind: 'monster', nameEn: 'Earth Dragon', nameZh: '地龍', cost: 3, copies: 1, effectEn: 'Counts as 3 Force. At start of Battle, you may Move 1 figure from each other player out of this Province.', effectZh: '算 3 戰力。戰鬥開始時，可把每位其他玩家的 1 個單位移出此地區。', note: '屬於妖怪來襲還是大名秘盒不一致：v3 標為怪物包、v2 灰底沒標、官方 FAQ 2.0 把它放在大名盒。', src: '總表 v2＋v3' },
   { id: 'kickstarter-s-jinmenju', set: 'kickstarter', season: 's', kind: 'monster', nameEn: 'Jinmenju', cost: 2, copies: 1, effectEn: 'During a Recruit Mandate, you may Summon a figure in this Province and lose Honor.', effectZh: '徵募令期間，可在此地區召喚 1 個單位並失去榮耀。', note: '兩份總表都標為怪物包。', src: '總表 v2＋v3' },
   { id: 'kickstarter-s-jorogumo', set: 'kickstarter', season: 's', kind: 'monster', nameEn: 'Jorogumo', nameZh: '絡新婦', cost: 3, copies: 1, effectEn: 'At the start of this Battle, take control of 1 local Bushi or Shinto until the end of the Battle.', effectZh: '此地區戰鬥開始時，控制 1 個當地的武士或信徒，直到戰鬥結束。', note: '兩份總表都標為怪物包。', src: '總表 v2＋v3' },
   { id: 'kickstarter-s-kotahi', set: 'kickstarter', season: 's', kind: 'monster', nameEn: 'Kotahi', cost: 1, copies: 1, effectEn: 'You win this Province\'s Harvest Reward if you have the most Force here, no matter who played the Harvest Mandate.', effectZh: '只要你在此地區戰力最多，不論誰打出收穫令，你都贏得此地區的收穫獎勵。', src: '總表 v2＋v3' },
   { id: 'kickstarter-s-phoenix', set: 'kickstarter', season: 's', kind: 'monster', nameEn: 'Phoenix', nameZh: '鳳凰', cost: 1, copies: 1, effectEn: 'If this is killed, gain 1 VP and return it to the same Province immediately.', effectZh: '被殺死時，你得 1 VP，並立刻回到同一地區。', src: '總表 v2＋v3' },
-  { id: 'kickstarter-m-fire-dragon', set: 'kickstarter', season: 'm', kind: 'monster', nameEn: 'Fire Dragon', cost: 3, copies: 1, effectEn: 'Counts as 3 Force. At the start of this Battle, kill another local figure from each player (including you).', effectZh: '算 3 戰力。此地區戰鬥開始時，每位玩家（含你）在此地區各被殺死另 1 個單位。', note: '屬於怪物包還是大名盒不一致：v2 灰底標為怪物包、v3 沒標。', src: '總表 v2＋v3' },
+  { id: 'kickstarter-m-fire-dragon', set: 'kickstarter', season: 'm', kind: 'monster', nameEn: 'Fire Dragon', cost: 3, copies: 1, effectEn: 'Counts as 3 Force. At the start of this Battle, kill another local figure from each player (including you).', effectZh: '算 3 戰力。此地區戰鬥開始時，每位玩家（含你）在此地區各被殺死另 1 個單位。', note: '屬於妖怪來襲還是大名秘盒不一致：v2 灰底標為怪物包、v3 沒標。', src: '總表 v2＋v3' },
   { id: 'kickstarter-m-jikininki', set: 'kickstarter', season: 'm', kind: 'monster', nameEn: 'Jikininki', nameZh: '食人鬼', cost: 2, copies: 1, effectEn: 'Each time another figure is killed in this Province, gain 1 VP and lose Honor.', effectZh: '此地區每有另 1 個單位被殺死，你得 1 VP 並失去榮耀。', src: '總表 v2＋v3' },
   { id: 'kickstarter-m-koneko', set: 'kickstarter', season: 'm', kind: 'monster', nameEn: 'Koneko', cost: 0, copies: 1, effectEn: 'If this is killed, gain 2 Coin and 2 Ronin. Other players in this Province lose 2 Coin and 2 Ronin.', effectZh: '被殺死時，你得 2 錢幣與 2 浪人；此地區的其他玩家各失去 2 錢幣與 2 浪人。', src: '總表 v2＋v3' },
   { id: 'kickstarter-m-nure-onna', set: 'kickstarter', season: 'm', kind: 'monster', nameEn: 'Nure-Onna', nameZh: '濡女', cost: 2, copies: 1, effectEn: 'Counts as 2 Force. Before resolving War in a Province, this may cross a Shipping Route to join that Battle.', effectZh: '算 2 戰力。結算某地區戰爭前，可跨越航線加入該場戰鬥。', src: '總表 v2＋v3' },

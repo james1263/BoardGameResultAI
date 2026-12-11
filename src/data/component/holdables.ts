@@ -19,6 +19,7 @@ import {
   seasonCardImage,
   SEASON_CARDS,
   SEASON_CARD_SETS,
+  SEASON_SET_NEEDS,
   SEASON_LABEL,
   type SeasonCardKind,
 } from './risingSunCards'
@@ -80,6 +81,8 @@ export type HoldSpec = {
   classes: HoldClass[]
   groups: { key: string; label: string }[]
   requiredGroup: string // 一定包含、不能取消的組別（核心盒／基本盒）
+  // 規則 210：組別需要這桌勾了哪個擴充；沒列的組別＝基本版，一律用。有這個欄位且這桌問過擴充（expansions 不是 null）時，組別完全由擴充決定，不用另外勾組別
+  groupNeeds?: Record<string, string[]>
   cats: { key: string; label: string }[]
   tags: { key: string; label: string }[]
   items: HoldItem[]
@@ -224,6 +227,7 @@ function risingSunSpec(): HoldSpec {
     ],
     groups: Object.entries(SEASON_CARD_SETS).map(([key, label]) => ({ key, label })),
     requiredGroup: 'core',
+    groupNeeds: SEASON_SET_NEEDS,
     cats: catOrder.map((key) => ({ key, label: catLabel[key] })),
     tags: (['s', 'm', 'a'] as const).map((key) => ({ key, label: SEASON_LABEL[key] })),
     items,
@@ -376,7 +380,12 @@ export function holdSpecOf(bggName: string | null | undefined): HoldSpec | null 
 }
 
 // 這桌實際用到的組別：資料庫存的 holdSets（只留認得的 key）＋一定要有的組別；沒存過就只有一定要有的那組
-export function activeGroups(spec: HoldSpec, saved: string[]): string[] {
+// 規則 210：有 groupNeeds 且這桌問過擴充（expansions 不是 null）時，由擴充決定；其他情況照舊用 holdSets
+export function activeGroups(spec: HoldSpec, saved: string[], expansions?: string[] | null): string[] {
+  if (expansions != null && spec.groupNeeds) {
+    const needs = spec.groupNeeds
+    return spec.groups.map((g) => g.key).filter((k) => !needs[k] || needs[k].some((n) => expansions.includes(n)))
+  }
   const known = new Set(spec.groups.map((g) => g.key))
   const out = saved.filter((k) => known.has(k))
   return out.includes(spec.requiredGroup) ? out : [spec.requiredGroup, ...out]

@@ -69,7 +69,7 @@ import { FinalBoard, ROUND_SETUP_EVENT, RoundButtons, RoundHost, TimerEndButton 
 import { SEAT_EVENT, SeatButton, SeatHost } from './GameSeats'
 import GameStartFlow from './GameStartFlow'
 import InviteMembersSheet from './InviteMembersSheet'
-import { playerLabel, rolesOf } from '../data/component/tableRoles'
+import { availableRoles, playerLabel, rolesOf } from '../data/component/tableRoles'
 import { holdSpecOf } from '../data/component/holdables'
 import { officialKinds, officialRows, roleAvailable, type OfficialKind, type StartStepKind } from '../data/component/officialTools'
 import '../styles/game-table.css'
@@ -1144,7 +1144,7 @@ function Play({
             <h4>選擇你的{roleSet.title}</h4>
             <p>已被選走的會變灰；選好之後，你的名字會顯示成「{roleSet.title}（暱稱）」。</p>
             <ul className="gtb-rolepick-list">
-              {roleSet.roles.map((r) => (
+              {availableRoles(table.bggName, table.expansions).map((r) => (
                 <li key={r.key}>
                   <button type="button" disabled={takenRoles.has(r.key)} onClick={() => void api.setRole(mySeat.id, r.key)}>
                     <b>{r.name}</b>
@@ -1310,7 +1310,7 @@ function Play({
                         onChange={(e) => void api.setRole(p.id, e.target.value || null)}
                       >
                         <option value="">未選{roleSet.title}</option>
-                        {roleSet.roles.map((r) => (
+                        {availableRoles(table.bggName, table.expansions).map((r) => (
                           <option key={r.key} value={r.key} disabled={takenRoles.has(r.key) && p.roleKey !== r.key}>
                             {r.name}
                           </option>

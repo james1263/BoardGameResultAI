@@ -18,6 +18,7 @@ import { gaiaResourceRows } from './gaiaProjectResources'
 import { GAIA_SCORING_ROWS } from './gaiaProjectScoring'
 import { lorenzoResourceRows } from './lorenzoResources'
 import { LORENZO_SCORING_ROWS, LORENZO_HOUSES_SCORING_ROWS } from './lorenzoScoring'
+import { RISING_SUN_EXPANSION_NAMES } from './risingSunCards'
 import { SIDEREAL_CONFLUENCE_RESOURCES } from './siderealConfluenceResources'
 import { SIDEREAL_CONFLUENCE_SCORING } from './siderealConfluenceScoring'
 
@@ -118,6 +119,24 @@ export const OFFICIAL_TOOLS: OfficialTool[] = [
     bggName: 'Sidereal Confluence',
     resource: () => SIDEREAL_CONFLUENCE_RESOURCES.map(toRow),
     score: () => SIDEREAL_CONFLUENCE_SCORING.map(toRow),
+  },
+  {
+    // 規則 210（2026-12-11）：旭日戰魂。目前沒有官方資源計數器與計分表，只登記擴充、模組與起始能力（氏族）。
+    bggName: 'Rising Sun',
+    expansions: [
+      { key: 'dynasty', name: RISING_SUN_EXPANSION_NAMES.dynasty, hint: '烈日與偃月氏族、福神、船組卡（最多 6 人）' },
+      { key: 'kami', name: RISING_SUN_EXPANSION_NAMES.kami, hint: '山組卡與七位神靈' },
+      { key: 'monster', name: RISING_SUN_EXPANSION_NAMES.monster, hint: '額外妖怪卡（與大名秘盒的卡尚未逐張分開）' },
+      { key: 'daimyo', name: RISING_SUN_EXPANSION_NAMES.daimyo, hint: '天狐氏族〔未驗證〕與額外大名相關卡（與妖怪來襲的卡尚未逐張分開）' },
+      { key: 'tower', name: RISING_SUN_EXPANSION_NAMES.tower, hint: '塔組季節卡' },
+    ],
+    // 特殊遊戲模式說明紙（RSU-KS06）；預設不勾，勾了只是記錄這桌有玩，快速複習有規則
+    modules: [
+      { key: 'ninja', name: '旭日忍者（Ninjas）', hint: '每季秘密選一個省份，可殺該省份 2 個單位' },
+      { key: 'ichiko', name: '市子（Ichiko）【待核對譯名】', hint: '每季預測某省份戰鬥的勝者，猜中可搶走戰爭標記' },
+      { key: 'merciful', name: '慈悲征服（Merciful Conquest）', hint: '指定省份的戰鬥勝者得 VP、敗者單位不被殺' },
+    ],
+    startFlow: [{ kind: 'expansion' }, { kind: 'role' }],
   },
 ]
 
