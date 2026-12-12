@@ -150,10 +150,14 @@ export function SheetEditor({
     return ''
   }
 
+  // 規則 150：有指定遊戲（小工具已選遊戲，或存檔畫面選了指定遊戲）時名稱可留空，改用「遊戲名＋工具」；沒指定遊戲的一般工具名稱必填
+  const hasGame = Boolean(gameBgg ?? choice.bggName)
+  const gameLabel = (gameName || choice.gameLabel || '').trim()
+
   function build(): SheetTemplate {
     return {
       id: savedId,
-      title: title.trim() || '未命名表單',
+      title: title.trim() || (hasGame && gameLabel ? `${gameLabel} ${isRes ? '資源' : '計分'}` : '未命名表單'),
       customName: gameBgg || choice.bggName ? null : choice.customName.trim().slice(0, 40) || null,
       // 小工具已選遊戲時由 saveWithGame 綁定；沒選遊戲就用存檔畫面「指定遊戲」選的（只有選了儲存才算）
       bggName: gameBgg ? initial.bggName : choice.save ? choice.bggName : initial.bggName,
@@ -167,7 +171,7 @@ export function SheetEditor({
 
   // 儲存並使用：存檔（綁遊戲、名額、分享的詢問都在 saveWithGame 裡）後直接交給工作區
   async function persistAndUse() {
-    const problem = check() || (title.trim() ? '' : '請先填表單名稱。')
+    const problem = check() || (title.trim() || hasGame ? '' : '請先填表單名稱。')
     if (problem) {
       setMsg(problem)
       return
@@ -260,7 +264,13 @@ export function SheetEditor({
               setChoice(c)
               setTitle(c.title)
             }}
-            namePlaceholder={isRes ? '表單名稱（例：星河交匯 資源）' : '表單名稱（例：星河交匯 終局）'}
+            namePlaceholder={
+              hasGame
+                ? '表單名稱（可留空，會用遊戲名）'
+                : isRes
+                  ? '表單名稱（例：星河交匯 資源）'
+                  : '表單名稱（例：星河交匯 終局）'
+            }
             msg={msg}
           />
         </div>

@@ -5,7 +5,3 @@
 .gt-root.gt-root .ss-savebox { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .gt-root.gt-root .ss-savebox .ss-section { margin: 0; }
 .gt-root.gt-root .th-title { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
-.gt-root.gt-root .th-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gt-root.gt-root .th-cmp-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 10px; overflow-wrap: anywhere; }
-.gt-root.gt-root .th-cmp-col .ss-section { margin: 0; }
-.gt-root.gt-root .th-cmp-col > button { margin-top: auto; }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { askCompare } from '../lib/askCompare'
 import { askConfirm } from '../lib/askConfirm'
 import { useBackClose } from '../lib/useBackClose'
 import { useInnerBack, type BackStack } from '../lib/useInnerBack'
@@ -84,17 +85,12 @@ export default function ToolHistory({
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'novip'>('loading')
   const [tab, setTab] = useState<HistoryTab>(gameBgg ? 'game' : 'general')
   const [editing, setEditing] = useState<SheetTemplate | null>(null)
-  const [compare, setCompare] = useState<{ old: SheetTemplate; next: SheetTemplate } | null>(null)
   const [pick, setPick] = useState<{ tpl: SheetTemplate; on: boolean[] } | null>(null)
   const alive = useRef(true)
   const supported = kind === 'resource' || kind === 'score' || kind === 'dice' || kind === 'timer'
   // 手機返回鍵只關歷史工具，回到上一個設定階段
   useBackClose(onClose, ownBack)
-  useInnerBack(backStack, editing !== null || pick !== null || compare !== null, 1, () => {
-    if (compare) {
-      setCompare(null)
-      return true
-    }
+  useInnerBack(backStack, editing !== null || pick !== null, 1, () => {
     if (pick) {
       setPick(null)
       return true
@@ -185,7 +181,7 @@ export default function ToolHistory({
   }
 
   // 把別人的專屬工具複製成自己的專屬（規則 150 ①(4)、③）。每人每款每種工具只有 1 份：
-  // 已有時先進左右比較畫面（左＝以前的、右＝現在的），點「現在的」再確認才取代；點「以前的」什麼都不發生
+  // 已有時由 setDedicated 先跳 askCompare 左右比較，選「現在的」才會呼叫這裡取代
   async function commitDedicated(t: SheetTemplate) {
     const res = await saveTemplate({ ...t, id: null, mine: true, isShared: false, isOfficial: false, customName: null })
     if (!res.id) {
@@ -201,33 +197,11 @@ export default function ToolHistory({
       (x) => x.mine && !x.isOfficial && x.bggName === t.bggName && historyKindOf(x) === historyKindOf(t),
     )
     if (old) {
-      setCompare({ old, next: t })
-      return
+      // 規則 150：左右比較統一用 askCompare（和存檔、結束這桌同一個視窗）；選「保留以前的」＝什麼都不發生
+      const useNew = await askCompare(old, t, t.bggName)
+      if (!useNew) return
     }
     await commitDedicated(t)
-  }
-
-  async function chooseNew() {
-    if (!compare) return
-    const { old, next } = compare
-    const ok = await askConfirm(`確定用「${next.title}」取代你以前的專屬工具「${old.title}」？取代後以前的無法復原。`, {
-      confirmText: '取代',
-      cancelText: '取消',
-      danger: true,
-    })
-    if (!ok) return
-    setCompare(null)
-    await commitDedicated(next)
-  }
-
-  function describe(t: SheetTemplate): string[] {
-    if (t.tool === 'dice') {
-      const rs = t.diceRows ?? []
-      return [`${rs.length} 組骰子`, rs.map((r) => `${diceName(r)}×${r.count}`).join('、')]
-    }
-    if (t.tool === 'timer') return [timerSummary(t.timerConfig)]
-    const shown = t.rows.slice(0, 8).map((r) => `${r.icon}${r.name}`.trim()).join('、')
-    return [`${t.rows.length} 列`, t.rows.length > 8 ? `${shown}…` : shown]
   }
 
   const customUsed = list.filter((t) => t.mine && !t.bggName && t.customName).length
@@ -276,36 +250,6 @@ export default function ToolHistory({
           defaultSave
           backStack={backStack}
         />
-      </div>
-    )
-  }
-
-  if (compare) {
-    const col = (label: string, t: SheetTemplate, primary: boolean) => (
-      <div className="th-cmp-col">
-        <p className="ss-section">{label}</p>
-        <b>{t.title}</b>
-        {describe(t).map((line, i) => (
-          <p key={i} className="gt-hint">
-            {line}
-          </p>
-        ))}
-        <button
-          type="button"
-          className={primary ? 'gt-primary' : 'gt-secondary'}
-          onClick={() => (primary ? void chooseNew() : setCompare(null))}
-        >
-          {primary ? '改用現在的' : '保留以前的'}
-        </button>
-      </div>
-    )
-    return (
-      <div className="tw-setup th-root">
-        <p className="gt-hint">這款遊戲每人只能有 1 份專屬工具，請選要留哪一份。</p>
-        <div className="th-cmp">
-          {col('以前的設定', compare.old, false)}
-          {col('現在的設定', compare.next, true)}
-        </div>
       </div>
     )
   }

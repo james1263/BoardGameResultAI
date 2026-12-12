@@ -921,6 +921,25 @@ function Play({
   const [diceEdit, setDiceEdit] = useState<DiceGroup | null>(null)
   const [guest, setGuest] = useState('')
   const [manageMsg, setManageMsg] = useState('')
+  // 規則 150 存檔點 (5)：房間「…」編輯畫面的「工具」分頁，把這桌目前的資源／計分／骰子設成這款的專屬工具
+  const [dedMsg, setDedMsg] = useState('')
+  const [dedBusy, setDedBusy] = useState<string | null>(null)
+  async function makeDedicated(tool: HistTool): Promise<void> {
+    if (!table.bggName || dedBusy) return
+    setDedBusy(tool)
+    setDedMsg('')
+    const err = await saveGameTool({
+      bgg: table.bggName,
+      title: table.title,
+      tool,
+      resRows: table.resRows,
+      scoreRows: table.scoreRows,
+      dice: box.groups,
+      share: true,
+    })
+    setDedBusy(null)
+    setDedMsg(err || `已把目前的「${TOOL_INFO[tool].label}」存成這款遊戲的專屬工具。`)
+  }
   // 沒有玩家分頁時，點上方小卡展開名字與鉛筆（成員自己的、管理者任何人的）
   const [renameId, setRenameId] = useState<string | null>(null)
   const [renameMsg, setRenameMsg] = useState('')
@@ -1622,10 +1641,21 @@ function Play({
                           <button type="button" className="gtb-btn" onClick={() => (off ? toggleDisabled(tool) : setAskOff(tool))}>
                             {off ? '啟用' : '停用'}
                           </button>
+                          {isAdmin &&
+                            !off &&
+                            !isOfficial &&
+                            !!table.bggName &&
+                            (tool === 'resource' || tool === 'score' || tool === 'dice') &&
+                            (tool === 'resource' ? table.resRows.length > 0 : tool === 'score' ? table.scoreRows.length > 0 : box.groups.length > 0) && (
+                              <button type="button" className="gtb-btn" disabled={dedBusy !== null} onClick={() => void makeDedicated(tool)}>
+                                {dedBusy === tool ? '儲存中…' : '設成專屬'}
+                              </button>
+                            )}
                         </li>
                       )
                     })}
                   </ul>
+                  {dedMsg && <p className="gtb-sub">{dedMsg}</p>}
                 </>
               )}
               {shownM === 'players' && (
