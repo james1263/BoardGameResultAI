@@ -1195,6 +1195,7 @@ export default function ToolWorkspace({
                             onPlayer={setActivePlayer}
                             onValues={t.kind === 'resource' ? setResValues : setScoreValues}
                             remoteRef={t.kind === 'resource' ? remoteRef : scoreRemoteRef}
+                            hideOthers={t.kind === 'score' && !!room && finalOn}
                           />
                         )}
                         {t.kind === 'dice' && t.dice && (

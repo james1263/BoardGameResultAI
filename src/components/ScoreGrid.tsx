@@ -124,6 +124,7 @@ export default function ScoreGrid({
   nameOf,
   onSet,
   revealAll = false,
+  youLabel = true,
 }: {
   table: GameTableData
   // 座位順序（顏色依它，要和賽馬／折線圖傳同一份）
@@ -135,6 +136,8 @@ export default function ScoreGrid({
   onSet: (playerId: string, rowId: string, value: number) => void
   // 終局（記分板出現或已結束）：全部揭曉
   revealAll?: boolean
+  // meId 那一欄的名字寫「你」；單機一支手機幫大家記分時傳 false，顯示玩家名
+  youLabel?: boolean
 }) {
   useTvStatus(table.id) // 電視轉播播放中，最後三分之一先不揭曉；播完才重畫
   const rows = table.scoreRows
@@ -354,7 +357,7 @@ export default function ScoreGrid({
                   <span className="sg-chip" style={{ background: colorOf(p) }} aria-hidden="true">
                     {(nameOf(p) || '?').slice(0, 1)}
                   </span>
-                  <span className="sg-pn">{p.id === meId ? '你' : nameOf(p)}</span>
+                  <span className="sg-pn">{youLabel && p.id === meId ? '你' : nameOf(p)}</span>
                 </div>
                 {rows.map((row) => {
                   const link = linkedResource(table, row)

@@ -4,11 +4,9 @@ import {
   MAX_VALUE,
   checkVip,
   deleteTemplate,
-  fmt,
   liveAmount,
   loadTemplates,
   resourceNames,
-  rowPoints,
   historyView,
   saveWithGame,
   setResourceSnapshot,
@@ -21,6 +19,8 @@ import {
   type ToolKind,
 } from '../lib/scoreSheet'
 import RowsTable from './RowsTable'
+import ScoreGrid from './ScoreGrid'
+import type { GameTableData, TablePlayer } from '../lib/gameTable'
 import IconView from './IconView'
 import { askConfirm } from '../lib/askConfirm'
 import { HelpNote } from './HelpNote'
@@ -363,7 +363,7 @@ export function SheetEditor({
   )
 }
 
-/* ───────────── 使用：輸入與總分 ───────────── */
+/* ───────────── 使用：資源輸入列、計分紙 ───────────── */
 
 type Run = { values: Array<Record<string, number>> }
 
@@ -408,6 +408,26 @@ function loadRun(tpl: SheetTemplate, np: number, runKey?: string): Run {
   return run
 }
 
+// 單機／小工具房間的計分紙：用聚會房間同一個 ScoreGrid，這裡把手機上的數字包成它要的格式。
+// 連動資源的列：換算好的數字放進假的資源列（per 固定 1）；資源已不在的列改成手動輸入。
+function paperTable(tpl: SheetTemplate, names: string[], values: Run['values']): GameTableData {
+  const resRows: SheetRow[] = []
+  const res: Run['values'] = names.map(() => ({}))
+  const scoreRows = tpl.rows.map((r): SheetRow => {
+    const amounts = names.map((_, p) => liveAmount(r, p))
+    if (!amounts.some((a) => a.state === 'ok')) return { ...r, from: undefined }
+    const id = `link:${r.id}`
+    resRows.push({ ...r, id, name: id, init: 0 })
+    amounts.forEach((a, p) => {
+      const target = res[p]
+      if (target) target[id] = a.state === 'ok' ? a.value : 0
+    })
+    return { ...r, from: id, per: 1 }
+  })
+  const byPlayer = <T,>(list: T[]) => Object.fromEntries(list.map((v, p) => [`p${p}`, v]))
+  return { id: 'solo', scoreRows, resRows, res: byPlayer(res), scores: byPlayer(values) } as GameTableData
+}
+
 export function PlayView({
   tpl,
   names,
@@ -417,6 +437,7 @@ export function PlayView({
   onValues,
   remoteRef,
   runKey,
+  hideOthers = false,
 }: {
   tpl: SheetTemplate
   names: string[]
@@ -431,6 +452,8 @@ export function PlayView({
   remoteRef?: { current: ((seat: number, row: string, value: number) => void) | null }
   // 還沒儲存的表單用這把鑰匙把數字暫存在記憶體（工作區傳工具 id）
   runKey?: string
+  // 小工具房間「終局算分」中：別人的分數要等那一項大家都填完才揭曉（房主是第 1 位）
+  hideOthers?: boolean
 }) {
   const rows = tpl.rows
   // 資源計數器不計分：沒有總分分頁、沒有每列分數
@@ -438,9 +461,7 @@ export function PlayView({
   const np = names.length
   const byTabs = player !== undefined
   const [run, setRun] = useState<Run>(() => loadRun(tpl, np, runKey))
-  const [tab, setTab] = useState<'input' | 'total'>('input')
   const [sel, setSel] = useState({ p: 0, i: 0 })
-  const [open, setOpen] = useState<number | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const fresh = useRef(true)
   const resetTimer = useRef<number | null>(null)
@@ -503,31 +524,15 @@ export function PlayView({
   useEffect(() => {
     const wantFocus = refocus.current
     refocus.current = false
-    if (!active || tab !== 'input') return
+    if (!active) return
     const el = rootRef.current?.querySelector('[data-ss-active="1"]')
     el?.scrollIntoView({ block: 'nearest' })
     // 在輸入框按 Enter（手機鍵盤的「下一個」）：移到下一格並直接開始輸入
     if (wantFocus) el?.querySelector<HTMLInputElement>('input.ss-val')?.focus()
-  }, [sel, tab, active])
-
-  // 連動的列：資源還在 → 用資源換算的數字（不能手動改）；資源不在 → 手動輸入
-  function isLive(row: SheetRow, p: number): boolean {
-    return !isRes && liveAmount(row, p).state === 'ok'
-  }
+  }, [sel, active])
 
   function valueOf(p: number, id: string): number | undefined {
-    const row = rows.find((r) => r.id === id)
-    if (row && !isRes) {
-      const live = liveAmount(row, p)
-      if (live.state === 'ok') return live.value
-    }
     return run.values[p]?.[id]
-  }
-
-  function totalOf(p: number): number {
-    let sum = 0
-    for (const r of rows) sum += rowPoints(r, valueOf(p, r.id) ?? 0)
-    return sum
   }
 
   function setVal(p: number, id: string, n: number) {
@@ -557,7 +562,7 @@ export function PlayView({
 
   function press(d: number) {
     const row = rows[sel.i]
-    if (!row || isLive(row, sel.p)) return
+    if (!row) return
     const base = fresh.current ? 0 : (valueOf(sel.p, row.id) ?? 0)
     fresh.current = false
     setVal(sel.p, row.id, Math.min(MAX_VALUE, base * 10 + d))
@@ -565,7 +570,7 @@ export function PlayView({
 
   function backspace() {
     const row = rows[sel.i]
-    if (!row || isLive(row, sel.p)) return
+    if (!row) return
     const base = fresh.current ? 0 : (valueOf(sel.p, row.id) ?? 0)
     fresh.current = false
     setVal(sel.p, row.id, Math.floor(base / 10))
@@ -574,7 +579,6 @@ export function PlayView({
   function next() {
     if (sel.i < rows.length - 1) goto(sel.p, sel.i + 1)
     else if (sel.p < np - 1) goto(sel.p + 1, 0)
-    else if (!isRes) setTab('total')
   }
 
   function prev() {
@@ -590,7 +594,7 @@ export function PlayView({
     goto(sel.p, i)
   }
 
-  // 鍵盤上方工具列：找上一個／下一個可輸入的格子（跳過連動列）
+  // 鍵盤上方工具列：找上一個／下一個格子
   function findHop(dir: 1 | -1): { p: number; i: number } | null {
     let p = sel.p
     let i = sel.i
@@ -604,8 +608,7 @@ export function PlayView({
         i = rows.length - 1
       }
       if (p < 0 || p >= np) return null
-      const row = rows[i]
-      if (row && !isLive(row, p)) return { p, i }
+      if (rows[i]) return { p, i }
     }
   }
 
@@ -640,7 +643,6 @@ export function PlayView({
     }
     setConfirmReset(false)
     setRun((prev) => ({ ...prev, values: prev.values.map(() => makeValues(tpl)) }))
-    setTab('input')
     goto(0, 0)
   }
 
@@ -649,7 +651,7 @@ export function PlayView({
     function onKey(event: KeyboardEvent) {
       const t = event.target as HTMLElement | null
       if (t && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return
-      if (!active || tab !== 'input') return
+      if (!active || !isRes) return
       if (event.key.length === 1 && event.key >= '0' && event.key <= '9') {
         press(Number(event.key))
         event.preventDefault()
@@ -668,58 +670,41 @@ export function PlayView({
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  function liveText(row: SheetRow, p: number): string {
-    if (!row.from) return ''
-    const per = (row.per ?? 1) > 1 ? `，每 ${row.per} 個` : ''
-    return liveAmount(row, p).state === 'ok'
-      ? `・即時取自「${row.from}」${per}`
-      : `・資源「${row.from}」已不存在，請手動輸入`
-  }
-
   const noFocus = (event: { preventDefault: () => void }) => event.preventDefault()
 
-  // 總分排行（同分同名次）
-  const ranked = names
-    .map((name, p) => ({ p, name, total: totalOf(p) }))
-    .sort((a, b) => b.total - a.total)
-  const rankNo = ranked.map((item, k) => {
-    let r = k + 1
-    while (r > 1 && ranked[r - 2] && ranked[r - 2]?.total === item.total) r -= 1
-    return r
-  })
-
-
+  if (!isRes) {
+    const order: TablePlayer[] = names.map((name, p) => ({ id: `p${p}`, name, left: false, userId: null, sort: p }))
+    return (
+      <div className="ss-root" ref={rootRef}>
+        <div className="ss-bar">
+          <span className="ss-bar-title">{tpl.title}</span>
+        </div>
+        <div className="ss-scroll ss-play-scroll">
+          <ScoreGrid
+            table={paperTable(tpl, names, run.values)}
+            order={order}
+            meId={`p${hideOthers ? 0 : (player ?? 0)}`}
+            youLabel={hideOthers}
+            canEdit={() => true}
+            nameOf={(p) => p.name}
+            onSet={(pid, row, v) => setVal(Number(pid.slice(1)), row, v)}
+            revealAll={!hideOthers}
+          />
+          <button type="button" className="ss-link ss-reset" onClick={handleReset}>
+              {confirmReset ? '再按一次確定清空所有數字' : '清空所有數字'}
+            </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="ss-root" ref={rootRef}>
       <div className="ss-bar">
         <span className="ss-bar-title">{byTabs ? `${tpl.title}・${names[sel.p] ?? ''}` : tpl.title}</span>
-        {!isRes && (
-          <div className="ss-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'input'}
-              className={tab === 'input' ? 'on' : ''}
-              onClick={() => setTab('input')}
-            >
-              輸入
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'total'}
-              className={tab === 'total' ? 'on' : ''}
-              onClick={() => setTab('total')}
-            >
-              總分
-            </button>
-          </div>
-        )}
       </div>
 
-      {tab === 'input' || isRes ? (
-        <>
+      <>
           <div
             className={`ss-scroll ss-play-scroll${typing ? ' ss-typing' : ''}`}
             onFocus={(event) => setTyping(event.target instanceof HTMLInputElement)}
@@ -741,13 +726,6 @@ export function PlayView({
                     </span>
                     <span className="ss-name">
                       {row.name}
-                      {!isRes && (
-                        <small className={row.sign === -1 ? 'neg' : ''}>
-                          {row.sign === -1 ? '−' : '＋'}
-                          {fmt(row.mult)} 分
-                          {liveText(row, sel.p)}
-                        </small>
-                      )}
                     </span>
                     {row.kind === 'count' && (
                       <button
@@ -763,9 +741,6 @@ export function PlayView({
                         −
                       </button>
                     )}
-                    {isLive(row, sel.p) ? (
-                      <span className="ss-val ss-live">{v === undefined ? '–' : v}</span>
-                    ) : (
                       <input
                         className="ss-val"
                         type="text"
@@ -787,7 +762,7 @@ export function PlayView({
                           if (event.key !== 'Enter') return
                           event.preventDefault()
                           const last = sel.i === rows.length - 1 && sel.p === np - 1
-                          if (last && isRes) {
+                          if (last) {
                             event.currentTarget.blur()
                             return
                           }
@@ -795,7 +770,6 @@ export function PlayView({
                           next()
                         }}
                       />
-                    )}
                     {row.kind === 'count' && (
                       <button
                         type="button"
@@ -810,7 +784,6 @@ export function PlayView({
                         ＋
                       </button>
                     )}
-                    {!isRes && <span className="ss-sub">{fmt(rowPoints(row, v ?? 0))}</span>}
                   </li>
                 )
               })}
@@ -840,49 +813,7 @@ export function PlayView({
               </div>,
               document.body,
             )}
-        </>
-      ) : (
-        <div className="ss-scroll">
-          <ul className="ss-rank">
-            {ranked.map((item, k) => (
-              <li key={item.p}>
-                <button
-                  type="button"
-                  className="ss-rank-head"
-                  onClick={() => setOpen(open === item.p ? null : item.p)}
-                >
-                  <span className="gt-rank-no">{rankNo[k]}</span>
-                  <span className="ss-rank-name">{item.name}</span>
-                  <b className="ss-rank-total">{fmt(item.total)}</b>
-                </button>
-                {open === item.p && (
-                  <ul className="ss-detail">
-                    {rows.map((row) => {
-                      const v = valueOf(item.p, row.id) ?? 0
-                      return (
-                        <li key={row.id}>
-                          <span>
-                            <IconView icon={row.icon} /> {row.name}
-                          </span>
-                          <span>
-                            {v} × {row.sign === -1 ? '−' : ''}
-                            {fmt(row.mult)}
-                          </span>
-                          <b>{fmt(rowPoints(row, v))}</b>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
-          <HelpNote text="點玩家可看分數是從哪幾列來的。" />
-          <button type="button" className="gt-secondary ss-back-input" onClick={() => setTab('input')}>
-            回去修改
-          </button>
-        </div>
-      )}
+      </>
     </div>
   )
 }
